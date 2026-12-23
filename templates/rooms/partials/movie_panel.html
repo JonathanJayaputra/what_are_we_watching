@@ -7,6 +7,8 @@
            class="text-sm text-neutral-300 file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:font-button file:text-lg file:text-black hover:file:bg-neutral-200">
     <button type="button" @click="paste = !paste" class="text-sm text-neutral-300 underline hover:text-white"
             x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
+    <button type="button" @click="$dispatch('quick-add')"
+            class="rounded-full bg-white/15 px-5 py-2 font-button text-lg lowercase hover:bg-white/25">+ quick add</button>
     <button type="submit" class="ml-auto rounded-full bg-white px-5 py-2 font-button text-lg lowercase text-black hover:bg-neutral-200 disabled:opacity-50">
       {% if movies %}replace list{% else %}load movies{% endif %}
     </button>

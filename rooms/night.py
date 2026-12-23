@@ -59,6 +59,8 @@ def start(room):
     room = Room.objects.select_for_update().get(pk=room.pk)
     if room.phase != Room.LOBBY:
         raise NotNow("The draw has already started.")
+    if not room.movies.exists():
+        raise NotNow("Load some movies first.")
     room.phase = Room.DRAWING
     room.save(update_fields=["phase"])
     return draw_next(room)
@@ -143,7 +145,8 @@ def cast_vote(pick, member, yes, now=None):
     Vote.objects.update_or_create(pick=pick, member=member, defaults={"yes": bool(yes)})
     if pick.lockin_ends_at is None and pick.votes.count() >= expected_votes(pick):
         # Everyone has voted: the lock-in countdown starts. Changing a vote doesn't restart it.
-        pick.lockin_ends_at = now + timedelta(seconds=pick.room.options["lockin_seconds"])
+        # While paused it starts from the pause, so resuming gives the full lock-in.
+        pick.lockin_ends_at = (pick.paused_at or now) + timedelta(seconds=pick.room.options["lockin_seconds"])
         pick.save(update_fields=["lockin_ends_at"])
     resolve_due(pick, now)
     return pick
@@ -157,7 +160,7 @@ def deadline(pick):
 def resolve_due(pick, now=None):
     """Decide the pick if its timer or lock-in has run out. Returns True if it was decided now."""
     now = now or timezone.now()
-    if pick.status != Pick.VOTING or now < deadline(pick):
+    if pick.status != Pick.VOTING or pick.paused_at or now < deadline(pick):
         return False
     _decide(pick, now)
     return True
@@ -188,6 +191,38 @@ def _decide(pick, now, status=None, by_host=False):
     pick.decided_at = now
     pick.decided_by_host = by_host
     pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host"])
+
+
+# --- pausing ----------------------------------------------------------------
+
+@transaction.atomic
+def pause(pick, now=None):
+    """Stop the clock on a vote. Votes still count; nothing closes until it resumes."""
+    pick = Pick.objects.select_for_update().get(pk=pick.pk)
+    if pick.status != Pick.VOTING:
+        raise NotNow("Only a vote in progress can be paused.")
+    if pick.paused_at is None:
+        pick.paused_at = now or timezone.now()
+        pick.save(update_fields=["paused_at"])
+    return pick
+
+
+@transaction.atomic
+def resume(pick, now=None):
+    """Start the clock again: every deadline moves later by however long it was paused."""
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().get(pk=pick.pk)
+    if pick.paused_at is None:
+        return pick
+    gap = now - pick.paused_at
+    pick.vote_ends_at += gap
+    if pick.reveal_at > pick.paused_at:
+        pick.reveal_at += gap
+    if pick.lockin_ends_at:
+        pick.lockin_ends_at += gap
+    pick.paused_at = None
+    pick.save(update_fields=["vote_ends_at", "reveal_at", "lockin_ends_at", "paused_at"])
+    return pick
 
 
 # --- host overrides ---------------------------------------------------------

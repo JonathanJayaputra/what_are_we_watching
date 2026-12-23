@@ -1,6 +1,6 @@
 // The draw stage: cycle animation, vote countdown, trailer state.
 //   <div x-data="stage" data-pick-id="7" data-voting="1" data-reel='[{"title", "image"}]'
-//        data-volatile="<seconds until voting opens> <seconds until it closes>">
+//        data-volatile="<seconds until voting opens> <seconds until it closes>" data-paused="1"?>
 // When the countdown runs out the element fires "deadline", which refetches the stage (htmx),
 // and the server decides the vote. Times are "seconds from now" so phone clocks don't matter.
 // data-volatile is ignored when deciding whether a refetched stage changed (see room.js).
@@ -26,7 +26,7 @@ document.addEventListener("alpine:init", () => {
         this.revealed = false;
         this.cycle(reel, revealIn * 1000);
       }
-      if (!d.voting) return;
+      if (!d.voting || d.paused) return;  // paused: the clock shows where it stopped
       const start = Date.now();
       this.timer = setInterval(() => {
         const elapsed = (Date.now() - start) / 1000;

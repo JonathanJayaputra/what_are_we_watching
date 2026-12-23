@@ -2,8 +2,10 @@
 <div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
-     data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }}"{% endif %}
-     class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
+     data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }}"
+     data-paused="{% if pick.paused_at %}1{% endif %}"{% endif %}
+     class="flex min-h-0 flex-1 flex-col gap-4">
+  <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
 
   <section class="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto rounded-2xl bg-black/40 p-4 text-center backdrop-blur sm:p-6">
     {% if error %}<p class="w-full rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-200" role="alert">{{ error }}</p>{% endif %}
@@ -74,7 +76,7 @@
         <div class="flex w-full max-w-md flex-col items-center gap-3">
           <p class="text-sm text-neutral-300" aria-live="polite">
             <span x-show="!open">voting opens in a moment</span>
-            <span x-show="open" x-cloak>{% if locking_in %}locking in… {% endif %}<span x-text="left"></span>s · {{ voted }} of {{ expected }} voted</span>
+            <span x-show="open" x-cloak>{% if pick.paused_at %}paused · {% elif locking_in %}locking in… {% endif %}<span x-text="left"></span>s · {{ voted }} of {{ expected }} voted</span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
@@ -86,13 +88,6 @@
             {% if my_vote is not None %}<p class="text-xs text-neutral-400">You can change your vote until it closes.</p>{% endif %}
           {% elif member %}
             <p class="text-sm text-neutral-400">You joined after this movie was drawn. You'll vote on the next one.</p>
-          {% endif %}
-          {% if is_host %}
-            <div class="flex flex-wrap justify-center gap-2 text-sm">
-              <button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">force accept</button>
-              <button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">force reject</button>
-              <button hx-post="{% url 'host_override' room.code 'skip' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">skip &amp; redraw</button>
-            </div>
           {% endif %}
         </div>
 
@@ -112,18 +107,7 @@
                 {% if not opts.secret_ballot %}<p class="text-neutral-300">{% for v in no %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
             </div>
           {% endif %}
-          {% if is_host %}
-            <div class="flex flex-wrap justify-center gap-2">
-              <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
-                      class="rounded-full bg-white px-8 py-3 font-button text-2xl lowercase text-black hover:bg-neutral-200">draw next</button>
-            </div>
-            <div class="flex flex-wrap justify-center gap-2 text-xs text-neutral-400">
-              {% if pick.status != "passed" %}<button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="underline hover:text-white">accept it anyway</button>{% endif %}
-              {% if pick.status != "rejected" %}<button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="underline hover:text-white">reject it after all</button>{% endif %}
-            </div>
-          {% else %}
-            <p class="text-sm text-neutral-400">Waiting for the host to draw the next movie.</p>
-          {% endif %}
+          {% if not is_host %}<p class="text-sm text-neutral-400">Waiting for the host to draw the next movie.</p>{% endif %}
         </div>
       {% endif %}
 
@@ -172,12 +156,34 @@
     {% else %}
       <p class="text-sm text-neutral-400">Nothing yet.</p>
     {% endif %}
-    {% if is_host and room.phase != "done" %}
-      <form method="post" action="{% url 'host_end' room.code %}" class="mt-auto pt-2" onsubmit="return confirm('End the night with this lineup?')">
-        {% csrf_token %}
-        <button class="w-full rounded-full bg-white/10 py-2 text-sm hover:bg-white/20">end the night</button>
-      </form>
-    {% endif %}
   </aside>
+  {% endif %}
+  </div>
+
+  {# Host controls: always on screen under the panels #}
+  {% if is_host and room.phase != "done" and pick %}
+    <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-black/60 px-4 py-3 backdrop-blur">
+      {% if pick.status == "voting" %}
+        {% if pick.paused_at %}
+          <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
+                  class="rounded-full bg-white px-6 py-2 font-button text-xl lowercase text-black hover:bg-neutral-200">resume timer</button>
+        {% else %}
+          <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
+                  class="rounded-full bg-white/15 px-6 py-2 font-button text-xl lowercase hover:bg-white/25">pause timer</button>
+        {% endif %}
+        <button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">force accept</button>
+        <button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">force reject</button>
+        <button hx-post="{% url 'host_override' room.code 'skip' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">skip &amp; redraw</button>
+      {% else %}
+        <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="rounded-full bg-white px-8 py-2 font-button text-2xl lowercase text-black hover:bg-neutral-200">draw next</button>
+        {% if pick.status != "passed" %}<button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">accept it anyway</button>{% endif %}
+        {% if pick.status != "rejected" %}<button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">reject it after all</button>{% endif %}
+      {% endif %}
+      <form method="post" action="{% url 'host_end' room.code %}" class="ml-auto" onsubmit="return confirm('End the night with this lineup?')">
+        {% csrf_token %}
+        <button class="rounded-full px-4 py-2 text-sm text-neutral-300 hover:bg-white/10 hover:text-white">end the night</button>
+      </form>
+    </div>
   {% endif %}
 </div>

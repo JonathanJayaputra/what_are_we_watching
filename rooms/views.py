@@ -1,18 +1,21 @@
 import re
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
-from . import importer, night, room_settings
+from . import catalog, importer, night, room_settings
 from .consumers import member_key
-from .models import Member, Pick, Room, new_code
+from .models import Member, Movie, Pick, Room, new_code
 from .services import (
     franchises, load_movies, notify, ranked_movies, rate_gap, rater_columns, rating_cards, rating_progress,
+    safe_url,
 )
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
@@ -271,6 +274,8 @@ def _stage(request, room, member=None, is_host=False):
     if pick and night.resolve_due(pick):
         notify(room, "draw")  # the deadline passed: everyone moves to the result
     now = timezone.now()
+    if pick and pick.paused_at:
+        now = pick.paused_at  # while paused, the countdowns show where they stopped
     opts = room.options
     ctx = {
         "room": room, "member": member, "is_host": is_host, "opts": opts, "pick": pick,
@@ -353,6 +358,19 @@ def host_override(request, code, action):
         night.override(pick, action)
         room.refresh_from_db()
         notify(room, "phase" if room.phase == Room.DONE else "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
+def host_pause(request, code):
+    """Pause the vote timer, or resume it if it's paused."""
+    def act(room):
+        pick = night.current_pick(room)
+        if pick is None:
+            raise night.NotNow("Nothing has been drawn yet.")
+        night.resume(pick) if pick.paused_at else night.pause(pick)
+        notify(room, "draw")
     return _host_action(request, code, act)
 
 
@@ -449,3 +467,90 @@ def close_room(request, code):
     room.members.update(connections=0)
     notify(room, "people")  # open phones are sent back to the join screen
     return redirect("create_room")
+
+
+# --- quick add / remove --------------------------------------------------------
+
+def _lobby_room(request, code):
+    room = _host_room(request, code)
+    if room.phase != Room.LOBBY:
+        raise PermissionDenied("The draw has started; the movie list is locked.")
+    return room
+
+
+@login_required
+@require_GET
+def quick_add(request, code):
+    """The quick-add grid: the host's own movies, and Wikipedia results for a search."""
+    room = _host_room(request, code)
+    query = request.GET.get("q", "").strip()
+    own = catalog.library(room, query)
+    wiki, wiki_error = [], False
+    if len(query) >= 3:
+        try:
+            wiki = catalog.search_wikipedia(query)
+        except catalog.Unavailable:
+            wiki_error = True
+        taken = {catalog.norm(t) for t in room.movies.values_list("title", flat=True)}
+        own_titles = {catalog.norm(m.title) for m in own}
+        wiki = [{**w, "on_list": catalog.norm(w["title"]) in taken,
+                 "meta": " · ".join(filter(None, [w["year"], w["runtime"] and f"{w['runtime']} min"]))}
+                for w in wiki]
+        wiki = [w for w in wiki if catalog.norm(w["title"]) not in own_titles]
+    return render(request, "rooms/partials/quick_add_results.html", {
+        "room": room, "query": query, "removed": [m for m in own if m.room_id == room.id],
+        "other": [m for m in own if m.room_id != room.id][:60], "wiki": wiki, "wiki_error": wiki_error,
+    })
+
+
+@login_required
+@require_POST
+def quick_add_movie(request, code):
+    """Put a movie on the list: back from "taken off", copied from another list, or new from
+    Wikipedia (the host can fix the runtime first)."""
+    room = _lobby_room(request, code)
+    position = (Movie.all_objects.filter(room=room).aggregate(p=Max("position"))["p"] or 0) + 1
+    source_id = request.POST.get("movie_id")
+    if source_id:
+        source = get_object_or_404(Movie.all_objects, pk=source_id, room__host=request.user)
+        if source.room_id == room.id:
+            source.removed = False
+            source.position = position
+            source.save(update_fields=["removed", "position"])
+            movie = source
+        else:
+            movie = Movie.objects.create(
+                room=room, position=position, title=source.title, runtime_minutes=source.runtime_minutes,
+                franchise=source.franchise, franchise_order=source.franchise_order,
+                franchise_limit=source.franchise_limit, image=source.image, blurb=source.blurb,
+                trailer=source.trailer)
+    else:
+        title = request.POST.get("title", "").strip()[:255]
+        try:
+            runtime = int(request.POST.get("runtime", ""))
+        except ValueError:
+            runtime = 0
+        if not title or not 1 <= runtime <= 1000:
+            return HttpResponse("Give it a runtime in minutes first.", status=422)
+        movie = Movie.objects.create(
+            room=room, position=position, title=title, runtime_minutes=runtime,
+            image=safe_url(request.POST.get("image")), blurb=request.POST.get("blurb", "")[:2000],
+            trailer=safe_url(request.POST.get("trailer")))
+    notify(room, "movies")
+    response = render(request, "rooms/partials/quick_add_added.html", {
+        "movie": movie, "room": room, "franchises": franchises(room), "refresh_franchises": bool(movie.franchise),
+    })
+    response["HX-Trigger"] = "room-movies"
+    return response
+
+
+@login_required
+@require_POST
+def remove_movie(request, code, movie_id):
+    """Take a movie off the list. Its ratings are kept, so quick add can put it back."""
+    room = _lobby_room(request, code)
+    movie = get_object_or_404(room.movies, pk=movie_id)
+    movie.removed = True
+    movie.save(update_fields=["removed"])
+    notify(room, "movies")
+    return render(request, "rooms/partials/movie_list.html", {"room": room, "movies": ranked_movies(room)})

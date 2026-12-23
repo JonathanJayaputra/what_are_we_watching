@@ -88,6 +88,14 @@ class Rater(models.Model):
         return self.name
 
 
+class ListedMovies(models.Manager):
+    """Movies on the list: the host may have taken some off (kept, with their ratings, so they
+    can be put back from quick add)."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(removed=False)
+
+
 class Movie(models.Model):
     room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="movies")
     position = models.PositiveIntegerField()  # row order in the sheet
@@ -100,6 +108,10 @@ class Movie(models.Model):
     image = models.URLField(max_length=1000, blank=True)
     blurb = models.TextField(blank=True)
     trailer = models.URLField(max_length=1000, blank=True)
+    removed = models.BooleanField(default=False)  # taken off the list by the host
+
+    objects = ListedMovies()  # the default, so room.movies is the list as it stands
+    all_objects = models.Manager()
 
     class Meta:
         ordering = ["position"]
@@ -192,6 +204,7 @@ class Pick(models.Model):
     reveal_at = models.DateTimeField()  # after the cycle animation; voting opens
     vote_ends_at = models.DateTimeField()
     lockin_ends_at = models.DateTimeField(null=True, blank=True)  # set when everyone has voted
+    paused_at = models.DateTimeField(null=True, blank=True)  # host paused the timer; deadlines wait
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by_host = models.BooleanField(default=False)
     returned = models.BooleanField(default=False)  # rejected, but back in the pool

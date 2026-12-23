@@ -134,3 +134,14 @@ def test_downloads_new_night_and_close(setup):
     assert room.closed_at is not None
     assert phone.get(reverse("joiner_room", args=[room.code])).status_code == 404
     assert "ABCD" not in host.get(reverse("create_room")).content.decode()
+
+
+@pytest.mark.django_db
+def test_host_pause_toggles(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    html = host.post(reverse("host_pause", args=[room.code])).content.decode()
+    assert "resume timer" in html and "paused ·" in html
+    assert "paused ·" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "pause timer" in host.post(reverse("host_pause", args=[room.code])).content.decode()
+    assert phone.post(reverse("host_pause", args=[room.code])).status_code == 302  # host only

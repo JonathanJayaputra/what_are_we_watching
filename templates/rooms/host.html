@@ -15,7 +15,10 @@
     const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
     if (list) list.scrollTop = movieListScroll;
   });
-  // New ratings from phones change the ranking.
+  // New ratings from phones change the ranking; quick add / remove change the list.
+  document.addEventListener("room-movies", () => {
+    htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
+  });
   document.addEventListener("room-ratings", () => {
     htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
   });
@@ -31,14 +34,6 @@
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
     <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
-    <form method="post" action="{% url 'host_start' room.code %}" class="order-last w-full sm:order-none sm:w-auto"
-          onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
-      {% csrf_token %}
-      <button type="submit" {% if not movies %}disabled title="Upload a movie list first"{% endif %}
-              class="w-full rounded-full bg-white px-8 py-2.5 font-button text-2xl lowercase text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40">
-        start the draw
-      </button>
-    </form>
     <p class="font-button text-2xl lowercase">
       room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
     </p>
@@ -57,5 +52,36 @@
     <aside class="overflow-y-auto rounded-2xl bg-black/40 p-5 backdrop-blur lg:w-80">
       {% include "rooms/partials/settings_panel.html" %}
     </aside>
+  </div>
+
+  {# Always on screen under the panels #}
+  <form method="post" action="{% url 'host_start' room.code %}"
+        class="flex flex-wrap items-center gap-3 rounded-2xl bg-black/60 px-4 py-3 backdrop-blur"
+        onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
+    {% csrf_token %}
+    <p class="text-sm text-neutral-400">The movie list and settings lock in once the draw starts.</p>
+    <button type="submit" class="ml-auto rounded-full bg-white px-8 py-2.5 font-button text-2xl lowercase text-black hover:bg-neutral-200">
+      start the draw
+    </button>
+  </form>
+
+  {# Quick add: opened from the movie panel. Out here because the panel's blur would trap a fixed overlay. #}
+  <div x-data="{ open: false }" x-show="open" x-cloak
+       @quick-add.window="open = true; $nextTick(() => $refs.q.focus())" @keydown.escape.window="open = false"
+       class="fixed inset-0 z-40 flex items-start justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-8" @click.self="open = false">
+    <div role="dialog" aria-modal="true" aria-labelledby="quick-add-title"
+         class="flex max-h-full w-full max-w-6xl flex-col gap-4 rounded-2xl bg-neutral-900 p-4 shadow-2xl sm:p-6">
+      <div class="flex items-center gap-3">
+        <h2 id="quick-add-title" class="font-button text-3xl lowercase">quick add</h2>
+        <span class="htmx-indicator text-sm text-neutral-400" id="quick-add-loading">searching…</span>
+        <button type="button" @click="open = false" aria-label="Close quick add"
+                class="ml-auto rounded-full px-3 py-1 text-2xl text-neutral-300 hover:bg-white/10 hover:text-white">×</button>
+      </div>
+      <input x-ref="q" type="search" name="q" placeholder="Search for a movie" autocomplete="off"
+             hx-get="{% url 'quick_add' room.code %}" hx-trigger="input changed delay:400ms, search, quick-add from:window"
+             hx-target="#quick-add-results" hx-indicator="#quick-add-loading" hx-sync="this:replace"
+             class="w-full rounded-full border-0 bg-white/90 px-5 py-3 text-black placeholder:text-neutral-500">
+      <div id="quick-add-results" class="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"></div>
+    </div>
   </div>
 {% endblock %}

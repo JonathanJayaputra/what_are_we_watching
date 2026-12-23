@@ -67,7 +67,11 @@ A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runti
 
 ## Host view (before the draw)
 
-Scrollable movie list with each movie's current rank, settings panel to the right. Rankings update live as settings change.
+Scrollable movie list with each movie's current rank, settings panel to the right. Rankings update live as settings change. "Start the draw" sits in a bar under both panels, always on screen.
+
+- **Take off the list:** the × on a movie row. The movie keeps its ratings and can be put back from quick add.
+- **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime and trailer from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
+- Both are lobby-only: the list is locked once the draw starts.
 
 ### Settings
 
@@ -124,6 +128,8 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 - **Result:** a passed movie joins the lineup. The stream shows the split: counts only with a secret ballot, names under Yes and No otherwise. A rejected movie is discarded or returned to the pool, per settings.
 - **Host overrides:** force accept, force reject, skip and redraw. A skipped movie is set aside for the rest of the night (otherwise "best first" would draw it again). After a result the host can still flip it (accept it anyway / reject it after all), as long as the lineup still fits.
 - The host starts the next draw manually, and can end the night at any point; a movie still being voted on is set aside.
+- **Pause:** the host can pause the vote timer. Votes still count but nothing closes, including the lock-in; on resume every deadline moves later by the time spent paused. Phones show "paused" with the clock stopped.
+- The host's controls (pause, overrides, draw next, end the night) sit in a bar under the stage, always on screen.
 - **Drawing methods** follow the notebook: z-scored ratings divided by the "surprise me" temperature plus Gumbel noise (weighted by rating), the same on rank (weighted by rank), the best score (best first), or uniform (pure random). Unrated movies count as average.
 - Deadlines are resolved lazily: the first vote or page refresh after a timer or lock-in runs out decides the movie. Each page refreshes itself when its countdown ends.
 

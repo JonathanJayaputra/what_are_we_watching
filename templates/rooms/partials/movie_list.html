@@ -5,10 +5,11 @@
   <ol class="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
     {% for m in movies %}
       {# Click (or Enter/Space) to expand: full blurb and the trailer. The iframe only exists while open. #}
-      <li x-data="{ open: false }" class="rounded-xl transition-colors hover:bg-white/15" :class="open ? 'bg-white/10' : 'bg-white/5'">
+      <li x-data="{ open: false }" class="group rounded-xl transition-colors hover:bg-white/15" :class="open ? 'bg-white/10' : 'bg-white/5'">
+        <div class="flex items-center">
         <div role="button" tabindex="0" :aria-expanded="open" @click="open = !open"
              @keydown.enter.prevent="open = !open" @keydown.space.prevent="open = !open"
-             class="flex cursor-pointer items-center gap-3 rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+             class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
           {% if not public %}<span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>{% endif %}
           {% if m.image %}
             <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
@@ -27,6 +28,12 @@
             <p class="font-button text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
             <p class="text-xs text-neutral-400">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
           </div>{% endif %}
+        </div>
+        {% if not public %}
+          <button type="button" hx-post="{% url 'remove_movie' room.code m.pk %}" hx-target="#movie-list"
+                  aria-label="Take {{ m.title }} off the list" title="Take off the list (quick add can put it back)"
+                  class="mr-1 shrink-0 rounded-full px-2.5 py-1 text-lg text-neutral-500 hover:bg-white/10 hover:text-white focus:text-white sm:opacity-0 sm:focus:opacity-100 sm:group-hover:opacity-100">×</button>
+        {% endif %}
         </div>
         <div x-show="open" x-cloak class="space-y-3 px-3 pb-3 {% if public %}sm:pl-[3.75rem]{% else %}sm:pl-[6.25rem]{% endif %}">
           {% if m.blurb %}<p class="text-sm leading-relaxed text-neutral-200">{{ m.blurb }}</p>{% endif %}

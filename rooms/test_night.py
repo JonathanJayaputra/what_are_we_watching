@@ -186,3 +186,23 @@ def test_passes():
     opts = {"pass_percent": 50, "veto": False}
     assert night.passes(1, 1, opts) and not night.passes(0, 0, opts) and not night.passes(1, 2, opts)
     assert not night.passes(3, 1, {**opts, "veto": True})
+
+
+@pytest.mark.django_db
+def test_pause_freezes_the_clock(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = timezone.now()
+    night.pause(pick, now=t0 + timedelta(seconds=10))
+    pick.refresh_from_db()
+    assert not night.resolve_due(pick, t0 + timedelta(seconds=300))  # long past 30 s: still open
+    night.cast_vote(pick, alice, True, now=t0 + timedelta(seconds=40))
+    night.cast_vote(pick, bob, True, now=t0 + timedelta(seconds=50))  # everyone: lock-in waits too
+    pick = night.resume(pick, now=t0 + timedelta(seconds=110))  # paused for 100 s
+    assert pick.paused_at is None
+    assert abs((pick.vote_ends_at - pick.created_at).total_seconds() - 130) < 1
+    assert abs((pick.lockin_ends_at - (t0 + timedelta(seconds=110))).total_seconds() - 5) < 1
+    assert not night.resolve_due(pick, t0 + timedelta(seconds=113))
+    assert night.resolve_due(pick, t0 + timedelta(seconds=116)) and pick.status == Pick.PASSED
+    with pytest.raises(night.NotNow):
+        night.pause(pick)

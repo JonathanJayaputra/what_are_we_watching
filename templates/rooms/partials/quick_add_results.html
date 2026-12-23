@@ -1,0 +1,28 @@
+{% if removed %}
+  <h3 class="font-button text-xl lowercase text-neutral-300">taken off this list</h3>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+    {% for m in removed %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display verb="put back" %}{% endfor %}
+  </div>
+{% endif %}
+
+{% if other %}
+  <h3 class="font-button text-xl lowercase text-neutral-300">from your other lists</h3>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+    {% for m in other %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display %}{% endfor %}
+  </div>
+{% endif %}
+
+{% if query|length >= 3 %}
+  <h3 class="font-button text-xl lowercase text-neutral-300">from wikipedia</h3>
+  {% if wiki_error %}
+    <p class="text-sm text-neutral-400">Couldn't reach Wikipedia just now. Try again in a moment.</p>
+  {% elif wiki %}
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      {% for w in wiki %}{% include "rooms/partials/quick_add_card.html" with title=w.title image=w.image blurb=w.blurb trailer=w.trailer runtime=w.runtime on_list=w.on_list meta=w.meta %}{% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-neutral-400">No films called that on Wikipedia.</p>
+  {% endif %}
+{% elif not removed and not other %}
+  <p class="text-sm text-neutral-400">Type a title (3 letters or more) to search Wikipedia.</p>
+{% endif %}

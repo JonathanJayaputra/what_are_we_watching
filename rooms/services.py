@@ -25,7 +25,7 @@ def notify(room: Room, event: str):
         async_to_sync(layer.group_send)(group_name(room.id), {"type": "room.event", "event": event})
 
 
-def _safe_url(url):
+def safe_url(url):
     """Only http(s) links reach a page: blocks javascript: and similar."""
     url = (url or "").strip()
     return url if url.lower().startswith(("http://", "https://")) else ""
@@ -34,7 +34,7 @@ def _safe_url(url):
 @transaction.atomic
 def load_movies(room: Room, result: ParseResult, source_name=""):
     """Replace the room's movie list with a parsed upload."""
-    room.movies.all().delete()
+    Movie.all_objects.filter(room=room).delete()
     room.raters.all().delete()
     room.source_name = source_name[:255]
     room.settings = {k: v for k, v in (room.settings or {}).items()
@@ -54,9 +54,9 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
             franchise=m.franchise[:255],
             franchise_order=m.franchise_order if (m.franchise_order or 0) > 0 else None,
             franchise_limit=m.franchise_limit if (m.franchise_limit or 0) > 0 else None,
-            image=_safe_url(m.image),
+            image=safe_url(m.image),
             blurb=m.blurb,
-            trailer=_safe_url(m.trailer),
+            trailer=safe_url(m.trailer),
         )
         for i, m in enumerate(result.movies)
     )
