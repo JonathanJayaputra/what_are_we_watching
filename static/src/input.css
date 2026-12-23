@@ -30,8 +30,8 @@
 }
 
 @layer components {
-  /* Surfaces: see-through, blurred panels with square corners. */
-  .panel { @apply bg-black/40 backdrop-blur; }
+  /* Surfaces: solid warm brown panels with square corners. */
+  .panel { @apply bg-panel; }
 
   /* Small pixel caps for labels and headings. */
   .label { @apply font-ui text-xs uppercase tracking-wider text-gold; }

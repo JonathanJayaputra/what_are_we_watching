@@ -3,7 +3,7 @@ event; open or closed is kept in Alpine.store("open"), so refetches don't close 
 anywhere else closes it.{% endcomment %}
 <div x-data @click.outside="$store.open.is('people') && $store.open.toggle('people')" class="flex flex-col items-end gap-2">
   <div x-show="$store.open.is('people')" x-cloak
-       class="max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto border-2 border-edge bg-board p-4 shadow-px">
+       class="max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto border-2 border-edge bg-panel p-4 shadow-px">
     <div class="flex flex-wrap items-center gap-2">
       {% for p in members %}
         <span class="group flex items-center gap-1.5 bg-paper/10 py-0.5 pl-2.5 pr-1 text-sm"

@@ -6,7 +6,8 @@ module.exports = {
     extend: {
       colors: {
         house: "#120b09", // the dark theatre (page background)
-        board: "#1f1512", // panels
+        board: "#1f1512", // buttons and chips on panels
+        panel: "#33251c", // panels: warm brown, softer against the page than black
         edge: "#4a3324", // panel borders
         ink: "#1d1311", // text on paper
         paper: "#f2e5c6", // tickets, letterboard, text on dark
