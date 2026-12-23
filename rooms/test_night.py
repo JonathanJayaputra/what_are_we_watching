@@ -206,3 +206,71 @@ def test_pause_freezes_the_clock(room):
     assert night.resolve_due(pick, t0 + timedelta(seconds=116)) and pick.status == Pick.PASSED
     with pytest.raises(night.NotNow):
         night.pause(pick)
+
+
+@pytest.mark.django_db
+def test_pitch_stops_the_clock_then_restarts_it(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = pick.created_at
+    at = lambda s: t0 + timedelta(seconds=s)
+    pick = night.pitch(pick, alice, now=at(10))
+    assert pick.pitch_member == alice
+    night.cast_vote(pick, bob, False, now=at(20))  # voting stays open during the pitch
+    pick.refresh_from_db()
+    assert not night.resolve_due(pick, at(35))  # still pitching
+    with pytest.raises(night.NotNow, match="pitching right now"):
+        night.pitch(pick, bob, now=at(30))
+    assert night.resolve_due(pick, at(41))  # the pitch ended at 40: the clock restarts
+    assert pick.paused_at is None and pick.pitch_ends_at is None and pick.status == Pick.VOTING
+    assert abs((pick.vote_ends_at - t0).total_seconds() - 60) < 1  # 30 s vote + 30 s pitch
+    with pytest.raises(night.NotNow, match="already pitched"):
+        night.pitch(pick, alice, now=at(45))
+    night.pitch(pick, bob, now=at(45))  # Bob still has his
+
+
+@pytest.mark.django_db
+def test_pitch_freezes_lockin_and_gives_it_back_in_full(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = pick.created_at
+    at = lambda s: t0 + timedelta(seconds=s)
+    night.cast_vote(pick, alice, True, now=at(5))
+    pick = night.cast_vote(pick, bob, True, now=at(6))  # everyone: lock-in to 11
+    pick = night.pitch(pick, bob, now=at(9))  # 2 s of lock-in left
+    pick.refresh_from_db()
+    assert not night.resolve_due(pick, at(20))
+    night.cast_vote(pick, alice, False, now=at(30))  # changed her mind during the pitch
+    pick.refresh_from_db()
+    night.resolve_due(pick, at(39.5))
+    assert abs((pick.lockin_ends_at - at(39)).total_seconds() - 5) < 0.1  # full 5 s again
+    assert not night.resolve_due(pick, at(43))
+    assert night.resolve_due(pick, at(44.5)) and pick.status == Pick.PASSED  # 1 yes, 1 no: 50% passes
+
+
+@pytest.mark.django_db
+def test_pitch_rules(room):
+    alice = here(room, "Alice")
+    pick = night.start(room)
+    t0 = pick.created_at
+    late = Member.objects.create(room=room, name="Late")
+    with pytest.raises(night.NotNow, match="Only people voting"):
+        night.pitch(pick, late, now=t0 + timedelta(seconds=5))
+    night.pause(pick, now=t0 + timedelta(seconds=5))
+    with pytest.raises(night.NotNow, match="paused"):
+        night.pitch(pick, alice, now=t0 + timedelta(seconds=6))
+    night.resume(pick, now=t0 + timedelta(seconds=7))
+    room.settings = {**room.settings, "pitch_seconds": 0}
+    room.save()
+    with pytest.raises(night.NotNow, match="turned off"):
+        night.pitch(pick, alice, now=t0 + timedelta(seconds=8))
+
+
+@pytest.mark.django_db
+def test_host_can_end_a_pitch_early(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = pick.created_at
+    night.pitch(pick, alice, now=t0 + timedelta(seconds=10))
+    pick = night.resume(pick, now=t0 + timedelta(seconds=15))  # host: "end the pitch"
+    assert pick.pitch_ends_at is None and abs((pick.vote_ends_at - t0).total_seconds() - 35) < 1

@@ -48,7 +48,7 @@
   <fieldset x-data="section('voting')">
     <legend class="w-full"><button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle">voting <span x-text="open ? '−' : '+'" aria-hidden="true">−</span></button></legend>
     <div x-show="open" class="space-y-2 pt-2">
-    <div class="grid grid-cols-3 gap-2">
+    <div class="grid grid-cols-2 gap-2">
       <label class="block">Pass %
         <input type="number" name="pass_percent" value="{{ opts.pass_percent }}" min="1" max="100" class="setting-input">
       </label>
@@ -57,6 +57,9 @@
       </label>
       <label class="block">Lock-in (s)
         <input type="number" name="lockin_seconds" value="{{ opts.lockin_seconds }}" min="0" max="60" class="setting-input">
+      </label>
+      <label class="block">Pitch (s)
+        <input type="number" name="pitch_seconds" value="{{ opts.pitch_seconds }}" min="0" max="120" class="setting-input">
       </label>
     </div>
     <label class="block">Rejected movies

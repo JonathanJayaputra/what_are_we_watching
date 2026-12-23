@@ -272,8 +272,8 @@ def _stage(request, room, member=None, is_host=False):
     """Everything the stage shows: the current pick and its vote, or the final lineup."""
     pick = night.current_pick(room)
     if pick and night.resolve_due(pick):
-        notify(room, "draw")  # the deadline passed: everyone moves to the result
-    now = timezone.now()
+        notify(room, "draw")  # a pitch ended or the deadline passed: everyone catches up
+    real_now = now = timezone.now()
     if pick and pick.paused_at:
         now = pick.paused_at  # while paused, the countdowns show where they stopped
     opts = room.options
@@ -297,6 +297,11 @@ def _stage(request, room, member=None, is_host=False):
             "reveal_in": max((pick.reveal_at - now).total_seconds(), 0),
             "ends_in": max((night.deadline(pick) - now).total_seconds(), 0),
             "locking_in": pick.lockin_ends_at is not None,
+            "pitching": pick.pitch_ends_at is not None,
+            "pitch_name": pick.pitch_member.name if pick.pitch_member else "Someone",
+            "pitch_left": max((pick.pitch_ends_at - real_now).total_seconds(), 0) if pick.pitch_ends_at else 0,
+            "can_pitch": bool(member and pick.status == Pick.VOTING and opts["pitch_seconds"]
+                              and night.can_vote(pick, member) and member.pk not in pick.pitchers),
         })
     return ctx
 
@@ -399,6 +404,25 @@ def joiner_stage(request, code):
     if member is None:
         return HttpResponse(status=403)
     return _stage_response(request, room, member=member)
+
+
+@require_POST
+def joiner_pitch(request, code):
+    """Stop the clock to pitch the movie to the room."""
+    room = _open_room(code)
+    member = _member(request, room)
+    if member is None:
+        return HttpResponse(status=403)
+    pick = night.current_pick(room)
+    error = ""
+    try:
+        if pick is None:
+            raise night.NotNow("Nothing to pitch.")
+        night.pitch(pick, member)
+        notify(room, "draw")
+    except night.NotNow as exc:
+        error = str(exc)
+    return render(request, "rooms/partials/stage.html", {**_stage(request, room, member=member), "error": error})
 
 
 @require_POST

@@ -158,3 +158,15 @@ def test_details_panel_only_when_shown(setup):
     room.save()
     html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "about the movie" not in html and "A boy and a guitar." not in html
+
+
+@pytest.mark.django_db
+def test_joiner_pitch(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    assert "pitch it" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
+    assert "Sam is pitching" in html and "pitch it" not in html
+    assert "end the pitch" in host.get(reverse("host_stage", args=[room.code])).content.decode()
+    html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
+    assert "pitching right now" in html

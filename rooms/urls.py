@@ -36,5 +36,6 @@ urlpatterns = [
     path("r/<str:code>/rate/", views.joiner_rate_section, name="joiner_rate_section"),
     path("r/<str:code>/stage/", views.joiner_stage, name="joiner_stage"),
     path("r/<str:code>/vote/", views.joiner_vote, name="joiner_vote"),
+    path("r/<str:code>/pitch/", views.joiner_pitch, name="joiner_pitch"),
     path("r/<str:code>/rate/<int:movie_id>/", views.joiner_rate, name="joiner_rate"),
 ]

@@ -1,6 +1,6 @@
 // The draw stage: cycle animation, vote countdown, trailer state.
 //   <div x-data="stage" data-pick-id="7" data-voting="1" data-reel='[{"title", "image"}]'
-//        data-volatile="<seconds until voting opens> <seconds until it closes>" data-paused="1"?>
+//        data-volatile="<until voting opens> <until it closes> <pitch time left>" data-paused="1"?>
 // When the countdown runs out the element fires "deadline", which refetches the stage (htmx),
 // and the server decides the vote. Times are "seconds from now" so phone clocks don't matter.
 // data-volatile is ignored when deciding whether a refetched stage changed (see room.js).
@@ -10,10 +10,12 @@ document.addEventListener("alpine:init", () => {
     frame: null,
     open: true,  // voting open
     left: 0,
+    pitchLeft: 0,
 
     init() {
       const d = this.$el.dataset;
-      const [revealIn, endsIn] = d.volatile.split(" ").map(Number);
+      const [revealIn, endsIn, pitchLeft = 0] = d.volatile.split(" ").map(Number);
+      this.pitchLeft = Math.ceil(pitchLeft);
       const reel = JSON.parse(d.reel || "[]");
       this.open = revealIn <= 0;
       this.left = Math.ceil(endsIn);
@@ -26,13 +28,31 @@ document.addEventListener("alpine:init", () => {
         this.revealed = false;
         this.cycle(reel, revealIn * 1000);
       }
-      if (!d.voting || d.paused) return;  // paused: the clock shows where it stopped
+      if (!d.voting) return;
+      if (d.paused) {
+        // Paused: the vote clock shows where it stopped. A pitch counts down and then
+        // refetches, and the server restarts the clock.
+        if (pitchLeft > 0) this.countdown(pitchLeft, (s) => (this.pitchLeft = s));
+        return;
+      }
       const start = Date.now();
       this.timer = setInterval(() => {
         const elapsed = (Date.now() - start) / 1000;
         this.open = elapsed >= revealIn;
         this.left = Math.max(0, Math.ceil(endsIn - elapsed));
         if (elapsed >= endsIn + 0.3) {  // a little after, so the server agrees time is up
+          clearInterval(this.timer);
+          this.$el.dispatchEvent(new CustomEvent("deadline"));
+        }
+      }, 200);
+    },
+
+    countdown(total, show) {
+      const start = Date.now();
+      this.timer = setInterval(() => {
+        const elapsed = (Date.now() - start) / 1000;
+        show(Math.max(0, Math.ceil(total - elapsed)));
+        if (elapsed >= total + 0.3) {
           clearInterval(this.timer);
           this.$el.dispatchEvent(new CustomEvent("deadline"));
         }

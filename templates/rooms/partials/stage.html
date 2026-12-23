@@ -5,7 +5,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 <div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
-     data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }}"
+     data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
      data-paused="{% if pick.paused_at %}1{% endif %}"{% endif %}
      class="flex min-h-0 flex-1 flex-col gap-4">
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
@@ -86,7 +86,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
           <p class="font-button text-lg leading-none" aria-live="polite">
             <span x-show="!open" class="text-neutral-400">get ready…</span>
-            <span x-show="open" x-cloak>{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted</span>
+            <span x-show="open" x-cloak>{% if pitching %}<span class="text-amber-300">{{ pitch_name }} is pitching · <span x-text="pitchLeft"></span>s</span> · {{ voted }}/{{ expected }} voted{% else %}{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted{% endif %}</span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
@@ -97,6 +97,12 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
             </div>
           {% elif member %}
             <p class="text-sm text-neutral-400">You'll vote on the next one.</p>
+          {% endif %}
+          {% if can_pitch and not pick.paused_at %}
+            <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                    class="rounded-full bg-amber-300/15 px-4 py-1 text-sm text-amber-200 hover:bg-amber-300/25 disabled:opacity-40">
+              pitch it · stop the clock {{ opts.pitch_seconds }}s
+            </button>
           {% endif %}
         </div>
 
@@ -196,7 +202,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% if pick.status == "voting" %}
         {% if pick.paused_at %}
           <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
-                  class="rounded-full bg-white px-6 py-2 font-button text-xl lowercase text-black hover:bg-neutral-200">resume timer</button>
+                  class="rounded-full bg-white px-6 py-2 font-button text-xl lowercase text-black hover:bg-neutral-200">{% if pitching %}end the pitch{% else %}resume timer{% endif %}</button>
         {% else %}
           <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
                   class="rounded-full bg-white/15 px-6 py-2 font-button text-xl lowercase hover:bg-white/25">pause timer</button>

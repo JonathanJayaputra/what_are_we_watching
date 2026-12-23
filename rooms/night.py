@@ -163,10 +163,15 @@ def deadline(pick):
 
 
 def resolve_due(pick, now=None):
-    """Decide the pick if its timer or lock-in has run out. Returns True if it was decided now."""
+    """End a pitch whose time is up, then decide the pick if its timer or lock-in has run out.
+    Returns True if anything changed."""
     now = now or timezone.now()
+    ended = False
+    if pick.status == Pick.VOTING and pick.pitch_ends_at and now >= pick.pitch_ends_at:
+        _restart_clock(pick, pick.pitch_ends_at)
+        ended = True
     if pick.status != Pick.VOTING or pick.paused_at or now < deadline(pick):
-        return False
+        return ended
     _decide(pick, now)
     return True
 
@@ -204,6 +209,7 @@ def _decide(pick, now, status=None, by_host=False):
 def pause(pick, now=None):
     """Stop the clock on a vote. Votes still count; nothing closes until it resumes."""
     pick = Pick.objects.select_for_update().get(pk=pick.pk)
+    resolve_due(pick, now)  # a pitch that's over ends first
     if pick.status != Pick.VOTING:
         raise NotNow("Only a vote in progress can be paused.")
     if pick.paused_at is None:
@@ -217,16 +223,54 @@ def resume(pick, now=None):
     """Start the clock again: every deadline moves later by however long it was paused."""
     now = now or timezone.now()
     pick = Pick.objects.select_for_update().get(pk=pick.pk)
-    if pick.paused_at is None:
-        return pick
+    if pick.paused_at is not None:
+        _restart_clock(pick, now)
+    return pick
+
+
+def _restart_clock(pick, now):
+    """Deadlines move later by the time stopped. After a pitch the lock-in (if everyone had
+    voted) starts over in full, so people can change their minds after hearing it."""
     gap = now - pick.paused_at
     pick.vote_ends_at += gap
     if pick.reveal_at > pick.paused_at:
         pick.reveal_at += gap
     if pick.lockin_ends_at:
-        pick.lockin_ends_at += gap
-    pick.paused_at = None
-    pick.save(update_fields=["vote_ends_at", "reveal_at", "lockin_ends_at", "paused_at"])
+        if pick.pitch_ends_at:
+            pick.lockin_ends_at = now + timedelta(seconds=pick.room.options["lockin_seconds"])
+        else:
+            pick.lockin_ends_at += gap
+    pick.paused_at = pick.pitch_ends_at = pick.pitch_member = None
+    pick.save(update_fields=["vote_ends_at", "reveal_at", "lockin_ends_at", "paused_at", "pitch_ends_at", "pitch_member"])
+
+
+@transaction.atomic
+def pitch(pick, member, now=None):
+    """Someone pitches the movie: the clock stops for the pitch length, then restarts by
+    itself. Once per person per movie, one pitch at a time; voting stays open meanwhile."""
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().select_related("room").get(pk=pick.pk)
+    resolve_due(pick, now)
+    seconds = pick.room.options["pitch_seconds"]
+    if not seconds:
+        raise NotNow("Pitches are turned off.")
+    if pick.status != Pick.VOTING:
+        raise NotNow("Voting on this movie has closed.")
+    if now < pick.reveal_at:
+        raise NotNow("Voting hasn't opened yet.")
+    if pick.pitch_ends_at:
+        raise NotNow("Someone is pitching right now.")
+    if pick.paused_at:
+        raise NotNow("The host has paused the clock.")
+    if member is None or not can_vote(pick, member):
+        raise NotNow("Only people voting on this movie can pitch it.")
+    if member.pk in pick.pitchers:
+        raise NotNow("You've already pitched this one.")
+    pick.paused_at = now
+    pick.pitch_ends_at = now + timedelta(seconds=seconds)
+    pick.pitch_member = member
+    pick.pitchers = [*pick.pitchers, member.pk]
+    pick.save(update_fields=["paused_at", "pitch_ends_at", "pitch_member", "pitchers"])
     return pick
 
 

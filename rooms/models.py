@@ -204,7 +204,11 @@ class Pick(models.Model):
     reveal_at = models.DateTimeField()  # after the cycle animation; voting opens
     vote_ends_at = models.DateTimeField()
     lockin_ends_at = models.DateTimeField(null=True, blank=True)  # set when everyone has voted
-    paused_at = models.DateTimeField(null=True, blank=True)  # host paused the timer; deadlines wait
+    paused_at = models.DateTimeField(null=True, blank=True)  # host paused the timer, or a pitch; deadlines wait
+    # Someone is pitching the movie: the clock is stopped (paused_at) until pitch_ends_at.
+    pitch_ends_at = models.DateTimeField(null=True, blank=True)
+    pitch_member = models.ForeignKey("Member", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    pitchers = models.JSONField(default=list, blank=True)  # member ids who've pitched this movie (once each)
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by_host = models.BooleanField(default=False)
     returned = models.BooleanField(default=False)  # rejected, but back in the pool

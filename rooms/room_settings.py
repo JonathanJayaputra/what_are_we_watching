@@ -38,6 +38,7 @@ NUMBERS = {
     "pass_percent": (50, 1, 100),
     "vote_seconds": (30, 5, 600),
     "lockin_seconds": (5, 0, 60),
+    "pitch_seconds": (30, 0, 120),  # a pitch stops the clock this long; 0 turns pitches off
 }
 BOOLEANS = {
     "series_in_order": True,
