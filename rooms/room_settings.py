@@ -43,11 +43,14 @@ BOOLEANS = {
     "series_in_order": True,
     "secret_ballot": False,
     "veto": False,
-    "smash_cut": True,
+    "cycle_animation": True,
 }
 
-# Per-franchise limits are posted as "limit::<franchise name>"; blank means no limit.
+# Per franchise, the form posts "limit::<name>" (blank = no limit) and, when ticked,
+# "start::<name>" (draw from the first film, in order). Every franchise posts its limit box,
+# so a missing start box means unticked.
 LIMIT_PREFIX = "limit::"
+START_PREFIX = "start::"
 LIMIT_MAX = 99
 
 DEFAULTS = {
@@ -86,10 +89,12 @@ def clean(data, current=None, checkboxes_present=True):
         elif checkboxes_present:
             out[name] = False
     limits = dict((current or {}).get("franchise_limits") or {})
+    starts = dict((current or {}).get("franchise_starts") or {})
     for key in data:
         if not key.startswith(LIMIT_PREFIX) or not key[len(LIMIT_PREFIX):]:
             continue
         name = key[len(LIMIT_PREFIX):][:255]
+        starts[name] = START_PREFIX + name in data
         raw = str(data.get(key) or "").strip()
         try:
             value = float(raw) if raw else None
@@ -101,4 +106,6 @@ def clean(data, current=None, checkboxes_present=True):
     cleaned = {k: out[k] for k in DEFAULTS}  # drop unknown keys
     if limits:
         cleaned["franchise_limits"] = limits
+    if starts:
+        cleaned["franchise_starts"] = starts
     return cleaned

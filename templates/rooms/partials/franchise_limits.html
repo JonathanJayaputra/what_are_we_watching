@@ -1,20 +1,22 @@
 {# Part of the settings form. Swapped in out of band after an upload, since the franchises change. #}
-<fieldset id="franchise-limits" class="space-y-2"{% if oob %} hx-swap-oob="true"{% endif %}>
-  <legend class="mb-1 font-button text-lg lowercase text-neutral-300">franchises</legend>
+<fieldset id="franchise-limits" x-data="section('franchises')"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <legend class="w-full"><button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle">franchises <span x-text="open ? '−' : '+'" aria-hidden="true">−</span></button></legend>
+  <div x-show="open" class="space-y-2 pt-2">
   {% if franchises %}
-    <p class="text-xs text-neutral-400">Most films to draw from each. Blank = no limit. A limited franchise can be drawn in any order.</p>
-    <ul class="space-y-1">
+    <p class="text-xs text-neutral-400"><b class="font-medium text-neutral-300">From #1:</b> draw its films in order, starting at the first. Off: any film can come up.
+      <b class="font-medium text-neutral-300">Max:</b> most films to draw; blank = no limit.</p>
+    <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5">
+      <span></span><span class="text-xs text-neutral-400">from #1</span><span class="text-xs text-neutral-400">max</span>
       {% for f in franchises %}
-        <li>
-          <label class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 truncate" title="{{ f.name }}">{{ f.name }} <span class="text-neutral-500">({{ f.count }})</span></span>
-            <input type="number" name="limit::{{ f.name }}" value="{{ f.limit|default_if_none:'' }}" min="1" max="99"
-                   placeholder="all" aria-label="Most films from {{ f.name }}" class="setting-input mt-0 w-16 shrink-0">
-          </label>
-        </li>
+        <span class="break-words leading-tight">{{ f.name }} <span class="text-neutral-500">({{ f.count }})</span></span>
+        <input type="checkbox" name="start::{{ f.name }}" {% if f.from_start %}checked{% endif %}
+               aria-label="Draw {{ f.name }} from the first film" class="setting-check justify-self-center">
+        <input type="number" name="limit::{{ f.name }}" value="{{ f.limit|default_if_none:'' }}" min="1" max="99"
+               placeholder="all" aria-label="Most films from {{ f.name }}" class="setting-input mt-0 w-14 py-1">
       {% endfor %}
-    </ul>
+    </div>
   {% else %}
     <p class="text-xs text-neutral-400">No franchises in the list. Add a franchise column to the sheet to group films.</p>
   {% endif %}
+  </div>
 </fieldset>

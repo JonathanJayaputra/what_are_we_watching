@@ -20,7 +20,8 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
     room.movies.all().delete()
     room.raters.all().delete()
     room.source_name = source_name[:255]
-    room.settings = {k: v for k, v in (room.settings or {}).items() if k != "franchise_limits"}
+    room.settings = {k: v for k, v in (room.settings or {}).items()
+                     if k not in ("franchise_limits", "franchise_starts")}
     room.save(update_fields=["source_name", "settings"])
 
     raters = Rater.objects.bulk_create(
@@ -99,10 +100,12 @@ def ranked_movies(room: Room):
 
 
 def franchises(room: Room):
-    """[{name, count, sheet_limit, limit}] for each franchise in the room, by first appearance.
+    """[{name, count, sheet_limit, limit, from_start}] for each franchise, by first appearance.
 
     sheet_limit comes from the upload (the smallest one given, if rows disagree); limit is
     what applies: the host's setting if they changed it, else the sheet's. None = no limit.
+    from_start: draw its films in order from the first. Until the host sets it, on for
+    franchises without a sheet limit and off for those with one ("any one Transformers").
     """
     found = {}
     for name, limit in room.movies.exclude(franchise="").values_list("franchise", "franchise_limit"):
@@ -111,11 +114,18 @@ def franchises(room: Room):
         if limit and (f["sheet_limit"] is None or limit < f["sheet_limit"]):
             f["sheet_limit"] = limit
     chosen = (room.settings or {}).get("franchise_limits", {})
+    starts = (room.settings or {}).get("franchise_starts", {})
     for f in found.values():
         f["limit"] = chosen[f["name"]] if f["name"] in chosen else f["sheet_limit"]
+        f["from_start"] = starts[f["name"]] if f["name"] in starts else f["sheet_limit"] is None
     return list(found.values())
 
 
 def franchise_limits(room: Room):
     """{franchise: limit} for franchises that have one."""
     return {f["name"]: f["limit"] for f in franchises(room) if f["limit"]}
+
+
+def franchise_starts(room: Room):
+    """Names of franchises drawn in order from their first film."""
+    return {f["name"] for f in franchises(room) if f["from_start"]}

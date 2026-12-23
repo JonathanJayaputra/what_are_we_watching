@@ -1,6 +1,27 @@
 {% extends "base.html" %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8{% endblock %}
+{% block head %}
+<script>
+  document.addEventListener("alpine:init", () => {
+    // A collapsible settings section; open/closed is remembered on this device.
+    Alpine.data("section", (key) => ({
+      open: localStorage.getItem("waww:section:" + key) !== "closed",
+      init() { this.$watch("open", (v) => localStorage.setItem("waww:section:" + key, v ? "open" : "closed")); },
+    }));
+  });
+  // Settings changes re-render the movie list; keep it scrolled where it was.
+  let movieListScroll = 0;
+  document.addEventListener("htmx:beforeSwap", (e) => {
+    const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
+    if (list) movieListScroll = list.scrollTop;
+  });
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
+    if (list) list.scrollTop = movieListScroll;
+  });
+</script>
+{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
     <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>

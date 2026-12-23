@@ -9,7 +9,7 @@ from rooms.draw import eligible
 from rooms.importer import parse
 from rooms.models import Room
 from rooms.room_settings import clean
-from rooms.services import franchise_limits, franchises
+from rooms.services import franchise_limits, franchise_starts, franchises
 
 SHEET = (
     "movie,runtime,franchise,franchise_order,franchise_limit,Alice\n"
@@ -39,10 +39,11 @@ def test_importer_reads_limit():
 
 # --- settings ---------------------------------------------------------------
 
-def test_clean_limits():
-    form = QueryDict("limit::Shrek=2&limit::Transformers=&limit::Cars=0&limit::Up=abc&limit::=3")
-    out = clean(form, {"franchise_limits": {"Up": 4}})
+def test_clean_limits_and_starts():
+    form = QueryDict("limit::Shrek=2&start::Shrek=on&limit::Transformers=&limit::Cars=0&limit::Up=abc&limit::=3")
+    out = clean(form, {"franchise_limits": {"Up": 4}, "franchise_starts": {"Up": True}})
     assert out["franchise_limits"] == {"Shrek": 2, "Transformers": None, "Cars": 1, "Up": 4}
+    assert out["franchise_starts"] == {"Shrek": True, "Transformers": False, "Cars": False, "Up": False}
     assert "franchise_limits" not in clean({}, checkboxes_present=False)
 
 
@@ -55,17 +56,20 @@ def test_limit_blocks_franchise_once_reached():
     assert titles(eligible([t2, coco], [t1], limits)) == ["Coco"]
 
 
-def test_series_in_order_for_unlimited_franchises():
+def test_from_start_offers_next_in_series():
     s1, s2, s3 = film("S1", "Shrek", 1), film("S2", "Shrek", 2), film("S3", "Shrek", 3)
-    assert titles(eligible([s2, s1, s3], [])) == ["S1"]
-    assert titles(eligible([s2, s3], [s1])) == ["S2"]
-    assert titles(eligible([s2, s1, s3], [], series_in_order=False)) == ["S2", "S1", "S3"]
+    extra = film("Shrek special", "Shrek")  # no order: always offered
+    assert titles(eligible([s2, s1, s3, extra], [], from_start={"Shrek"})) == ["S1", "Shrek special"]
+    assert titles(eligible([s2, s3], [s1], from_start={"Shrek"})) == ["S2"]
+    assert titles(eligible([s2, s1, s3], [])) == ["S2", "S1", "S3"]
 
 
-def test_limit_two_counts_picks():
+def test_limit_and_from_start_together():
     s = [film(f"S{i}", "Shrek", i) for i in (1, 2, 3)]
-    assert titles(eligible(s[1:], s[:1], {"Shrek": 2})) == ["S2", "S3"]
-    assert titles(eligible(s[2:], s[:2], {"Shrek": 2})) == []
+    rules = {"limits": {"Shrek": 2}, "from_start": {"Shrek"}}
+    assert titles(eligible(s, [], **rules)) == ["S1"]
+    assert titles(eligible(s[1:], s[:1], **rules)) == ["S2"]
+    assert titles(eligible(s[2:], s[:2], **rules)) == []
 
 
 # --- room -------------------------------------------------------------------
@@ -77,26 +81,30 @@ def room(client, django_user_model):
     room = Room.objects.create(code="ABCD", host=user)
     upload = SimpleUploadedFile("m.csv", SHEET.encode(), content_type="text/csv")
     html = client.post(reverse("upload_movies", args=[room.code]), {"file": upload}).content.decode()
-    assert 'id="franchise-limits" class="space-y-2" hx-swap-oob="true"' in html
+    assert 'id="franchise-limits" x-data="section(\'franchises\')" hx-swap-oob="true"' in html
     return room
 
 
 @pytest.mark.django_db
 def test_sheet_limits_then_host_override(client, room):
-    assert [(f["name"], f["count"], f["limit"]) for f in franchises(room)] == [
-        ("Transformers", 2, 1), ("Shrek", 2, None)]
+    assert [(f["name"], f["count"], f["limit"], f["from_start"]) for f in franchises(room)] == [
+        ("Transformers", 2, 1, False), ("Shrek", 2, None, True)]
     html = client.get(reverse("host_room", args=[room.code])).content.decode()
     assert 'name="limit::Transformers" value="1"' in html
+    assert 'name="start::Shrek" checked' in html and 'name="start::Transformers" checked' not in html
 
-    client.post(reverse("save_settings", args=[room.code]), {"limit::Transformers": "", "limit::Shrek": "1"})
+    client.post(reverse("save_settings", args=[room.code]),
+                {"limit::Transformers": "", "start::Transformers": "on", "limit::Shrek": "1"})
     room.refresh_from_db()
     assert franchise_limits(room) == {"Shrek": 1}  # host cleared Transformers' sheet limit
+    assert franchise_starts(room) == {"Transformers"}
 
 
 @pytest.mark.django_db
 def test_reupload_resets_host_limits(client, room):
-    client.post(reverse("save_settings", args=[room.code]), {"limit::Transformers": "2"})
+    client.post(reverse("save_settings", args=[room.code]), {"limit::Transformers": "2", "start::Transformers": "on"})
     upload = SimpleUploadedFile("m.csv", SHEET.encode(), content_type="text/csv")
     client.post(reverse("upload_movies", args=[room.code]), {"file": upload})
     room.refresh_from_db()
     assert franchise_limits(room) == {"Transformers": 1}
+    assert franchise_starts(room) == {"Shrek"}

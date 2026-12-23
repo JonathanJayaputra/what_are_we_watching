@@ -75,8 +75,10 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 **Lineup**
 - **Time available:** hours and minutes
 - **How movies are drawn:** Best first / Weighted by rating, with a "surprise me" slider (temperature) / Weighted by rank / Pure random
-- **Watch series in order:** only offer the next unpicked film in each series. A franchise with a limit is exempt: any of its films can be drawn, and those picked are watched in series order.
-- **Franchise limits:** per franchise, the most films to draw from it. Starts from the sheet's franchise_limit; the host can change or clear it. A new upload resets it to the sheet.
+- **Watch picked films in series order:** films picked from one series are watched in series order in the final lineup.
+- **Per franchise** (collapsible "franchises" section), reset to the sheet by a new upload:
+  - **From #1:** only offer the next unpicked film of the series, starting at the first. Off: any of its films can come up. Defaults to on, or off when the sheet gives the franchise a limit ("any one Transformers").
+  - **Max:** the most films to draw from it. Starts from the sheet's franchise_limit; the host can change or clear it.
 
 **Voting**
 - **Votes needed to pass:** %
@@ -88,7 +90,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 
 **Display**
 - **Show picks on:** Everyone's phone (individual mode) / The host screen only (stream mode)
-- **Smash cut before reveal:** rapid hard cuts between remaining movies that slow down and land on the pick, including the first pick
+- **Cycle animation before reveal:** rapid hard cuts (smash cuts) between remaining movies that slow down and land on the pick, including the first pick
 
 **Start the draw** is the main button, not a setting.
 
