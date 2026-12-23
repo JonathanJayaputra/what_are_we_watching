@@ -5,13 +5,6 @@
 {% block head %}
 <script src="{% static 'js/room.js' %}" defer></script>
 <script>
-  document.addEventListener("alpine:init", () => {
-    // A collapsible settings section; open/closed is remembered on this device.
-    Alpine.data("section", (key) => ({
-      open: localStorage.getItem("waww:section:" + key) !== "closed",
-      init() { this.$watch("open", (v) => localStorage.setItem("waww:section:" + key, v ? "open" : "closed")); },
-    }));
-  });
   // Settings changes re-render the movie list; keep it scrolled where it was.
   let movieListScroll = 0;
   document.addEventListener("htmx:beforeSwap", (e) => {
@@ -21,6 +14,10 @@
   document.addEventListener("htmx:afterSwap", (e) => {
     const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
     if (list) list.scrollTop = movieListScroll;
+  });
+  // New ratings from phones change the ranking.
+  document.addEventListener("room-ratings", () => {
+    htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
   });
   // Who's here changes the ranking only when "Only people in the room" is on.
   document.addEventListener("room-people", () => {
@@ -39,7 +36,7 @@
     </p>
   </header>
 
-  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body"
+  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
            class="rounded-2xl bg-black/40 px-4 py-2 backdrop-blur">
     {% include "rooms/partials/people.html" %}
   </section>

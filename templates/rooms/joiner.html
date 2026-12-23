@@ -24,6 +24,8 @@
 
   <p class="text-center font-button text-xl lowercase text-neutral-300">waiting for the host to start the draw</p>
 
+  {% include "rooms/partials/rate_section.html" %}
+
   <section id="movie-list" hx-get="{% url 'joiner_movie_list' room.code %}" hx-trigger="room-movies from:body"
            class="flex flex-col rounded-2xl bg-black/40 p-3 backdrop-blur">
     {% include "rooms/partials/movie_list.html" with public=True %}

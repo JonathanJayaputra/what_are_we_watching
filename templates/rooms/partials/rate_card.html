@@ -1,0 +1,43 @@
+{# One gap to rate. Answering swaps this card for its new state. #}
+<li id="rate-{{ c.pk }}" x-data="{ edit: false }" class="rounded-xl bg-white/5 p-2">
+  <div class="flex items-center gap-3">
+    {% if c.image %}
+      <img src="{{ c.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-14 w-10 shrink-0 rounded object-cover">
+    {% else %}
+      <div class="h-14 w-10 shrink-0 rounded bg-white/10"></div>
+    {% endif %}
+    <div class="min-w-0 flex-1">
+      <p class="truncate font-medium">{{ c.title }}</p>
+      <p class="text-xs text-neutral-400">{{ c.runtime_display }}{% if c.franchise %} · {{ c.franchise }}{% if c.franchise_order %} #{{ c.franchise_order }}{% endif %}{% endif %}</p>
+      {% if c.blurb %}
+        <details class="text-xs text-neutral-400"><summary class="cursor-pointer select-none">what's this?</summary>
+          <p class="mt-1 text-neutral-300">{{ c.blurb }}</p></details>
+      {% endif %}
+    </div>
+    {% if c.answered %}
+      <div class="shrink-0 text-right" x-show="!edit">
+        {% if c.skipped %}<p class="text-sm text-neutral-400">haven't seen it</p>
+        {% else %}<p class="font-button text-2xl">{{ c.given|floatformat:"0" }}</p>{% endif %}
+        <button type="button" @click="edit = true" class="text-xs text-neutral-400 underline">change</button>
+      </div>
+    {% endif %}
+  </div>
+  <div {% if c.answered %}x-show="edit" x-cloak{% endif %} class="mt-2">
+    <div class="grid grid-cols-5 gap-1.5" role="group" aria-label="Your rating for {{ c.title }}">
+      {% for n in scores %}
+        <button type="button" hx-post="{% url 'joiner_rate' room.code c.pk %}" hx-vals='{"answer": "{{ n }}"}'
+                hx-target="#rate-{{ c.pk }}" hx-swap="outerHTML" aria-label="{{ n }} out of 10"
+                class="rounded-lg py-2 font-button text-xl {% if c.given == n %}bg-white text-black{% else %}bg-white/10 hover:bg-white/20{% endif %}">{{ n }}</button>
+      {% endfor %}
+    </div>
+    <div class="mt-1.5 flex gap-1.5">
+      <button type="button" hx-post="{% url 'joiner_rate' room.code c.pk %}" hx-vals='{"answer": "skip"}'
+              hx-target="#rate-{{ c.pk }}" hx-swap="outerHTML"
+              class="flex-1 rounded-lg bg-white/10 py-2 text-sm hover:bg-white/20 {% if c.skipped %}ring-2 ring-white{% endif %}">haven't seen it</button>
+      {% if c.answered %}
+        <button type="button" @click="edit = false" class="rounded-lg px-3 py-2 text-sm text-neutral-400">cancel</button>
+      {% endif %}
+    </div>
+  </div>
+</li>
+{% if oob_progress %}{% include "rooms/partials/rate_progress.html" %}{% endif %}

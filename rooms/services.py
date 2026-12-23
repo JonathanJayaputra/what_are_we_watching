@@ -172,3 +172,62 @@ def rater_columns(room: Room):
     for r in raters:
         r.counted = r.pk not in excluded
     return raters
+
+
+def rating_cards(member: Member):
+    """The movies their claimed column is missing in the sheet, in sheet order, each with
+    .given (their rating from the phone, or None), .skipped and .answered (either).
+    None if they claimed no column."""
+    if member.rater_id is None:
+        return None
+    room_ratings = {}
+    in_sheet = set()
+    for movie_id, value, from_room in Rating.objects.filter(rater_id=member.rater_id).values_list(
+        "movie_id", "value", "from_room"
+    ):
+        if from_room:
+            room_ratings[movie_id] = value
+        else:
+            in_sheet.add(movie_id)
+    skipped = set(member.skipped or [])
+    cards = []
+    for movie in member.room.movies.exclude(pk__in=in_sheet):
+        movie.given = room_ratings.get(movie.pk)
+        movie.skipped = movie.pk in skipped and movie.given is None
+        movie.answered = movie.given is not None or movie.skipped
+        cards.append(movie)
+    return cards
+
+
+def rating_progress(cards):
+    """(answered, total) for a list from rating_cards()."""
+    if not cards:
+        return 0, 0
+    return sum(1 for c in cards if c.answered), len(cards)
+
+
+def rate_gap(member: Member, movie: Movie, answer):
+    """Save a phone answer for one of their gaps: 1..10, "skip" (haven't seen it) or "clear".
+
+    Returns False if the movie isn't one of their gaps (the sheet already has their rating)."""
+    rater = member.rater
+    if rater is None or movie.room_id != member.room_id:
+        return False
+    if Rating.objects.filter(movie=movie, rater=rater, from_room=False).exists():
+        return False  # never overwrite the sheet
+    skipped = [m for m in (member.skipped or []) if m != movie.pk]
+    if answer == "skip":
+        Rating.objects.filter(movie=movie, rater=rater).delete()
+        skipped.append(movie.pk)
+    elif answer == "clear":
+        Rating.objects.filter(movie=movie, rater=rater).delete()
+    else:
+        try:
+            value = min(max(round(float(answer)), 1), 10)
+        except (TypeError, ValueError):
+            return False
+        Rating.objects.update_or_create(movie=movie, rater=rater, defaults={"value": value, "from_room": True})
+    if skipped != member.skipped:
+        member.skipped = skipped
+        member.save(update_fields=["skipped"])
+    return True

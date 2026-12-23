@@ -100,7 +100,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 
 ### Claiming names
 
-When joining, "Are you in the ratings sheet?" lists the unclaimed CSV ratings columns. Each column can be claimed once; leaving the name blank uses the column's name. "Only people in the room" counts the columns claimed by people connected now (everyone, until someone is). With "Ask the room to rate", each person rates only the gaps in their own column before the draw starts. Unclaimed columns keep their ratings or get predicted. Open question: can someone with no column add one?
+When joining, "Are you in the ratings sheet?" lists the unclaimed CSV ratings columns. Each column can be claimed once; leaving the name blank uses the column's name. "Only people in the room" counts the columns claimed by people connected now (everyone, until someone is). With "Ask the room to rate", each person who claimed a column gets a "rate what you haven't" list on their phone: the movies their column has no sheet rating for, each with 1–10 buttons and "haven't seen it". Answers save instantly, can be changed, and never overwrite the sheet. The host sees progress ("4/12") next to each name and the ranking updates live. Gaps nobody has answered are ignored. Unclaimed columns keep their ratings or get predicted. Open question: can someone with no column add one?
 
 ## Joiner view (before the draw)
 

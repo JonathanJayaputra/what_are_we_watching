@@ -7,6 +7,15 @@
   <link rel="preload" href="{% static 'fonts/eb-garamond-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  <script>
+    document.addEventListener("alpine:init", () => {
+      // x-data="section('name')": a collapsible section; open/closed is remembered on this device.
+      Alpine.data("section", (key) => ({
+        open: localStorage.getItem("waww:section:" + key) !== "closed",
+        init() { this.$watch("open", (v) => localStorage.setItem("waww:section:" + key, v ? "open" : "closed")); },
+      }));
+    });
+  </script>
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
   {% block head %}{% endblock %}
 </head>

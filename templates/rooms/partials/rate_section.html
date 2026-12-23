@@ -1,0 +1,22 @@
+{# Joiner's "rate what you haven't" list. Shown only with "Ask the room to rate" and a claimed column. #}
+<div id="rate-section" hx-get="{% url 'joiner_rate_section' room.code %}" hx-swap="outerHTML"
+     hx-trigger="room-settings from:body, room-movies from:body">
+  {% if cards is not None %}
+    <section x-data="section('rate')" class="rounded-2xl bg-black/40 p-4 backdrop-blur">
+      <button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle text-2xl text-white">
+        rate what you haven't <span x-text="open ? '−' : '+'" aria-hidden="true">−</span>
+      </button>
+      {% include "rooms/partials/rate_progress.html" %}
+      <div x-show="open">
+        {% if cards %}
+          <p class="mt-1 text-xs text-neutral-400">{{ member.rater.name }}'s column in the sheet has no rating for these. Tap a score, or “haven't seen it”.</p>
+          <ol class="mt-3 space-y-2">
+            {% for c in cards %}{% include "rooms/partials/rate_card.html" %}{% endfor %}
+          </ol>
+        {% else %}
+          <p class="mt-2 text-sm text-neutral-300">{{ member.rater.name }}'s column has every movie rated. Nothing to do.</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+</div>

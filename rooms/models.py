@@ -117,6 +117,7 @@ class Rating(models.Model):
     movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name="ratings")
     rater = models.ForeignKey(Rater, on_delete=models.CASCADE, related_name="ratings")
     value = models.FloatField()  # 1..10
+    from_room = models.BooleanField(default=False)  # given on a phone ("ask the room"), not in the sheet
 
     class Meta:
         constraints = [
@@ -151,6 +152,7 @@ class Member(models.Model):
     joined_at = models.DateTimeField(auto_now_add=True)
     connections = models.PositiveIntegerField(default=0)  # open websockets (phone + any other tab)
     server_boot = models.CharField(max_length=32, blank=True)  # SERVER_BOOT when connections was counted
+    skipped = models.JSONField(default=list, blank=True)  # movie ids they haven't seen ("ask the room")
 
     class Meta:
         ordering = ["joined_at"]

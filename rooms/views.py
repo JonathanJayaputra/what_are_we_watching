@@ -2,6 +2,7 @@ import re
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -9,7 +10,9 @@ from django.views.decorators.http import require_GET, require_POST
 from . import importer, room_settings
 from .consumers import member_key
 from .models import Member, Room, new_code
-from .services import franchises, load_movies, notify, ranked_movies, rater_columns
+from .services import (
+    franchises, load_movies, notify, ranked_movies, rate_gap, rater_columns, rating_cards, rating_progress,
+)
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
@@ -49,8 +52,13 @@ def host_movie_list(request, code):
 
 
 def _people(request, room):
+    members = list(room.members.select_related("rater", "room"))
+    if room.options["missing"] == "ask":
+        for m in members:  # "4/12" next to their name while they fill gaps
+            cards = rating_cards(m)
+            m.progress = rating_progress(cards) if cards else None
     return {
-        "members": room.members.select_related("rater"),
+        "members": members,
         "join_url": request.build_absolute_uri(reverse("join_name", args=[room.code])),
     }
 
@@ -76,8 +84,11 @@ def remove_member(request, code, member_id):
 def save_settings(request, code):
     """Auto-saved on every change in the settings panel; returns the re-ranked list."""
     room = _host_room(request, code)
+    before = room.options["missing"]
     room.settings = room_settings.clean(request.POST, room.settings)
     room.save(update_fields=["settings"])
+    if room.options["missing"] != before:
+        notify(room, "settings")  # phones show or hide "rate what you haven't"
     return render(request, "rooms/partials/movie_list.html", {"room": room, "movies": ranked_movies(room)})
 
 
@@ -180,8 +191,7 @@ def joiner_room(request, code):
     if member is None:
         return redirect("join_name", code=room.code)
     return render(request, "rooms/joiner.html", {
-        "room": room, "member": member, "movies": _joiner_movies(room),
-        "members": room.members.all(),
+        **_rate_context(room, member), "movies": _joiner_movies(room), "members": room.members.all(),
     })
 
 
@@ -211,3 +221,30 @@ def leave_room(request, code):
         notify(room, "people")
     request.session.pop(member_key(room.id), None)
     return redirect("landing")
+
+
+def _rate_context(room, member):
+    """Context for the joiner's "rate what you haven't" section, or hidden if not asked."""
+    asked = room.options["missing"] == "ask"
+    cards = rating_cards(member) if asked and member else None
+    done, total = rating_progress(cards)
+    return {"room": room, "member": member, "cards": cards, "done": done, "total": total, "scores": range(1, 11)}
+
+
+@require_GET
+def joiner_rate_section(request, code):
+    room = _open_room(code)
+    return render(request, "rooms/partials/rate_section.html", _rate_context(room, _member(request, room)))
+
+
+@require_POST
+def joiner_rate(request, code, movie_id):
+    room = _open_room(code)
+    member = _member(request, room)
+    movie = get_object_or_404(room.movies, pk=movie_id)
+    if member is None or room.options["missing"] != "ask" or not rate_gap(member, movie, request.POST.get("answer")):
+        return HttpResponse(status=409)
+    notify(room, "ratings")
+    context = _rate_context(room, member)
+    card = next(c for c in context["cards"] if c.pk == movie.pk)
+    return render(request, "rooms/partials/rate_card.html", {**context, "c": card, "oob_progress": True})
