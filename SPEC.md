@@ -1,0 +1,129 @@
+# What are we watching? — spec
+
+A webapp that helps a group pick movies for a long movie night or marathon. The host loads a ranked list, the room votes on drawn movies one at a time, and the night ends with a final lineup.
+
+## Stack
+
+Python 3.12 + Django 6.1.2, Channels 4.3 + Daphne 4.2, channels-redis, psycopg 3, PostgreSQL 17, Redis 7, htmx 2.0.4, Alpine 3.14.8, SortableJS 1.15.6, Tailwind 3.4.17, pytest-django. graphify is a dev tool for the code graph, not an app dependency.
+
+- Python work happens in `.venv`.
+- Runs in Docker (docker compose: web, postgres, redis) on the host machine, exposed through a Cloudflare tunnel. Develop and test locally first.
+
+## Look
+
+- Landing page follows `whatarewewatching.png`: dark background, blurred film strip, logo (`wawwlogo.png`, white on transparent), two white pill buttons.
+- Buttons were designed in Adobe Arabic. Adobe Fonts is out of scope for now: use EB Garamond (free, self-hosted) as the stand-in, behind a single font variable so Adobe Arabic can be swapped in later.
+- The film strip needs to be a separate background asset (or the full mockup used as a background).
+- Joiners will mostly be on phones: mobile-first layouts for everything a joiner sees.
+
+## Landing
+
+Two buttons: **Create room** (replaces "log in" in the mockup) and **Join room**.
+
+## Accounts
+
+- Create room requires logging in. Only the owner has an account: no sign-up page; the account is made once with `manage.py createsuperuser`.
+- Before exposing it through the tunnel: HTTPS (the tunnel provides it), rate-limited login, `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` set for the tunnel domain.
+
+## Rooms
+
+- Creating a room gives it a 4-letter join code: letters only, no offensive words, unique among open rooms, expires when the room closes.
+- Join room asks for the code, then a display name.
+- A joiner reconnects automatically from the same browser (session cookie) if their phone sleeps or drops.
+
+## Movie list upload
+
+The host uploads a CSV, TSV, .xlsx, or rows pasted straight from a spreadsheet.
+
+| Column | Required | Notes |
+|---|---|---|
+| movie | yes | title |
+| runtime | yes | `2h 15m`, `2:15`, `135`, `135 min`, `2.25` (same parser as the notebook) |
+| franchise | no | series name; blank = standalone |
+| franchise_order | no | position within the series (1, 2, 3…) |
+| image | no | image URL |
+| blurb | no | short description |
+| trailer | no | YouTube link |
+| *anything else* | no | a person's ratings, one column per person |
+
+Ratings are 1–10 inclusive. Never error on a bad value:
+- out of range is clamped (0 → 1, 11 → 10)
+- decimals are allowed
+- non-numbers (`idk`, `-`) become blank
+
+Rows without a title or a readable runtime are skipped and listed back to the host.
+
+### Formatter
+
+A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runtime, Column 1, person columns, Name, Column 2, Total, Rank, ID) to the layout above:
+- drops the bookkeeping columns
+- guesses franchise and franchise_order from titles (Shrek, Shrek 2, Shrek the Third…) for the host to check
+- leaves image, blurb and trailer blank
+- reports rows missing a runtime or ratings
+
+## Host view (before the draw)
+
+Scrollable movie list with each movie's current rank, settings panel to the right. Rankings update live as settings change.
+
+### Settings
+
+**Ratings**
+- **Missing ratings:** Ask the room to rate / Predict from people with similar taste (cosine similarity) / Predict, with a bit of randomness / Ignore (average whoever rated it)
+- **Whose ratings count:** Everyone in the file / Only people in the room
+
+**Lineup**
+- **Time available:** hours and minutes
+- **How movies are drawn:** Best first / Weighted by rating, with a "surprise me" slider (temperature) / Weighted by rank / Pure random
+- **Watch series in order:** only offer the next unpicked film in each series
+
+**Voting**
+- **Votes needed to pass:** %
+- **Time to vote:** seconds
+- **Lock-in countdown:** seconds, default 5
+- **Secret ballot:** hide who voted what
+- **Rejected movies:** Discard (default) / Return to the pool
+- **Any No vetoes:** optional, for small groups
+
+**Display**
+- **Show picks on:** Everyone's phone (individual mode) / The host screen only (stream mode)
+- **Smash cut before reveal:** rapid hard cuts between remaining movies that slow down and land on the pick, including the first pick
+
+**Start the draw** is the main button, not a setting.
+
+### Claiming names (assumption, to confirm)
+
+A joiner can claim one CSV ratings column; each column can be claimed once. With "Ask the room to rate", each person rates only the gaps in their own column before the draw starts. Unclaimed columns keep their ratings or get predicted. Open question: can someone with no column add one?
+
+## Joiner view (before the draw)
+
+Scrollable list of all loaded movies.
+
+## The draw
+
+1. The host starts a draw. One movie is drawn from the movies still available, by the chosen method. Only movies that fit in the remaining time are eligible, so the lineup never runs over.
+2. The pick is shown with image, title, runtime, blurb and an embedded trailer if there is one: on every phone (individual mode) or on the host screen only (stream mode).
+3. The trailer starts minimized. Its minimized/expanded state is remembered on each device between picks. Browsers only allow muted autoplay.
+
+## Voting
+
+- **Who votes:** everyone connected when the movie is revealed. Late joiners wait for the next movie. A dropped connection counts as abstaining.
+- **The host:** votes from their own screen in individual mode. In stream mode the host screen is the TV, and the host joins on a phone like everyone else.
+- **Pass rule:** Yes ÷ (Yes + No) ≥ threshold. Abstentions don't count; exactly on the threshold passes; no votes at all fails.
+- **Timing:** voting ends when the timer runs out or everyone has voted, whichever comes first.
+  - Everyone voted: the lock-in countdown runs (shown on the stream). Votes can change during it, but changes don't restart it.
+  - Timer ran out: non-voters abstain, voting closes immediately, no lock-in.
+- **During the vote:** the tally is hidden; everyone sees progress ("4 of 7 voted").
+- **Result:** a passed movie joins the lineup. The stream shows the split: counts only with a secret ballot, names under Yes and No otherwise. A rejected movie is discarded or returned to the pool, per settings.
+- **Host overrides:** force accept, force reject, skip and redraw.
+- The host starts the next draw manually.
+
+## End of the night
+
+When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. The host can download the lineup and the session history (every draw, its result and the votes, respecting the secret ballot setting) as a memento. Export format to decide.
+
+## Still open
+
+- Claiming names: confirm the assumption above.
+- Export format for the memento.
+- Watch order of the final lineup: pick order, or series sorted into order.
+- Named Cloudflare tunnel (stable URL, needs a domain on Cloudflare) vs quick tunnel (random URL).

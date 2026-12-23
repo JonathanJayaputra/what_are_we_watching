@@ -1,0 +1,29 @@
+# Data (contains people's names and ratings)
+*.csv
+*.tsv
+*.xlsx
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+
+# Django
+/staticfiles/
+/media/
+
+# Tools
+graphify-out/
+.claude/settings.local.json
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

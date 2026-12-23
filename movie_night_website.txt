@@ -1,0 +1,48 @@
+Create a git repo with tracking. never add claude attribution to commit messages.
+
+Stack: Python 3 + Django 6.1.2, Channels 4.3 + Daphne 4.2, channels-redis, psycopg 3, PostgreSQL 17, Redis 7, htmx 2.0.4, Alpine 3.14.8, SortableJS 1.15.6, Tailwind 3.4.17, pytest-django, and graphify for the code graph.
+
+'What are we watching?' is a webapp that helps groups figure out movies to watch, especially for longer movie marathon style events. The idea for the landing page design is depicted in "C:\Users\jonat\Desktop\School\2026-27\movie_night\whatarewewatching.png", the logo is in "C:\Users\jonat\Desktop\School\2026-27\movie_night\wawwlogo.png". The buttons use Adobe Arabic font.
+
+Usage:
+Users will be prompted with "Create room" (replacing log in in reference image) or "Join room". On create room, the user will be prompted to log in with an account. Right now, only I should be able to log in with an account. Let me know what has to be done for this. 
+
+On create room, the user will be able to create a room with a 4 letter join code. The room creator will be able to upload a csv file - or anything that can be converted to a np array. This csv will have movie name, franchise, runtime, user 1, user 2, user 3... user n, image, blurb, trailer link.
+
+I will also need an independent formatter to go from my current csv to the new layout.
+
+I would also like to be able to have an image associated with the movie (can this be done with a csv?) and a blurb as options.
+
+User 1...n columns represent that user's preference for that particular movie, from 1 to 10 (bounded, inclusive, dont error here, just correct).
+
+This will load the movies into a scrollable list along with their current ranking in the creator view. To the right of this list, will be options, including:
+
+use movie ratings.
+fill in empty votes with: (ask user, cosine similarity, noisy cosine similarity, etc, dont). (update rankings accordingly)
+select movies (in order, uniform random, inverse proportional, etc)
+total watchtime available _
+anonymous voting
+only show first (unpicked) movie in franchise
+voting acceptance percentage
+start selection
+serve individually/serve to stream
+vote timer
+and any others that are significant
+
+make these sound better please and sort them.
+
+for the join room, it prompts to join a room with a four letter code.
+
+On room join, it shows the user all movies that are currently loaded as a scrollable element.
+
+when the room owner starts selection, a movie is drawn by the selected distribution and presented to the room (either served individually or only to the room owner's screen, depending on setting). this shows the image, the name, the runtime, the blurb, and an embedded trailer (if applicable). the trailer starts minimized and remembers its state between movie picks.
+
+each user (except room owner, who will have to join individually if they select stream mode, not applicable in individual mode), will have the choice to vote Yes or No. each vote has a timer and if a user doesn't vote in time, they automatically abstain. if the vote passes the acceptance rate, it gets added to the list of movies that are being watched and shows on the stream the vote split (if not anonymous). then, the room owner starts the next drawing. Users can change votes up until all have voted, then there will be a five second timer (change in settings) displayed on the stream before voting can not be changed. 
+
+I would like it if the picking could cycle through various movies still available on the list (including for first pick).
+
+Once there are no more movies to be picked, or the runtime exceeds the decided limit, the final list is presented to the stream and users as a scrollable element and the room owner can download it and the session history as a memento. 
+
+
+
+
