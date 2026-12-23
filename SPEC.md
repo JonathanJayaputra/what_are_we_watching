@@ -69,7 +69,7 @@ A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runti
 
 Scrollable movie list with each movie's current rank, settings panel to the right. Rankings update live as settings change. "Start the draw" sits in a bar under both panels, always on screen.
 
-- **Take off the list:** the × on a movie row. The movie keeps its ratings and can be put back from quick add.
+- **Take off the list:** the × on a movie row, after a confirmation. The movie keeps its ratings and can be put back from quick add.
 - **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime and trailer from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
 - Both are lobby-only: the list is locked once the draw starts.
 
@@ -113,7 +113,7 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 ## The draw
 
 1. The host starts a draw. One movie is drawn from the movies still available, by the chosen method. Only movies that fit in the remaining time are eligible, so the lineup never runs over.
-2. The pick's main panel shows poster, title, runtime, the clock and the vote count, and never scrolls: the poster shrinks to make room. Blurb and trailer are in their own "about the movie" panel, collapsed when the page loads: on every phone (individual mode) or on the host screen only (stream mode). Browsers only allow muted autoplay.
+2. The pick's main panel shows poster, title, runtime, the clock and the vote count, and never scrolls: the poster shrinks to make room. Blurb and trailer are in their own "about the movie" panel, collapsed for each new pick and on screen through the cycle animation (it can be opened once the pick is revealed), so the poster keeps its size from the cycle to the reveal: on every phone (individual mode) or on the host screen only (stream mode). Browsers only allow muted autoplay.
 3. Whatever is expanded (that panel, movie rows, the phone lineup) stays expanded when the page refreshes itself or a button is pressed.
 
 ## Voting
@@ -130,7 +130,7 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 - The host starts the next draw manually, and can end the night at any point; a movie still being voted on is set aside.
 - **Pause:** the host can pause the vote timer. Votes still count but nothing closes, including the lock-in; on resume every deadline moves later by the time spent paused. Phones show "paused" with the clock stopped.
 - The host's controls (pause, overrides, draw next, end the night) sit in a bar under the stage, always on screen.
-- **Editing the lineup by hand** (during the draw and after the night ends): "+ add" opens quick add in lineup mode. It lists the pool first (with time left; too-long movies are marked), then movies taken off the list, other lists and Wikipedia. Adding puts the movie straight into the lineup with no draw or vote, if it fits. It never interrupts a vote in progress. The × on a lineup movie takes it out: a drawn movie is set aside for the night, a hand-added one is simply removed. The history marks hand-added movies "added by the host".
+- **Editing the lineup by hand** (during the draw and after the night ends): "+ add" opens quick add in lineup mode. It lists the pool first (with time left; too-long movies are marked), then movies taken off the list, other lists and Wikipedia. Adding puts the movie straight into the lineup with no draw or vote, if it fits. It never interrupts a vote in progress. The × on a lineup movie (after a confirmation) takes it out: a drawn movie is set aside for the night, a hand-added one is simply removed. The history marks hand-added movies "added by the host".
 - **Drawing methods** follow the notebook: z-scored ratings divided by the "surprise me" temperature plus Gumbel noise (weighted by rating), the same on rank (weighted by rank), the best score (best first), or uniform (pure random). Unrated movies count as average.
 - Deadlines are resolved lazily: the first vote or page refresh after a timer or lock-in runs out decides the movie. Each page refreshes itself when its countdown ends.
 

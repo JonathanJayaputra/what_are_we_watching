@@ -28,6 +28,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
                 <p class="truncate text-xs text-neutral-400">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
               </div>
               {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                      hx-confirm="Take {{ m.title }} out of the lineup?"
                       aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
                       class="shrink-0 rounded-full px-2 text-lg text-neutral-500 hover:bg-white/10 hover:text-white">×</button>{% endif %}
             </li>
@@ -69,11 +70,14 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         {% endif %}
       </div>
 
-      <div class="shrink-0">
-        <h2 class="line-clamp-2 font-button text-3xl leading-tight sm:text-5xl">
-          <span x-show="revealed">{{ pick.movie.title }}</span><span x-show="!revealed" x-cloak x-text="frame && frame.title"></span>
+      {# The real title and runtime hold their space during the cycle (the cut titles are laid
+         over them), so the poster is the same size before and after the reveal. #}
+      <div class="w-full shrink-0">
+        <h2 class="relative font-button text-3xl leading-tight sm:text-5xl">
+          <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
+          <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-0 top-0 truncate"></span>
         </h2>
-        <p x-show="revealed" class="mt-1 text-sm text-neutral-400">
+        <p :class="revealed || 'invisible'" class="mt-1 text-sm text-neutral-400">
           {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
         </p>
       </div>
@@ -115,20 +119,23 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% endif %}
   </section>
 
-  {# Blurb and trailer: their own panel, collapsed at first, shown once the pick is revealed. #}
-  {% if pick and show_details and room.phase != "done" %}{% if pick.movie.blurb or pick.movie.trailer_embed %}
-    <section x-data="afterReveal" data-volatile="{{ reveal_in|stringformat:'.2f' }}" x-show="ready" x-cloak
+  {% comment %}Blurb and trailer: their own panel, collapsed for each new pick. It's on screen for
+  every pick, cycle animation included (it opens only after the reveal), so the poster above
+  keeps its size; only opening it makes room.{% endcomment %}
+  {% if pick and show_details and room.phase != "done" %}
+    <section x-data="afterReveal" data-volatile="{{ reveal_in|stringformat:'.2f' }}"
              class="shrink-0 rounded-2xl bg-black/40 backdrop-blur">
-      <button type="button" @click="$store.open.toggle('details')" :aria-expanded="$store.open.is('details')"
-              class="flex w-full items-center justify-between px-4 py-2 font-button text-xl lowercase">
-        about the movie <span x-text="$store.open.is('details') ? '−' : '+'" aria-hidden="true">+</span>
+      <button type="button" @click="$store.open.toggle('details-{{ pick.pk }}')" :aria-expanded="ready && $store.open.is('details-{{ pick.pk }}')"
+              {% if not pick.movie.blurb and not pick.movie.trailer_embed %}disabled{% else %}:disabled="!ready"{% endif %}
+              class="flex w-full items-center justify-between px-4 py-2 font-button text-xl lowercase disabled:cursor-default disabled:opacity-40">
+        about the movie <span x-text="ready && $store.open.is('details-{{ pick.pk }}') ? '−' : '+'" aria-hidden="true">+</span>
       </button>
-      <div x-show="$store.open.is('details')" x-cloak class="max-h-[45vh] space-y-3 overflow-y-auto px-4 pb-4">
+      <div x-show="ready && $store.open.is('details-{{ pick.pk }}')" x-cloak class="max-h-[45vh] space-y-3 overflow-y-auto px-4 pb-4">
         {% if pick.movie.blurb %}<p class="text-sm leading-relaxed text-neutral-200">{{ pick.movie.blurb }}</p>{% endif %}
         {% if pick.movie.trailer_embed %}
           {# Kept as is when the stage refreshes, so votes coming in don't restart the trailer #}
           <div id="trailer-{{ pick.pk }}" hx-preserve="true" class="w-full max-w-2xl">
-            <template x-if="$store.open.is('details')">
+            <template x-if="ready && $store.open.is('details-{{ pick.pk }}')">
               <div class="aspect-video w-full overflow-hidden rounded-lg bg-black">
                 <iframe src="{{ pick.movie.trailer_embed }}?autoplay=1&mute=1" title="{{ pick.movie.title }} trailer" class="h-full w-full"
                         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
@@ -139,7 +146,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         {% endif %}
       </div>
     </section>
-  {% endif %}{% endif %}
+  {% endif %}
   </div>
 
   {# The lineup so far (the final lineup is in the main panel). Collapsible on phones. #}
@@ -169,6 +176,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
             <span class="min-w-0 flex-1 truncate text-sm">{{ m.title }}</span>
             <span class="text-xs text-neutral-400">{{ m.runtime_display }}</span>
             {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                      hx-confirm="Take {{ m.title }} out of the lineup?"
                       aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
                       class="shrink-0 rounded-full px-2 text-lg text-neutral-500 hover:bg-white/10 hover:text-white">×</button>{% endif %}
           </li>
