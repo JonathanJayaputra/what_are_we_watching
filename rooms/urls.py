@@ -18,6 +18,7 @@ urlpatterns = [
     path("room/<str:code>/override/<str:action>/", views.host_override, name="host_override"),
     path("room/<str:code>/stage/", views.host_stage, name="host_stage"),
     path("room/<str:code>/vote/", views.host_vote, name="host_vote"),
+    path("phase/<str:code>/", views.room_phase, name="room_phase"),
     # joiners
     path("join/<str:code>/", views.join_name, name="join_name"),
     path("r/<str:code>/", views.joiner_room, name="joiner_room"),

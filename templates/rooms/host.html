@@ -27,10 +27,18 @@
   });
 </script>
 {% endblock %}
-{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}"{% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
     <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
+    <form method="post" action="{% url 'host_start' room.code %}" class="order-last w-full sm:order-none sm:w-auto"
+          onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
+      {% csrf_token %}
+      <button type="submit" {% if not movies %}disabled title="Upload a movie list first"{% endif %}
+              class="w-full rounded-full bg-white px-8 py-2.5 font-button text-2xl lowercase text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40">
+        start the draw
+      </button>
+    </form>
     <p class="font-button text-2xl lowercase">
       room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
     </p>

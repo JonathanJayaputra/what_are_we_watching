@@ -1,6 +1,8 @@
 {% load room_extras %}{# The draw, for the host screen and for phones. Refetched on every "draw" event and when a countdown ends. #}
 <div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
-     {% if pick %}x-data="stage({ pickId: {{ pick.pk }}, revealIn: {{ reveal_in|stringformat:'.2f' }}, endsIn: {{ ends_in|stringformat:'.2f' }}, voting: {% if pick.status == 'voting' %}true{% else %}false{% endif %}, reel: {% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %} })"{% endif %}
+     {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
+     data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
+     data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }}"{% endif %}
      class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
 
   <section class="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto rounded-2xl bg-black/40 p-4 text-center backdrop-blur sm:p-6">
@@ -115,10 +117,10 @@
         {% if show_details %}
           {% if pick.movie.blurb %}<p class="max-w-2xl text-sm leading-relaxed text-neutral-200">{{ pick.movie.blurb }}</p>{% endif %}
           {% if pick.movie.trailer_embed %}
-            <div x-data="trailer" class="w-full max-w-2xl">
+            <div id="trailer-{{ pick.pk }}" hx-preserve="true" x-data="trailer" data-volatile="{{ reveal_in|stringformat:'.2f' }}" class="w-full max-w-2xl">
               <button type="button" @click="shown = !shown" :aria-expanded="shown"
                       class="w-full rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20" x-text="shown ? 'hide trailer' : '▶ trailer'"></button>
-              <template x-if="shown && revealed">
+              <template x-if="shown && ready">
                 <div class="mt-2 aspect-video w-full overflow-hidden rounded-lg bg-black">
                   <iframe src="{{ pick.movie.trailer_embed }}?autoplay=1&mute=1" title="{{ pick.movie.title }} trailer" class="h-full w-full"
                           allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen

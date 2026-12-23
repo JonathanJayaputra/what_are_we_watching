@@ -400,3 +400,11 @@ def joiner_vote(request, code):
     except night.NotNow as exc:
         error = str(exc)
     return render(request, "rooms/partials/stage.html", {**_stage(request, room, member=member), "error": error})
+
+
+@require_GET
+def room_phase(request, code):
+    """{"phase": "lobby" | "drawing" | "done"}: pages check it after reconnecting."""
+    from django.http import JsonResponse
+
+    return JsonResponse({"phase": _open_room(code).phase})

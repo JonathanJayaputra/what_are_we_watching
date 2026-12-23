@@ -86,7 +86,10 @@ if os.environ.get("REDIS_URL"):
     CHANNEL_LAYERS = {
         "default": {
             "BACKEND": "channels_redis.core.RedisChannelLayer",
-            "CONFIG": {"hosts": [os.environ["REDIS_URL"]]},
+            # redis-py 8 gives every read a 5 s socket timeout by default, the same length as the
+            # blocking pop channels-redis listens with, so idle sockets kept crashing with
+            # "Timeout reading from redis". Reads must be allowed to outlast that pop.
+            "CONFIG": {"hosts": [{"address": os.environ["REDIS_URL"], "socket_timeout": 30}]},
         }
     }
 else:

@@ -5,7 +5,7 @@
 <script src="{% static 'js/room.js' %}" defer></script>
 <script src="{% static 'js/stage.js' %}" defer></script>
 {% endblock %}
-{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}"{% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-4 px-4 py-6 sm:px-8{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">

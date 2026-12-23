@@ -92,11 +92,4 @@
     </div>
   </fieldset>
 
-  {% csrf_token %}
-  <button type="submit" formaction="{% url 'host_start' room.code %}" formmethod="post"
-          {% if not room.movies.exists %}disabled title="Upload a movie list first"{% endif %}
-          onclick="return confirm('Start the draw? The movie list and settings are locked in from here.')"
-          class="mt-auto w-full rounded-full bg-white px-6 py-3 font-button text-2xl lowercase text-black hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40">
-    start the draw
-  </button>
 </form>

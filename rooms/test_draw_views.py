@@ -83,3 +83,12 @@ def test_end_the_night_early_and_skip(setup):
     room.refresh_from_db()
     assert room.phase == Room.DONE
     assert list(Pick.objects.values_list("status", flat=True)) == ["skipped", "skipped"]
+
+
+@pytest.mark.django_db
+def test_phase_endpoint(setup):
+    room, host, phone = setup
+    assert phone.get(reverse("room_phase", args=["abcd"])).json() == {"phase": "lobby"}
+    host.post(reverse("host_start", args=[room.code]))
+    assert phone.get(reverse("room_phase", args=["ABCD"])).json() == {"phase": "drawing"}
+    assert phone.get(reverse("room_phase", args=["ZZZZ"])).status_code == 404
