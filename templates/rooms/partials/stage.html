@@ -24,7 +24,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
               <span class="w-10 shrink-0 border-r-2 border-dashed border-ink/30 pr-2 text-center font-ui text-sm">No.{{ forloop.counter }}</span>
               {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-16 w-11 shrink-0 object-cover">{% endif %}
               <div class="min-w-0 flex-1">
-                <p class="truncate font-serif text-lg">{{ m.title }}</p>
+                <p class="truncate font-title text-lg">{{ m.title }}</p>
                 <p class="truncate text-xs text-ink/60">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
               </div>
               {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
@@ -73,7 +73,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% comment %}The real title and runtime hold their space during the cycle (the cut titles are
       laid over them), so the poster is the same size before and after the reveal.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
-        <h2 class="letterboard relative max-w-full font-serif text-xl uppercase leading-tight tracking-wide sm:text-3xl">
+        <h2 class="letterboard relative max-w-full font-title text-xl uppercase leading-tight tracking-wide sm:text-3xl">
           <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
         </h2>
@@ -185,7 +185,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         {% for m in lineup %}
           <li class="ticket flex items-center gap-2 py-1 pl-4 pr-3 text-left">
             <span class="w-8 shrink-0 border-r-2 border-dashed border-ink/30 font-ui text-xs">No.{{ forloop.counter }}</span>
-            <span class="min-w-0 flex-1 truncate font-serif">{{ m.title }}</span>
+            <span class="min-w-0 flex-1 truncate font-title">{{ m.title }}</span>
             <span class="font-ui text-xs text-ink/60">{{ m.runtime_display }}</span>
             {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
                       hx-confirm="Take {{ m.title }} out of the lineup?"

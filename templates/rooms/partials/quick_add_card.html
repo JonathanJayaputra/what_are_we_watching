@@ -6,7 +6,7 @@
     {% if image %}<img src="{{ image }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover">{% endif %}
   </div>
   <div class="flex flex-1 flex-col gap-1 p-2">
-    <p class="line-clamp-2 font-serif" title="{{ title }}">{{ title }}</p>
+    <p class="line-clamp-2 font-title" title="{{ title }}">{{ title }}</p>
     <p class="text-xs text-smoke">{{ meta }}</p>
     {% if movie_id %}
       <input type="hidden" name="movie_id" value="{{ movie_id }}">

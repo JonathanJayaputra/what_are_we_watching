@@ -18,9 +18,9 @@ module.exports = {
         rose: { DEFAULT: "#c27d74", light: "#d3958c" }, // no (faded red)
       },
       fontFamily: {
-        // --font-ui for all text, --font-serif (EB Garamond) for movie titles. Both are set in input.css.
-        serif: ["var(--font-serif)", "Georgia", "serif"],
+        // --font-ui (Josefin Sans) for all text, --font-title (Federo) for movie titles. Both are set in input.css.
         ui: ["var(--font-ui)", "ui-sans-serif", "system-ui", "sans-serif"],
+        title: ["var(--font-title)", "sans-serif"],
       },
       boxShadow: {
         px: "4px 4px 0 0 #000", // hard pixel shadow

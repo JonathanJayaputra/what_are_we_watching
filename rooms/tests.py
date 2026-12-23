@@ -94,7 +94,7 @@ def test_create_room_then_upload_ranks_movies(client, host):
     assert "Loaded 3 movies and 2 people" in html
     # Up (10) first; Coco ((9+7)/2 = 8) and Shrek (8) tie, sheet order breaks it
     titles = [t for t in ("Up", "Coco", "Shrek")]
-    positions = [html.index(f'font-serif text-lg">{t}<') for t in titles]
+    positions = [html.index(f'font-title text-lg">{t}<') for t in titles]
     assert positions == sorted(positions)
     assert Movie.objects.get(title="Coco").trailer == ""  # javascript: link dropped
     assert Movie.objects.get(title="Up").trailer == "https://youtu.be/x"

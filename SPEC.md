@@ -11,9 +11,8 @@ Python 3.12 + Django 6.1.2, Channels 4.3 + Daphne 4.2, channels-redis, psycopg 3
 
 ## Look
 
-- Landing page follows `whatarewewatching.png`: dark background, blurred film strip, logo (`wawwlogo.png`, white on transparent), two white pill buttons.
-- Buttons were designed in Adobe Arabic. Adobe Fonts is out of scope for now: use EB Garamond (free, self-hosted) as the stand-in, behind a single font variable so Adobe Arabic can be swapped in later.
-- The film strip needs to be a separate background asset (or the full mockup used as a background).
+- Landing page follows `whatarewewatching.png`: dark brown background, logo (`wawwlogo.png`, white on transparent), two buttons.
+- Look: old cinema with art deco type. Josefin Sans for the interface, Federo for movie titles (both free, self-hosted, behind `--font-ui` and `--font-title`). Warm browns with tan; primary buttons are brown on tan; yes and no are faded green and faded red.
 - Joiners will mostly be on phones: mobile-first layouts for everything a joiner sees.
 
 ## Landing

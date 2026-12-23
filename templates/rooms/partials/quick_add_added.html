@@ -3,7 +3,7 @@
     {% if movie.image %}<img src="{{ movie.image }}" alt="" referrerpolicy="no-referrer" class="h-full w-full object-cover opacity-60">{% endif %}
   </div>
   <div class="flex flex-1 flex-col gap-1 p-2">
-    <p class="line-clamp-2 font-serif">{{ movie.title }}</p>
+    <p class="line-clamp-2 font-title">{{ movie.title }}</p>
     <p class="text-xs text-smoke">{{ movie.runtime_display }}</p>
     <p class="mt-auto pt-1 text-center font-ui text-xs uppercase text-gold" role="status">{% if lineup_mode %}in the lineup ✓{% else %}added ✓{% endif %}</p>
   </div>

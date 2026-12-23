@@ -2,24 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
-/* EB Garamond (SIL Open Font License) stands in for Adobe Arabic.
-   To switch later: load the Adobe Fonts kit and point --font-button at "adobe-arabic". */
+/* Art deco: Josefin Sans for the interface, Federo for movie titles (both SIL Open Font License). */
 @font-face {
-  font-family: "WAWW Button";
-  src: url("../fonts/eb-garamond-latin-400.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Josefin Sans";
+  src: url("../fonts/josefin-sans-latin-variable.woff2") format("woff2");
+  font-weight: 100 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "WAWW Button";
-  src: url("../fonts/eb-garamond-latin-500.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Federo";
+  src: url("../fonts/federo-latin-400.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 
 :root {
-  --font-serif: "WAWW Button";
-  --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-ui: "Josefin Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Federo", "Josefin Sans", sans-serif;
 }
 
 [x-cloak] {
@@ -63,7 +62,7 @@
       placeholder:text-smoke focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light sm:w-80;
   }
   .setting-input {
-    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-ui text-xs text-ink
+    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-ui text-sm text-ink
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
   }
   .section-toggle {
