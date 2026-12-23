@@ -2,7 +2,7 @@
 <form hx-post="{% url 'save_settings' room.code %}" hx-trigger="change delay:200ms" hx-target="#movie-list"
       x-data="{ method: '{{ opts.draw_method }}', missing: '{{ opts.missing }}', whom: '{{ opts.count_whom }}', surprise: {{ opts.surprise }} }"
       class="flex h-full flex-col gap-4 text-sm">
-  <h2 class="font-ui text-2xl">settings</h2>
+  <h2 class="font-button text-2xl lowercase">settings</h2>
 
   <fieldset x-data="section('ratings')">
     <legend class="w-full"><button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle">ratings <span x-text="open ? '−' : '+'" aria-hidden="true">−</span></button></legend>
@@ -31,7 +31,7 @@
         {% for value, label in choices.draw_method %}<option value="{{ value }}" {% if value == opts.draw_method %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <label class="block" x-show="method === 'weighted'" x-cloak>Surprise me <span class="text-smoke" x-text="surprise <= 0.6 ? '(sticks to favourites)' : surprise >= 3 ? '(anything goes)' : ''"></span>
+    <label class="block" x-show="method === 'weighted'" x-cloak>Surprise me <span class="text-neutral-400" x-text="surprise <= 0.6 ? '(sticks to favourites)' : surprise >= 3 ? '(anything goes)' : ''"></span>
       <input type="range" name="surprise" x-model.number="surprise" min="0.1" max="5" step="0.1" class="mt-1 w-full accent-white">
     </label>
     <label class="flex items-center gap-2">

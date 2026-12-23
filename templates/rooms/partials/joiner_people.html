@@ -1,9 +1,9 @@
 {% if members %}
-  <p class="text-xs text-smoke">In the room</p>
+  <p class="text-xs text-neutral-400">In the room</p>
   <ul class="mt-1 flex flex-wrap gap-1.5">
     {% for p in members %}
-      <li class="flex items-center gap-1.5 border border-edge px-2 py-0.5 text-sm {% if p.pk == member.pk %}bg-paper text-ink{% else %}bg-board{% endif %}">
-        <span class="h-2 w-2 {% if p.online %}bg-gold-light{% else %}bg-edge{% endif %}" aria-hidden="true"></span>
+      <li class="flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm {% if p.pk == member.pk %}bg-white text-black{% else %}bg-white/10{% endif %}">
+        <span class="h-1.5 w-1.5 rounded-full {% if p.online %}bg-emerald-400{% else %}bg-neutral-500{% endif %}" aria-hidden="true"></span>
         {{ p.name }}<span class="sr-only">{% if p.online %} (here){% else %} (away){% endif %}</span>
       </li>
     {% endfor %}

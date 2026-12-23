@@ -2,8 +2,8 @@
 <div id="rate-section" hx-get="{% url 'joiner_rate_section' room.code %}" hx-swap="outerHTML"
      hx-trigger="room-settings from:body, room-movies from:body">
   {% if cards is not None %}
-    <section x-data="section('rate')" class="panel p-4">
-      <button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle text-2xl text-paper">
+    <section x-data="section('rate')" class="rounded-2xl bg-black/40 p-4 backdrop-blur">
+      <button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle text-2xl text-white">
         rate what you haven't <span x-text="open ? '−' : '+'" aria-hidden="true">−</span>
       </button>
       {% include "rooms/partials/rate_progress.html" %}
@@ -13,7 +13,7 @@
             {% for c in cards %}{% include "rooms/partials/rate_card.html" %}{% endfor %}
           </ol>
         {% else %}
-          <p class="mt-2 text-sm text-smoke">{{ member.rater.name }}'s column has every movie rated. Nothing to do.</p>
+          <p class="mt-2 text-sm text-neutral-300">{{ member.rater.name }}'s column has every movie rated. Nothing to do.</p>
         {% endif %}
       </div>
     </section>

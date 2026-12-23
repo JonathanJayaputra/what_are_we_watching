@@ -6,11 +6,11 @@
       <input type="hidden" name="rater_ids" value="{{ r.pk }}">
       <label class="flex items-center gap-2">
         <input type="checkbox" name="count_rater" value="{{ r.pk }}" {% if r.counted %}checked{% endif %} class="setting-check">
-        <span class="{% if not r.counted %}text-smoke line-through{% endif %}">{{ r.name }}</span>
-        <span class="ml-auto text-xs text-smoke">{{ r.rated }} rated</span>
+        <span class="{% if not r.counted %}text-neutral-500 line-through{% endif %}">{{ r.name }}</span>
+        <span class="ml-auto text-xs text-neutral-500">{{ r.rated }} rated</span>
       </label>
     {% empty %}
-      <p class="text-xs text-smoke">No columns yet.</p>
+      <p class="text-xs text-neutral-400">No columns yet.</p>
     {% endfor %}
   </div>
 </fieldset>

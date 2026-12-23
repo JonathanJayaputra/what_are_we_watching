@@ -4,9 +4,9 @@
   <div x-show="open" class="space-y-2 pt-2">
   {% if franchises %}
     <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5">
-      <span></span><span class="text-xs text-smoke">from #1</span><span class="text-xs text-smoke">max</span>
+      <span></span><span class="text-xs text-neutral-400">from #1</span><span class="text-xs text-neutral-400">max</span>
       {% for f in franchises %}
-        <span class="break-words leading-tight">{{ f.name }} <span class="text-smoke">({{ f.count }})</span></span>
+        <span class="break-words leading-tight">{{ f.name }} <span class="text-neutral-500">({{ f.count }})</span></span>
         <input type="checkbox" name="start::{{ f.name }}" {% if f.from_start %}checked{% endif %}
                aria-label="Draw {{ f.name }} from the first film" class="setting-check justify-self-center">
         <input type="number" name="limit::{{ f.name }}" value="{{ f.limit|default_if_none:'' }}" min="1" max="99"
@@ -14,7 +14,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <p class="text-xs text-smoke">No franchises.</p>
+    <p class="text-xs text-neutral-400">No franchises.</p>
   {% endif %}
   </div>
 </fieldset>
