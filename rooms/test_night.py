@@ -274,3 +274,15 @@ def test_host_can_end_a_pitch_early(room):
     night.pitch(pick, alice, now=t0 + timedelta(seconds=10))
     pick = night.resume(pick, now=t0 + timedelta(seconds=15))  # host: "end the pitch"
     assert pick.pitch_ends_at is None and abs((pick.vote_ends_at - t0).total_seconds() - 35) < 1
+
+
+@pytest.mark.django_db
+def test_only_the_pitcher_ends_their_pitch(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = pick.created_at
+    night.pitch(pick, alice, now=t0 + timedelta(seconds=10))
+    with pytest.raises(night.NotNow, match="not pitching"):
+        night.end_pitch(pick, bob, now=t0 + timedelta(seconds=12))
+    pick = night.end_pitch(pick, alice, now=t0 + timedelta(seconds=14))
+    assert pick.paused_at is None and abs((pick.vote_ends_at - t0).total_seconds() - 34) < 1

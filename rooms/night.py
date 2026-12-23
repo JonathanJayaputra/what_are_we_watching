@@ -245,6 +245,18 @@ def _restart_clock(pick, now):
 
 
 @transaction.atomic
+def end_pitch(pick, member, now=None):
+    """The person pitching is done early: the clock restarts now."""
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().select_related("room").get(pk=pick.pk)
+    resolve_due(pick, now)
+    if pick.pitch_ends_at is None or member is None or pick.pitch_member_id != member.pk:
+        raise NotNow("You're not pitching.")
+    _restart_clock(pick, now)
+    return pick
+
+
+@transaction.atomic
 def pitch(pick, member, now=None):
     """Someone pitches the movie: the clock stops for the pitch length, then restarts by
     itself. Once per person per movie, one pitch at a time; voting stays open meanwhile."""

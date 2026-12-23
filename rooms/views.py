@@ -299,6 +299,8 @@ def _stage(request, room, member=None, is_host=False):
             "locking_in": pick.lockin_ends_at is not None,
             "pitching": pick.pitch_ends_at is not None,
             "pitch_name": pick.pitch_member.name if pick.pitch_member else "Someone",
+            "my_pitch": bool(member and pick.pitch_member_id == member.pk),
+            "pitch_key": f"pitch-{pick.pk}-{len(pick.pitchers)}",  # animates each pitch once
             "pitch_left": max((pick.pitch_ends_at - real_now).total_seconds(), 0) if pick.pitch_ends_at else 0,
             "can_pitch": bool(member and pick.status == Pick.VOTING and opts["pitch_seconds"]
                               and night.can_vote(pick, member) and member.pk not in pick.pitchers),
@@ -408,7 +410,7 @@ def joiner_stage(request, code):
 
 @require_POST
 def joiner_pitch(request, code):
-    """Stop the clock to pitch the movie to the room."""
+    """Stop the clock to pitch the movie to the room (or, with done=1, finish early)."""
     room = _open_room(code)
     member = _member(request, room)
     if member is None:
@@ -418,7 +420,10 @@ def joiner_pitch(request, code):
     try:
         if pick is None:
             raise night.NotNow("Nothing to pitch.")
-        night.pitch(pick, member)
+        if request.POST.get("done"):
+            night.end_pitch(pick, member)
+        else:
+            night.pitch(pick, member)
         notify(room, "draw")
     except night.NotNow as exc:
         error = str(exc)

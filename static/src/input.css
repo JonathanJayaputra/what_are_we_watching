@@ -47,3 +47,12 @@
       placeholder:text-neutral-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:w-80;
   }
 }
+
+/* The pitch popup on the main screen pops in once per pitch (see stage.html). */
+@keyframes pitch-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pitch-pop { animation: pitch-pop 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce) { .pitch-pop { animation: none; } }

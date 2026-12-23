@@ -84,9 +84,18 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
       {% if pick.status == "voting" %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
+          {% if pitching and not is_host %}
+            <div class="flex items-center gap-3 rounded-full bg-amber-300 px-4 py-1 text-black" role="status">
+              <span class="font-button text-lg">{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %} · <span x-text="pitchLeft"></span>s</span>
+              {% if my_pitch %}
+                <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
+                        class="rounded-full bg-black/80 px-3 py-0.5 text-sm text-amber-200 hover:bg-black">done</button>
+              {% endif %}
+            </div>
+          {% endif %}
           <p class="font-button text-lg leading-none" aria-live="polite">
             <span x-show="!open" class="text-neutral-400">get ready…</span>
-            <span x-show="open" x-cloak>{% if pitching %}<span class="text-amber-300">{{ pitch_name }} is pitching · <span x-text="pitchLeft"></span>s</span> · {{ voted }}/{{ expected }} voted{% else %}{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted{% endif %}</span>
+            <span x-show="open" x-cloak>{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted</span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
@@ -195,6 +204,19 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   </aside>
   {% endif %}
   </div>
+
+  {# A pitch on the main screen: a popup over everything (clicks pass through to the host bar) #}
+  {% if is_host and pitching %}
+    <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/60" role="alert">
+      <div x-data x-init="$store.open.is('{{ pitch_key }}') ? $el.classList.remove('pitch-pop') : $store.open.toggle('{{ pitch_key }}')"
+           class="pitch-pop flex flex-col items-center gap-1 rounded-3xl bg-amber-300 px-14 py-8 text-center text-black shadow-2xl">
+        <p class="font-button text-2xl lowercase">pitch time</p>
+        <p class="max-w-[80vw] truncate font-button text-6xl sm:text-7xl">{{ pitch_name }}</p>
+        <p class="font-button text-5xl tabular-nums"><span x-text="pitchLeft"></span>s</p>
+        <p class="text-sm">voting stays open</p>
+      </div>
+    </div>
+  {% endif %}
 
   {# Host controls: always on screen under the panels #}
   {% if is_host and room.phase != "done" and pick %}
