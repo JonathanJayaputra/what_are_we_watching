@@ -84,15 +84,6 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
       {% if pick.status == "voting" %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
-          {% if pitching and not is_host %}
-            <div class="flex items-center gap-3 rounded-full px-4 py-1 ring-1 ring-white/70" role="status">
-              <span class="font-button text-lg">{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %} · <span x-text="pitchLeft"></span>s</span>
-              {% if my_pitch %}
-                <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                        class="-mr-2 rounded-full bg-white px-3 py-0.5 text-sm text-black hover:bg-neutral-200">done</button>
-              {% endif %}
-            </div>
-          {% endif %}
           <p class="font-button text-lg leading-none" aria-live="polite">
             <span x-show="!open" class="text-neutral-400">get ready…</span>
             <span x-show="open" x-cloak>{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted</span>
@@ -107,10 +98,19 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% elif member %}
             <p class="text-sm text-neutral-400">You'll vote on the next one.</p>
           {% endif %}
-          {% if can_pitch and not pick.paused_at %}
+          {# Pitch slot: the button, then (same place, same size) who's pitching #}
+          {% if pitching and not is_host %}
+            <div class="flex h-8 items-center gap-2 rounded-full pl-4 text-sm ring-1 ring-white/70 {% if not my_pitch %}pr-4{% else %}pr-1{% endif %}" role="status">
+              <span>{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %} · <span x-text="pitchLeft"></span>s</span>
+              {% if my_pitch %}
+                <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
+                        class="rounded-full bg-white px-3 py-0.5 text-black hover:bg-neutral-200">done</button>
+              {% endif %}
+            </div>
+          {% elif can_pitch and not pick.paused_at %}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                    class="rounded-full px-4 py-1 text-sm ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-40">
-              pitch it · stop the clock {{ opts.pitch_seconds }}s
+                    class="h-8 rounded-full px-4 text-sm ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-40">
+              stop the clock {{ opts.pitch_seconds }}s
             </button>
           {% endif %}
         </div>
@@ -210,8 +210,8 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/60" role="alert">
       <div x-data x-init="$store.open.is('{{ pitch_key }}') ? $el.classList.remove('pitch-pop') : $store.open.toggle('{{ pitch_key }}')"
            class="pitch-pop flex flex-col items-center gap-2 rounded-3xl bg-white px-14 py-8 text-center text-black shadow-2xl">
-        <p class="max-w-[80vw] truncate font-button text-5xl sm:text-6xl">{{ pitch_name }} is pitching</p>
-        <p class="font-button text-5xl tabular-nums"><span x-text="pitchLeft"></span>s</p>
+        <p class="max-w-[80vw] truncate pb-2 font-button text-5xl leading-normal sm:text-6xl">{{ pitch_name }} is pitching</p>
+        <p class="font-button text-5xl leading-normal tabular-nums"><span x-text="pitchLeft"></span>s</p>
       </div>
     </div>
   {% endif %}
@@ -230,8 +230,6 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% else %}
         <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
                 class="rounded-full bg-white px-8 py-2 font-button text-2xl lowercase text-black hover:bg-neutral-200">draw next</button>
-        {% if pick.status != "passed" %}<button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">accept it anyway</button>{% endif %}
-        {% if pick.status != "rejected" %}<button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">reject it after all</button>{% endif %}
       {% endif %}
       <form method="post" action="{% url 'host_end' room.code %}" class="ml-auto" onsubmit="return confirm('End the night with this lineup?')">
         {% csrf_token %}

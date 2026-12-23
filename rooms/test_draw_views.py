@@ -164,9 +164,9 @@ def test_details_panel_only_when_shown(setup):
 def test_joiner_pitch(setup):
     room, host, phone = setup
     host.post(reverse("host_start", args=[room.code]))
-    assert "pitch it" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "stop the clock" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
-    assert "you're pitching" in html and "pitch it" not in html and '"done": "1"' in html
+    assert "you're pitching" in html and "stop the clock" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "end the pitch" in html and "Sam is pitching" in html and "paused ·" in html
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
