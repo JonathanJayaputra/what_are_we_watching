@@ -29,6 +29,7 @@ class Room(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     source_name = models.CharField(max_length=255, blank=True)  # uploaded file name, for the host
+    settings = models.JSONField(default=dict, blank=True)  # see room_settings.py
 
     class Meta:
         ordering = ["-created_at"]
@@ -40,6 +41,13 @@ class Room(models.Model):
 
     def __str__(self):
         return self.code
+
+    @property
+    def options(self):
+        """Settings with defaults filled in."""
+        from .room_settings import clean
+
+        return clean({}, self.settings, checkboxes_present=False)
 
 
 class Rater(models.Model):

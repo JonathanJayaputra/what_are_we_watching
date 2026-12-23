@@ -8,15 +8,18 @@ New layout: movie, runtime, franchise, franchise_order, <person columns>, image,
 
 Bookkeeping columns are dropped. Franchise and franchise_order are guessed from
 titles (Shrek, Shrek 2, Shrek the Third...) and should be checked by hand.
-Image, blurb and trailer are left blank. Uses only the standard library.
+Image, blurb and trailer are copied if present (fill them with enrich_sheet.py),
+otherwise left blank. Uses only the standard library.
 """
 import argparse
 import csv
+import io
 import re
 import sys
 from collections import defaultdict
 
 DROP = {"column 1", "column 2", "name", "total", "rank", "id"}
+CARRY = ("image", "blurb", "trailer")  # kept if the old sheet has them (see enrich_sheet.py)
 STOPWORDS = {"the", "a", "an", "of", "and", "in", "to", "on", "at", "for", "with"}
 ORDINALS = {
     "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
@@ -107,7 +110,9 @@ def convert(rows):
         movie_i, runtime_i = lower.index("movie"), lower.index("runtime")
     except ValueError:
         raise SystemExit("Expected 'Movie' and 'Runtime' columns.")
-    people = [i for i, h in enumerate(lower) if h and i not in (movie_i, runtime_i) and h not in DROP]
+    carry = {c: lower.index(c) for c in CARRY if c in lower}
+    people = [i for i, h in enumerate(lower)
+              if h and i not in (movie_i, runtime_i) and h not in DROP and h not in CARRY]
 
     body = [r + [""] * (len(header) - len(r)) for r in rows[1:]]
     body = [r for r in body if r[movie_i].strip()]
@@ -125,7 +130,8 @@ def convert(rows):
             warnings.append(f"{title}: no runtime")
         if not any(ratings):
             warnings.append(f"{title}: no ratings")
-        out.append([title, runtime, franchise, order, *ratings, "", "", ""])
+        extras = [r[carry[c]].strip() if c in carry else "" for c in CARRY]
+        out.append([title, runtime, franchise, order, *ratings, *extras])
     return out, warnings
 
 
@@ -138,7 +144,7 @@ def main(argv=None):
     with open(args.source, encoding="utf-8-sig", newline="") as f:
         text = f.read()
     delimiter = "\t" if "\t" in text.split("\n", 1)[0] else ","
-    rows = [r for r in csv.reader(text.splitlines(), delimiter=delimiter) if any(c.strip() for c in r)]
+    rows = [r for r in csv.reader(io.StringIO(text), delimiter=delimiter) if any(c.strip() for c in r)]
 
     out, warnings = convert(rows)
     with open(args.dest, "w", encoding="utf-8", newline="") as f:

@@ -1,0 +1,87 @@
+{# Auto-saves on every change; the server answers with the re-ranked movie list. #}
+<form hx-post="{% url 'save_settings' room.code %}" hx-trigger="change delay:200ms" hx-target="#movie-list"
+      x-data="{ method: '{{ opts.draw_method }}', missing: '{{ opts.missing }}', whom: '{{ opts.count_whom }}', surprise: {{ opts.surprise }} }"
+      class="flex h-full flex-col gap-5 text-sm">
+  <h2 class="font-button text-2xl lowercase">settings</h2>
+
+  <fieldset class="space-y-2">
+    <legend class="mb-1 font-button text-lg lowercase text-neutral-300">ratings</legend>
+    <label class="block">Missing ratings
+      <select name="missing" x-model="missing" class="setting-input">
+        {% for value, label in choices.missing %}<option value="{{ value }}" {% if value == opts.missing %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <p x-show="missing === 'ask'" x-cloak class="text-xs text-neutral-400">People rate their gaps before the draw. Until then, gaps are ignored.</p>
+    <label class="block">Whose ratings count
+      <select name="count_whom" x-model="whom" class="setting-input">
+        {% for value, label in choices.count_whom %}<option value="{{ value }}" {% if value == opts.count_whom %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <p x-show="whom === 'present'" x-cloak class="text-xs text-neutral-400">Takes effect once people join and claim their names.</p>
+  </fieldset>
+
+  <fieldset class="space-y-2">
+    <legend class="mb-1 font-button text-lg lowercase text-neutral-300">lineup</legend>
+    <label class="block">Time available (hours)
+      <input type="number" name="time_hours" value="{{ opts.time_hours }}" min="0.5" max="168" step="0.5" class="setting-input">
+    </label>
+    <label class="block">How movies are drawn
+      <select name="draw_method" x-model="method" class="setting-input">
+        {% for value, label in choices.draw_method %}<option value="{{ value }}" {% if value == opts.draw_method %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="block" x-show="method === 'weighted'" x-cloak>Surprise me <span class="text-neutral-400" x-text="surprise <= 0.6 ? '(sticks to favourites)' : surprise >= 3 ? '(anything goes)' : ''"></span>
+      <input type="range" name="surprise" x-model.number="surprise" min="0.1" max="5" step="0.1" class="mt-1 w-full accent-white">
+    </label>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="series_in_order" {% if opts.series_in_order %}checked{% endif %} class="setting-check">
+      Watch series in order
+    </label>
+  </fieldset>
+
+  <fieldset class="space-y-2">
+    <legend class="mb-1 font-button text-lg lowercase text-neutral-300">voting</legend>
+    <div class="grid grid-cols-3 gap-2">
+      <label class="block">Pass %
+        <input type="number" name="pass_percent" value="{{ opts.pass_percent }}" min="1" max="100" class="setting-input">
+      </label>
+      <label class="block">Vote (s)
+        <input type="number" name="vote_seconds" value="{{ opts.vote_seconds }}" min="5" max="600" class="setting-input">
+      </label>
+      <label class="block">Lock-in (s)
+        <input type="number" name="lockin_seconds" value="{{ opts.lockin_seconds }}" min="0" max="60" class="setting-input">
+      </label>
+    </div>
+    <label class="block">Rejected movies
+      <select name="rejected" class="setting-input">
+        {% for value, label in choices.rejected %}<option value="{{ value }}" {% if value == opts.rejected %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="secret_ballot" {% if opts.secret_ballot %}checked{% endif %} class="setting-check">
+      Secret ballot
+    </label>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="veto" {% if opts.veto %}checked{% endif %} class="setting-check">
+      Any No vetoes
+    </label>
+  </fieldset>
+
+  <fieldset class="space-y-2">
+    <legend class="mb-1 font-button text-lg lowercase text-neutral-300">display</legend>
+    <label class="block">Show picks on
+      <select name="show_on" class="setting-input">
+        {% for value, label in choices.show_on %}<option value="{{ value }}" {% if value == opts.show_on %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="flex items-center gap-2">
+      <input type="checkbox" name="smash_cut" {% if opts.smash_cut %}checked{% endif %} class="setting-check">
+      Smash cut before reveal
+    </label>
+  </fieldset>
+
+  <button type="button" disabled title="Coming next"
+          class="mt-auto w-full rounded-full bg-white px-6 py-3 font-button text-2xl lowercase text-black disabled:cursor-not-allowed disabled:opacity-40">
+    start the draw
+  </button>
+</form>

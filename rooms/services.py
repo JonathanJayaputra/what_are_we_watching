@@ -4,6 +4,7 @@ from collections import defaultdict
 from django.db import transaction
 
 from .importer import ParseResult
+from .prediction import predict
 from .models import Movie, Rater, Rating, Room
 
 
@@ -46,19 +47,43 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
     )
 
 
-def ranked_movies(room: Room):
-    """Movies with .score (mean rating, None if unrated), .votes and .rank, best first.
+NOISE_SD = 1.0  # rating points of randomness for "predict, with a bit of randomness"
 
-    Tied scores share a rank (1, 2, 2, 4), like the sheet. Unrated movies go last, unranked.
+
+def ranked_movies(room: Room):
+    """Movies with .score, .votes (real ratings), .predicted and .rank, best first.
+
+    Score is the mean of real ratings, plus predicted ones when the room's "missing ratings"
+    setting predicts them. Tied scores share a rank (1, 2, 2, 4), like the sheet. Movies
+    with no score go last, unranked.
     """
     movies = list(room.movies.all())
-    sums, counts = defaultdict(float), defaultdict(int)
-    for movie_id, value in Rating.objects.filter(movie__room=room).values_list("movie_id", "value"):
-        sums[movie_id] += value
-        counts[movie_id] += 1
+    ratings = defaultdict(dict)  # rater -> movie -> value
+    for movie_id, rater_id, value in Rating.objects.filter(movie__room=room).values_list(
+        "movie_id", "rater_id", "value"
+    ):
+        ratings[rater_id][movie_id] = value
+
+    mode = room.options["missing"]
+    predicted = {}
+    if mode in ("predict", "predict_noisy") and ratings:
+        noise = NOISE_SD if mode == "predict_noisy" else 0.0
+        predicted = predict(ratings, [m.id for m in movies], noise=noise, seed=room.id)
+
+    sums, counts, guessed = defaultdict(float), defaultdict(int), defaultdict(int)
+    for rater, by_movie in ratings.items():
+        for movie_id, value in by_movie.items():
+            sums[movie_id] += value
+            counts[movie_id] += 1
+    for rater, by_movie in predicted.items():
+        for movie_id, value in by_movie.items():
+            sums[movie_id] += value
+            guessed[movie_id] += 1
     for m in movies:
         m.votes = counts[m.id]
-        m.score = round(sums[m.id] / counts[m.id], 2) if counts[m.id] else None
+        m.predicted = guessed[m.id]
+        n = counts[m.id] + guessed[m.id]
+        m.score = round(sums[m.id] / n, 2) if n else None
     movies.sort(key=lambda m: (m.score is None, -(m.score or 0), m.position))
     previous, rank = None, 0
     for i, m in enumerate(movies, start=1):

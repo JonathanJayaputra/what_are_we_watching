@@ -53,3 +53,13 @@ def test_main_round_trips_through_importer(tmp_path):
     assert rows[0][:5] == ["movie", "runtime", "franchise", "franchise_order", "Alice"]
     result = parse(dest.read_bytes(), "new.csv")
     assert [m.title for m in result.movies] == ["Coco", "Up"] and result.raters == ["Alice"]
+
+
+def test_convert_carries_image_blurb_trailer():
+    rows = [
+        ["Movie", "Runtime", "Alice", "Total", "image", "blurb", "trailer"],
+        ["Coco", "105", "9", "9", "https://img/coco.jpg", "A boy, a guitar.", "https://youtu.be/c"],
+    ]
+    out, _ = convert(rows)
+    assert out[0][-4:] == ["Alice", "image", "blurb", "trailer"]
+    assert out[1][-3:] == ["https://img/coco.jpg", "A boy, a guitar.", "https://youtu.be/c"]

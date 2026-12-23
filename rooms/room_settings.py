@@ -1,0 +1,84 @@
+"""The host's settings panel: defaults, choices and cleaning of submitted values.
+
+Settings live in Room.settings (JSON). clean() never raises: anything missing or out of
+range falls back to the default or is clamped, like ratings in the importer.
+"""
+
+CHOICES = {
+    "missing": [
+        ("ignore", "Ignore (average whoever rated it)"),
+        ("predict", "Predict from people with similar taste"),
+        ("predict_noisy", "Predict, with a bit of randomness"),
+        ("ask", "Ask the room to rate"),
+    ],
+    "count_whom": [
+        ("all", "Everyone in the file"),
+        ("present", "Only people in the room"),
+    ],
+    "draw_method": [
+        ("weighted", "Weighted by rating"),
+        ("best", "Best first"),
+        ("rank", "Weighted by rank"),
+        ("random", "Pure random"),
+    ],
+    "rejected": [
+        ("discard", "Discard"),
+        ("return", "Return to the pool"),
+    ],
+    "show_on": [
+        ("everyone", "Everyone's phone"),
+        ("host", "The host screen only (TV mode)"),
+    ],
+}
+
+# name: (default, min, max) for numbers; default only for the rest
+NUMBERS = {
+    "time_hours": (12.0, 0.5, 168.0),
+    "surprise": (1.5, 0.1, 5.0),  # temperature for weighted draws
+    "pass_percent": (50, 1, 100),
+    "vote_seconds": (30, 5, 600),
+    "lockin_seconds": (5, 0, 60),
+}
+BOOLEANS = {
+    "series_in_order": True,
+    "secret_ballot": False,
+    "veto": False,
+    "smash_cut": True,
+}
+
+DEFAULTS = {
+    **{name: options[0][0] for name, options in CHOICES.items()},
+    **{name: spec[0] for name, spec in NUMBERS.items()},
+    **BOOLEANS,
+}
+
+
+def clean(data, current=None, checkboxes_present=True):
+    """Merge submitted values over current settings (or defaults) and return a clean dict.
+
+    data: a dict or QueryDict. Checkboxes that aren't ticked aren't submitted, so when
+    checkboxes_present is True a missing boolean means False.
+    """
+    out = {**DEFAULTS, **(current or {})}
+    for name, options in CHOICES.items():
+        value = data.get(name)
+        if value in {key for key, _ in options}:
+            out[name] = value
+    for name, (default, low, high) in NUMBERS.items():
+        raw = data.get(name)
+        if raw in (None, ""):
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if value != value:  # NaN
+            continue
+        value = min(max(value, low), high)
+        out[name] = int(round(value)) if isinstance(default, int) else round(value, 2)
+    for name in BOOLEANS:
+        if name in data:
+            out[name] = str(data.get(name)).lower() in ("1", "true", "on", "yes")
+        elif checkboxes_present:
+            out[name] = False
+    return {k: out[k] for k in DEFAULTS}  # drop unknown keys

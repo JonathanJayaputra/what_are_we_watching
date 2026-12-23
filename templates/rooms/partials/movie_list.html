@@ -1,0 +1,30 @@
+{% if movies %}
+  <p class="mt-4 text-sm text-neutral-400">
+    {% if room.source_name %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
+  </p>
+  <ol class="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+    {% for m in movies %}
+      <li class="flex items-center gap-3 rounded-xl bg-white/5 p-2">
+        <span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>
+        {% if m.image %}
+          <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
+               class="h-14 w-10 shrink-0 rounded object-cover">
+        {% else %}
+          <div class="h-14 w-10 shrink-0 rounded bg-white/10"></div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <p class="truncate font-medium">{{ m.title }}</p>
+          <p class="truncate text-xs text-neutral-400">
+            {{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}{% if m.trailer %} · trailer{% endif %}
+          </p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="font-button text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
+          <p class="text-xs text-neutral-400">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="mt-6 text-center font-button text-2xl lowercase text-neutral-400">no movies loaded yet</p>
+{% endif %}

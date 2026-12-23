@@ -4,7 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from . import importer
+from . import importer, room_settings
 from .models import Room, new_code
 from .services import load_movies, ranked_movies
 
@@ -31,7 +31,19 @@ def _host_room(request, code):
 @login_required
 def host_room(request, code):
     room = _host_room(request, code)
-    return render(request, "rooms/host.html", {"room": room, "movies": ranked_movies(room)})
+    return render(request, "rooms/host.html", {
+        "room": room, "movies": ranked_movies(room), "opts": room.options, "choices": room_settings.CHOICES,
+    })
+
+
+@login_required
+@require_POST
+def save_settings(request, code):
+    """Auto-saved on every change in the settings panel; returns the re-ranked list."""
+    room = _host_room(request, code)
+    room.settings = room_settings.clean(request.POST, room.settings)
+    room.save(update_fields=["settings"])
+    return render(request, "rooms/partials/movie_list.html", {"room": room, "movies": ranked_movies(room)})
 
 
 @login_required

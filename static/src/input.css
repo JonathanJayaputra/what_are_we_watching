@@ -32,6 +32,12 @@
       hover:bg-neutral-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50
       sm:w-80 sm:text-4xl;
   }
+  .setting-input {
+    @apply mt-1 block w-full rounded-lg border-0 bg-white/90 px-2 py-1.5 text-sm text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white;
+  }
+  .setting-check {
+    @apply h-4 w-4 rounded accent-white;
+  }
   .field {
     @apply w-64 rounded-full border-0 bg-white px-6 py-3 text-center font-button text-3xl text-black
       placeholder:text-neutral-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:w-80;
