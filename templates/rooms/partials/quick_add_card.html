@@ -1,5 +1,6 @@
-{# One movie in the quick-add grid. A form: adding swaps it for quick_add_added.html. #}
+{# One movie in the quick-add grid. A form: adding swaps it for quick_add_added.html; a refusal shows on the card. #}
 <form hx-post="{% url 'quick_add_movie' room.code %}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button"
+      hx-on::response-error="this.querySelector('[data-error]').textContent = event.detail.xhr.responseText"
       class="flex flex-col overflow-hidden rounded-xl bg-white/5 text-left">
   <div class="aspect-[2/3] w-full bg-white/10">
     {% if image %}<img src="{{ image }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover">{% endif %}
@@ -22,8 +23,9 @@
                  class="w-14 rounded border-0 bg-white/90 px-1 py-0.5 text-sm text-black"> min</label>
       {% endif %}
     {% endif %}
-    {% if on_list %}
-      <p class="mt-auto pt-1 text-center text-xs text-neutral-400">already on the list</p>
+    <p data-error class="text-xs text-red-300" role="alert"></p>
+    {% if note %}
+      <p class="mt-auto pt-1 text-center text-xs text-neutral-400">{{ note }}</p>
     {% else %}
       <button type="submit" class="mt-auto rounded-full bg-white py-1 font-button text-lg lowercase text-black hover:bg-neutral-200 disabled:opacity-50">{{ verb|default:"add" }}</button>
     {% endif %}

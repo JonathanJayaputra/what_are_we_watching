@@ -481,67 +481,100 @@ def _lobby_room(request, code):
 @login_required
 @require_GET
 def quick_add(request, code):
-    """The quick-add grid: the host's own movies, and Wikipedia results for a search."""
+    """The quick-add grid. Before the draw it adds to the movie list; once the draw has
+    started it puts movies straight into the lineup, so the pool comes first."""
     room = _host_room(request, code)
+    lineup_mode = room.phase != Room.LOBBY
     query = request.GET.get("q", "").strip()
+    q = catalog.norm(query)
     own = catalog.library(room, query)
+    pool = []
+    if lineup_mode:
+        taken = set(Pick.objects.filter(room=room, status__in=[Pick.PASSED, Pick.VOTING]).values_list("movie_id", flat=True))
+        pool = [m for m in ranked_movies(room) if m.pk not in taken and q in catalog.norm(m.title)][:60]
     wiki, wiki_error = [], False
     if len(query) >= 3:
         try:
             wiki = catalog.search_wikipedia(query)
         except catalog.Unavailable:
             wiki_error = True
-        taken = {catalog.norm(t) for t in room.movies.values_list("title", flat=True)}
+        on_list = {catalog.norm(t) for t in room.movies.values_list("title", flat=True)}
         own_titles = {catalog.norm(m.title) for m in own}
-        wiki = [{**w, "on_list": catalog.norm(w["title"]) in taken,
+        wiki = [{**w, "note": ("on the list" if lineup_mode else "already on the list") if catalog.norm(w["title"]) in on_list else "",
                  "meta": " · ".join(filter(None, [w["year"], w["runtime"] and f"{w['runtime']} min"]))}
-                for w in wiki]
-        wiki = [w for w in wiki if catalog.norm(w["title"]) not in own_titles]
+                for w in wiki if catalog.norm(w["title"]) not in own_titles]
     return render(request, "rooms/partials/quick_add_results.html", {
-        "room": room, "query": query, "removed": [m for m in own if m.room_id == room.id],
+        "room": room, "query": query, "lineup_mode": lineup_mode, "pool": pool,
+        "minutes_left": night.minutes_left(room) if lineup_mode else None,
+        "removed": [m for m in own if m.room_id == room.id],
         "other": [m for m in own if m.room_id != room.id][:60], "wiki": wiki, "wiki_error": wiki_error,
     })
+
+
+class _Refused(Exception):
+    pass
+
+
+def _quick_add_source(request, room, position):
+    """The Movie a quick-add card stands for, on this room's list (created or put back)."""
+    source_id = request.POST.get("movie_id")
+    if source_id:
+        source = get_object_or_404(Movie.all_objects, pk=source_id, room__host=request.user)
+        if source.room_id == room.id:
+            if source.removed:
+                source.removed = False
+                source.position = position
+                source.save(update_fields=["removed", "position"])
+            return source
+        return Movie.objects.create(
+            room=room, position=position, title=source.title, runtime_minutes=source.runtime_minutes,
+            franchise=source.franchise, franchise_order=source.franchise_order,
+            franchise_limit=source.franchise_limit, image=source.image, blurb=source.blurb,
+            trailer=source.trailer)
+    title = request.POST.get("title", "").strip()[:255]
+    try:
+        runtime = int(request.POST.get("runtime", ""))
+    except ValueError:
+        runtime = 0
+    if not title or not 1 <= runtime <= 1000:
+        raise _Refused("Give it a runtime in minutes first.")
+    return Movie.objects.create(
+        room=room, position=position, title=title, runtime_minutes=runtime,
+        image=safe_url(request.POST.get("image")), blurb=request.POST.get("blurb", "")[:2000],
+        trailer=safe_url(request.POST.get("trailer")))
 
 
 @login_required
 @require_POST
 def quick_add_movie(request, code):
-    """Put a movie on the list: back from "taken off", copied from another list, or new from
-    Wikipedia (the host can fix the runtime first)."""
-    room = _lobby_room(request, code)
+    """Before the draw: put a movie on the list. During the draw or after it: put it straight
+    into the lineup (it joins the list too, if it wasn't on it)."""
+    room = _host_room(request, code)
+    lineup_mode = room.phase != Room.LOBBY
     position = (Movie.all_objects.filter(room=room).aggregate(p=Max("position"))["p"] or 0) + 1
-    source_id = request.POST.get("movie_id")
-    if source_id:
-        source = get_object_or_404(Movie.all_objects, pk=source_id, room__host=request.user)
-        if source.room_id == room.id:
-            source.removed = False
-            source.position = position
-            source.save(update_fields=["removed", "position"])
-            movie = source
-        else:
-            movie = Movie.objects.create(
-                room=room, position=position, title=source.title, runtime_minutes=source.runtime_minutes,
-                franchise=source.franchise, franchise_order=source.franchise_order,
-                franchise_limit=source.franchise_limit, image=source.image, blurb=source.blurb,
-                trailer=source.trailer)
-    else:
-        title = request.POST.get("title", "").strip()[:255]
-        try:
-            runtime = int(request.POST.get("runtime", ""))
-        except ValueError:
-            runtime = 0
-        if not title or not 1 <= runtime <= 1000:
-            return HttpResponse("Give it a runtime in minutes first.", status=422)
-        movie = Movie.objects.create(
-            room=room, position=position, title=title, runtime_minutes=runtime,
-            image=safe_url(request.POST.get("image")), blurb=request.POST.get("blurb", "")[:2000],
-            trailer=safe_url(request.POST.get("trailer")))
-    notify(room, "movies")
+    try:
+        with transaction.atomic():
+            movie = _quick_add_source(request, room, position)
+            if lineup_mode:
+                night.add_to_lineup(room, movie)
+    except (_Refused, night.NotNow) as exc:
+        return HttpResponse(str(exc), status=422)  # shown on the card
+    notify(room, "draw" if lineup_mode else "movies")
     response = render(request, "rooms/partials/quick_add_added.html", {
-        "movie": movie, "room": room, "franchises": franchises(room), "refresh_franchises": bool(movie.franchise),
+        "movie": movie, "room": room, "lineup_mode": lineup_mode, "franchises": franchises(room),
+        "refresh_franchises": bool(movie.franchise) and not lineup_mode,
     })
-    response["HX-Trigger"] = "room-movies"
+    response["HX-Trigger"] = "room-draw" if lineup_mode else "room-movies"
     return response
+
+
+@login_required
+@require_POST
+def remove_from_lineup(request, code, movie_id):
+    def act(room):
+        night.remove_from_lineup(room, movie_id)
+        notify(room, "draw")
+    return _host_action(request, code, act)
 
 
 @login_required

@@ -5,7 +5,7 @@
   <div class="flex flex-1 flex-col gap-1 p-2">
     <p class="line-clamp-2 text-sm font-medium">{{ movie.title }}</p>
     <p class="text-xs text-neutral-400">{{ movie.runtime_display }}</p>
-    <p class="mt-auto pt-1 text-center font-button text-lg lowercase text-emerald-300" role="status">added ✓</p>
+    <p class="mt-auto pt-1 text-center font-button text-lg lowercase text-emerald-300" role="status">{% if lineup_mode %}in the lineup ✓{% else %}added ✓{% endif %}</p>
   </div>
 </div>
 {% if refresh_franchises %}{% include "rooms/partials/franchise_limits.html" with oob=True %}{% endif %}

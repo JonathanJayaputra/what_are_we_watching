@@ -17,7 +17,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% if room.phase == "done" %}
       <h2 class="font-button text-4xl lowercase">tonight's lineup</h2>
       {% if lineup %}
-        <p class="text-sm text-neutral-400">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}</p>
+        <p class="text-sm text-neutral-400">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
         <ol class="w-full max-w-2xl space-y-2 text-left">
           {% for m in lineup %}
             <li class="flex items-center gap-3 rounded-xl bg-white/5 p-2">
@@ -27,6 +27,9 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
                 <p class="truncate font-medium">{{ m.title }}</p>
                 <p class="truncate text-xs text-neutral-400">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
               </div>
+              {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                      aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
+                      class="shrink-0 rounded-full px-2 text-lg text-neutral-500 hover:bg-white/10 hover:text-white">×</button>{% endif %}
             </li>
           {% endfor %}
         </ol>
@@ -34,6 +37,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         <p class="text-neutral-400">Nothing made it in.</p>
       {% endif %}
       {% if is_host %}
+        <button type="button" @click="$dispatch('quick-add')" class="rounded-full bg-white/10 px-3 py-0.5 font-button text-lg lowercase hover:bg-white/20">+ add</button>
         <div class="flex flex-wrap justify-center gap-2 pt-2">
           <a href="{% url 'host_download' room.code 'lineup' %}" class="rounded-full bg-white px-5 py-2 font-button text-xl lowercase text-black hover:bg-neutral-200">download lineup</a>
           <a href="{% url 'host_download' room.code 'history' %}" class="rounded-full bg-white/10 px-5 py-2 font-button text-xl lowercase hover:bg-white/20">download history</a>
@@ -144,7 +148,8 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% if is_host %}
       <div class="flex items-baseline justify-between px-4 pt-4">
         <h3 class="font-button text-2xl lowercase">lineup</h3>
-        <p class="text-sm text-neutral-400">{{ minutes_left|runtime }} left</p>
+        <p class="ml-auto mr-2 text-sm text-neutral-400">{{ minutes_left|runtime }} left</p>
+        <button type="button" @click="$dispatch('quick-add')" class="rounded-full bg-white/10 px-3 py-0.5 font-button text-lg lowercase hover:bg-white/20">+ add</button>
       </div>
     {% else %}
       <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
@@ -163,6 +168,9 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
             {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-10 w-7 rounded object-cover">{% endif %}
             <span class="min-w-0 flex-1 truncate text-sm">{{ m.title }}</span>
             <span class="text-xs text-neutral-400">{{ m.runtime_display }}</span>
+            {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                      aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
+                      class="shrink-0 rounded-full px-2 text-lg text-neutral-500 hover:bg-white/10 hover:text-white">×</button>{% endif %}
           </li>
         {% endfor %}
       </ol>

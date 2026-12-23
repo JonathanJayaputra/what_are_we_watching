@@ -118,3 +118,63 @@ def test_search_survives_wikidata_being_busy(monkeypatch):
         {"title": "Heat", "year": "1995", "image": "", "blurb": "Crime.", "runtime": None, "trailer": ""}]
     catalog.search_wikipedia("heat")
     assert len(calls) == 4  # not cached while incomplete
+
+
+@pytest.mark.django_db
+def test_lineup_add_and_remove_during_the_draw(host):
+    from rooms import night
+    from rooms.models import Pick
+    room, client = host
+    room.settings = {**room.settings, "draw_method": "best", "cycle_animation": False, "time_hours": 4}
+    room.save()
+    client.post(reverse("host_start", args=["ABCD"]))
+    voting = night.current_pick(room)
+    assert voting.movie.title == "Coco"
+
+    html = grid(client)
+    assert "in the pool" in html and "Coco" not in html.split("from your other lists")[0]  # being voted on
+    up = room.movies.get(title="Up")
+    assert "in the lineup" in client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": up.pk}).content.decode()
+    # from Wikipedia: joins the list and the lineup
+    client.post(reverse("quick_add_movie", args=["ABCD"]), {**WIKI[0], "runtime": "111"})
+    assert [m.title for m in night.lineup(room)] == ["Up", "Ratatouille"]
+    assert night.current_pick(room).pk == voting.pk  # the vote carries on
+    assert night.current_pick(room).status == Pick.VOTING
+
+    # too long, already in, being voted on
+    heat = Movie.objects.get(title="Heat")
+    r = client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": heat.pk})
+    assert r.status_code == 422 and "Doesn't fit" in r.content.decode()
+    assert not room.movies.filter(title="Heat").exists()  # rolled back
+    assert "Already in the lineup" in client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": up.pk}).content.decode()
+    coco = room.movies.get(title="Coco")
+    assert "voted on" in client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": coco.pk}).content.decode()
+
+    # taking out: an added one is gone, a drawn one is set aside
+    client.post(reverse("remove_from_lineup", args=["ABCD", up.pk]))
+    assert [m.title for m in night.lineup(room)] == ["Ratatouille"] and not Pick.objects.filter(movie=up).exists()
+    night.override(voting, "accept")
+    client.post(reverse("remove_from_lineup", args=["ABCD", coco.pk]))
+    voting.refresh_from_db()
+    assert voting.status == Pick.SKIPPED and [m.title for m in night.lineup(room)] == ["Ratatouille"]
+    nxt = night.draw_next(room)
+    assert nxt.movie.title != "Coco" and nxt.number == 4  # numbers carry on past the added ones
+
+    rows = night.history_rows(room)
+    assert [r["result"] for r in rows] == ["skipped", "added by the host", "still voting"]
+
+
+@pytest.mark.django_db
+def test_lineup_edit_after_the_night(host):
+    from rooms import night
+    room, client = host
+    room.settings = {**room.settings, "draw_method": "best", "cycle_animation": False}
+    room.save()
+    client.post(reverse("host_start", args=["ABCD"]))
+    client.post(reverse("host_end", args=["ABCD"]))
+    html = client.get(reverse("host_room", args=["ABCD"])).content.decode()
+    assert "+ add" in html and "add to the lineup" in html
+    shrek = room.movies.get(title="Shrek")
+    client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": shrek.pk})
+    assert [m.title for m in night.lineup(room)] == ["Shrek"]
+    assert "Take Shrek out of the lineup" in client.get(reverse("host_room", args=["ABCD"])).content.decode()

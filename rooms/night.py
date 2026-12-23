@@ -7,7 +7,7 @@ import random
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Sum, Max
 from django.utils import timezone
 
 from .draw import choose, eligible, fits
@@ -51,7 +51,12 @@ def candidates(room):
 # --- drawing ----------------------------------------------------------------
 
 def current_pick(room):
-    return Pick.objects.filter(room=room).select_related("movie").order_by("-number").first()
+    """The latest drawn movie (movies the host added by hand don't count)."""
+    return Pick.objects.filter(room=room, added=False).select_related("movie").order_by("-number").first()
+
+
+def _next_number(room):
+    return (Pick.objects.filter(room=room).aggregate(n=Max("number"))["n"] or 0) + 1
 
 
 @transaction.atomic
@@ -89,7 +94,7 @@ def draw_next(room, rng=None):
     return Pick.objects.create(
         room=room,
         movie=movie,
-        number=(last.number + 1) if last else 1,
+        number=_next_number(room),
         voters=list(Member.objects.online().filter(room=room).values_list("pk", flat=True)),
         host_votes=opts["show_on"] == "everyone",
         reveal_at=reveal,
@@ -225,6 +230,41 @@ def resume(pick, now=None):
     return pick
 
 
+# --- editing the lineup by hand ------------------------------------------------
+
+@transaction.atomic
+def add_to_lineup(room, movie, now=None):
+    """The host puts a movie straight into the lineup (no draw, no vote), as long as it fits.
+    Works during the draw and after the night ends."""
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    if room.phase == Room.LOBBY:
+        raise NotNow("The draw hasn't started yet.")
+    if Pick.objects.filter(room=room, movie=movie, status=Pick.PASSED).exists():
+        raise NotNow("Already in the lineup.")
+    if Pick.objects.filter(room=room, movie=movie, status=Pick.VOTING).exists():
+        raise NotNow("Being voted on right now.")
+    left = minutes_left(room)
+    if movie.runtime_minutes > left:
+        raise NotNow(f"Doesn't fit: {left} min left.")
+    now = now or timezone.now()
+    return Pick.objects.create(
+        room=room, movie=movie, number=_next_number(room), status=Pick.PASSED, added=True,
+        reveal_at=now, vote_ends_at=now, decided_at=now, decided_by_host=True)
+
+
+@transaction.atomic
+def remove_from_lineup(room, movie_id, now=None):
+    """Take a movie out of the lineup. A drawn one is set aside (not drawn again tonight);
+    one the host added by hand is simply gone."""
+    pick = Pick.objects.select_for_update().filter(room=room, movie_id=movie_id, status=Pick.PASSED).first()
+    if pick is None:
+        raise NotNow("That movie isn't in the lineup.")
+    if pick.added:
+        pick.delete()
+    else:
+        _decide(pick, now or timezone.now(), status=Pick.SKIPPED, by_host=True)
+
+
 # --- host overrides ---------------------------------------------------------
 
 OVERRIDES = {"accept": Pick.PASSED, "reject": Pick.REJECTED, "skip": Pick.SKIPPED}
@@ -298,7 +338,7 @@ def history_rows(room):
     rows = []
     for pick in Pick.objects.filter(room=room).select_related("movie").prefetch_related("votes__member"):
         yes, no = tally(pick)
-        result = RESULT_LABELS.get(pick.status) or ("rejected, back in the pool" if pick.returned else "rejected")
+        result = "added by the host" if pick.added else RESULT_LABELS.get(pick.status) or ("rejected, back in the pool" if pick.returned else "rejected")
         names = lambda votes: ", ".join(v.member.name if v.member else "host" for v in votes)
         rows.append({
             "draw": pick.number, "movie": pick.movie.title, "runtime (min)": pick.movie.runtime_minutes,

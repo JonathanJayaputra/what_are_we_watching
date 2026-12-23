@@ -208,6 +208,7 @@ class Pick(models.Model):
     decided_at = models.DateTimeField(null=True, blank=True)
     decided_by_host = models.BooleanField(default=False)
     returned = models.BooleanField(default=False)  # rejected, but back in the pool
+    added = models.BooleanField(default=False)  # put in the lineup by the host, not drawn
     reel = models.JSONField(default=list, blank=True)  # [{title, image}] the cycle animation cuts through
 
     class Meta:
