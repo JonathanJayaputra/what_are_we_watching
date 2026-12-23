@@ -126,10 +126,10 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
   - Timer ran out: non-voters abstain, voting closes immediately, no lock-in.
 - **During the vote:** the tally is hidden; everyone sees progress ("4 of 7 voted").
 - **Result:** a passed movie joins the lineup. The stream shows the split: counts only with a secret ballot, names under Yes and No otherwise. A rejected movie is discarded or returned to the pool, per settings.
-- **Host overrides:** force accept, force reject, skip and redraw. A skipped movie is set aside for the rest of the night (otherwise "best first" would draw it again). After a result the host can still flip it (accept it anyway / reject it after all), as long as the lineup still fits.
+- **Host overrides:** none while a vote is running (the room decides). After a result the host can still flip it (accept it anyway / reject it after all), as long as the lineup still fits.
 - The host starts the next draw manually, and can end the night at any point; a movie still being voted on is set aside.
 - **Pause:** the host can pause the vote timer. Votes still count but nothing closes, including the lock-in; on resume every deadline moves later by the time spent paused. Phones show "paused" with the clock stopped.
-- The host's controls (pause, overrides, draw next, end the night) sit in a bar under the stage, always on screen.
+- The host's controls (pause, draw next, flip a result, end the night) sit in a bar under the stage, always on screen.
 - **Editing the lineup by hand** (during the draw and after the night ends): "+ add" opens quick add in lineup mode. It lists the pool first (with time left; too-long movies are marked), then movies taken off the list, other lists and Wikipedia. Adding puts the movie straight into the lineup with no draw or vote, if it fits. It never interrupts a vote in progress. The × on a lineup movie (after a confirmation) takes it out: a drawn movie is set aside for the night, a hand-added one is simply removed. The history marks hand-added movies "added by the host".
 - **Drawing methods** follow the notebook: z-scored ratings divided by the "surprise me" temperature plus Gumbel noise (weighted by rating), the same on rank (weighted by rank), the best score (best first), or uniform (pure random). Unrated movies count as average.
 - Deadlines are resolved lazily: the first vote or page refresh after a timer or lock-in runs out decides the movie. Each page refreshes itself when its countdown ends.

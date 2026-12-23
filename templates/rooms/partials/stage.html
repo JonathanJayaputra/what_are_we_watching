@@ -201,9 +201,6 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
                   class="rounded-full bg-white/15 px-6 py-2 font-button text-xl lowercase hover:bg-white/25">pause timer</button>
         {% endif %}
-        <button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">force accept</button>
-        <button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">force reject</button>
-        <button hx-post="{% url 'host_override' room.code 'skip' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">skip &amp; redraw</button>
       {% else %}
         <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
                 class="rounded-full bg-white px-8 py-2 font-button text-2xl lowercase text-black hover:bg-neutral-200">draw next</button>
