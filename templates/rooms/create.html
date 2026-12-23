@@ -8,18 +8,18 @@
 
   {% if rooms %}
     <section class="mt-12 w-full max-w-sm text-center">
-      <h2 class="font-button text-2xl lowercase text-neutral-300">your open rooms</h2>
+      <h2 class="font-pixel text-2xl text-smoke">your open rooms</h2>
       <ul class="mt-4 space-y-3">
         {% for room in rooms %}
           <li class="flex items-center gap-2">
             <a href="{% url 'host_room' room.code %}"
-               class="flex flex-1 items-baseline justify-between rounded-full bg-white/10 px-6 py-3 hover:bg-white/20">
+               class="btn btn-board btn-lg flex-1 justify-between">
               <span class="font-mono text-2xl tracking-[0.3em]">{{ room.code }}</span>
-              <span class="text-sm text-neutral-300">{% if room.phase == "drawing" %}drawing · {% elif room.phase == "done" %}done · {% endif %}{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>
+              <span class="text-sm text-smoke">{% if room.phase == "drawing" %}drawing · {% elif room.phase == "done" %}done · {% endif %}{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>
             </a>
             <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
               {% csrf_token %}
-              <button aria-label="Close room {{ room.code }}" title="Close room" class="rounded-full px-3 py-2 text-xl text-neutral-400 hover:bg-white/10 hover:text-white">×</button>
+              <button aria-label="Close room {{ room.code }}" title="Close room" class="px-3 py-2 text-xl text-smoke hover:bg-paper/10 hover:text-gold-light">x</button>
             </form>
           </li>
         {% endfor %}
@@ -27,11 +27,11 @@
     </section>
   {% endif %}
 
-  <div class="mt-12 flex items-center gap-6 font-button text-xl lowercase text-neutral-300">
+  <div class="mt-12 flex items-center gap-6 font-pixel text-xl text-smoke">
     <span>signed in as {{ user.get_username }}</span>
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}
-      <button type="submit" class="underline hover:text-white">log out</button>
+      <button type="submit" class="underline hover:text-gold-light">log out</button>
     </form>
   </div>
 {% endblock %}

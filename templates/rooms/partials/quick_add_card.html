@@ -1,13 +1,13 @@
 {# One movie in the quick-add grid. A form: adding swaps it for quick_add_added.html; a refusal shows on the card. #}
 <form hx-post="{% url 'quick_add_movie' room.code %}" hx-target="this" hx-swap="outerHTML" hx-disabled-elt="find button"
       hx-on::response-error="this.querySelector('[data-error]').textContent = event.detail.xhr.responseText"
-      class="flex flex-col overflow-hidden rounded-xl bg-white/5 text-left">
-  <div class="aspect-[2/3] w-full bg-white/10">
+      class="flex flex-col overflow-hidden bg-paper/5 text-left">
+  <div class="aspect-[2/3] w-full bg-paper/10">
     {% if image %}<img src="{{ image }}" alt="" loading="lazy" referrerpolicy="no-referrer" class="h-full w-full object-cover">{% endif %}
   </div>
   <div class="flex flex-1 flex-col gap-1 p-2">
-    <p class="line-clamp-2 text-sm font-medium" title="{{ title }}">{{ title }}</p>
-    <p class="text-xs text-neutral-400">{{ meta }}</p>
+    <p class="line-clamp-2 font-serif" title="{{ title }}">{{ title }}</p>
+    <p class="text-xs text-smoke">{{ meta }}</p>
     {% if movie_id %}
       <input type="hidden" name="movie_id" value="{{ movie_id }}">
     {% else %}
@@ -18,16 +18,16 @@
       {% if runtime %}
         <input type="hidden" name="runtime" value="{{ runtime }}">
       {% else %}
-        <label class="flex items-center gap-1 text-xs text-neutral-300">runtime
+        <label class="flex items-center gap-1 text-xs text-smoke">runtime
           <input name="runtime" type="number" min="1" max="1000" required placeholder="?"
-                 class="w-14 rounded border-0 bg-white/90 px-1 py-0.5 text-sm text-black"> min</label>
+                 class="w-14 border-2 border-black bg-paper px-1 py-0.5 text-sm text-ink"> min</label>
       {% endif %}
     {% endif %}
-    <p data-error class="text-xs text-red-300" role="alert"></p>
+    <p data-error class="text-xs text-velvet-light" role="alert"></p>
     {% if note %}
-      <p class="mt-auto pt-1 text-center text-xs text-neutral-400">{{ note }}</p>
+      <p class="mt-auto pt-1 text-center text-xs text-smoke">{{ note }}</p>
     {% else %}
-      <button type="submit" class="mt-auto rounded-full bg-white py-1 font-button text-lg lowercase text-black hover:bg-neutral-200 disabled:opacity-50">{{ verb|default:"add" }}</button>
+      <button type="submit" class="btn btn-velvet mt-auto disabled:opacity-50">{{ verb|default:"add" }}</button>
     {% endif %}
   </div>
 </form>

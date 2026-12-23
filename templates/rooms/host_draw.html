@@ -9,13 +9,13 @@
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-4 px-4 py-6 sm:px-8{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
-    <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
-    <p class="font-button text-2xl lowercase">
-      room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
+    <a href="{% url 'create_room' %}" class="font-pixel text-xs uppercase text-smoke hover:text-gold-light">← rooms</a>
+    <p class="flex items-center gap-3">
+      <span class="label">room code</span> <span class="flap px-3 py-1 text-2xl tracking-[0.3em]">{{ room.code }}</span>
     </p>
   </header>
   <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body"
-           class="rounded-2xl bg-black/40 px-4 py-2 backdrop-blur">
+           class="panel px-4 py-2">
     {% include "rooms/partials/people.html" %}
   </section>
   {% include "rooms/partials/stage.html" %}

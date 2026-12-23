@@ -28,9 +28,8 @@
   {% block head %}{% endblock %}
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
 </head>
-<body class="min-h-screen overflow-x-hidden bg-ink text-white antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' {% block body_attrs %}{% endblock %}>
-  {% include "partials/filmstrip.html" %}
-  <p id="connection-status" role="status" class="hidden fixed inset-x-0 top-0 z-50 bg-amber-500 py-1 text-center text-sm font-medium text-black">
+<body class="min-h-screen overflow-x-hidden antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' {% block body_attrs %}{% endblock %}>
+  <p id="connection-status" role="status" class="hidden fixed inset-x-0 top-0 z-50 border-b-2 border-black bg-gold py-1 text-center font-pixel text-xs uppercase tracking-wider text-ink">
     Reconnecting…
   </p>
   <main class="{% block main_class %}relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-12{% endblock %}">

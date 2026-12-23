@@ -1,18 +1,18 @@
 {# Host's view of who joined. Refetched on every "people" event. #}
 <div class="flex flex-wrap items-center gap-2">
-  <span class="font-button text-lg lowercase text-neutral-300">in the room</span>
+  <span class="font-pixel text-lg text-smoke">in the room</span>
   {% for p in members %}
-    <span class="group flex items-center gap-1.5 rounded-full bg-white/10 py-0.5 pl-2.5 pr-1 text-sm"
+    <span class="group flex items-center gap-1.5 bg-paper/10 py-0.5 pl-2.5 pr-1 text-sm"
           title="{% if p.rater %}Claimed {{ p.rater.name }}'s ratings{% else %}Not in the sheet{% endif %}{% if not p.online %} · away{% endif %}">
-      <span class="h-1.5 w-1.5 rounded-full {% if p.online %}bg-emerald-400{% else %}bg-neutral-500{% endif %}" aria-hidden="true"></span>
-      {{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-neutral-400">({{ p.rater.name }})</span>{% endif %}
-      {% if p.progress %}<span class="text-xs {% if p.progress.0 == p.progress.1 %}text-emerald-300{% else %}text-neutral-400{% endif %}" title="Gaps rated">{{ p.progress.0 }}/{{ p.progress.1 }}</span>{% endif %}
+      <span class="h-2 w-2 {% if p.online %}bg-gold-light{% else %}bg-edge{% endif %}" aria-hidden="true"></span>
+      {{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-smoke">({{ p.rater.name }})</span>{% endif %}
+      {% if p.progress %}<span class="text-xs {% if p.progress.0 == p.progress.1 %}text-gold{% else %}text-smoke{% endif %}" title="Gaps rated">{{ p.progress.0 }}/{{ p.progress.1 }}</span>{% endif %}
       <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}" hx-target="#people"
               hx-confirm="Remove {{ p.name }} from the room?" aria-label="Remove {{ p.name }}"
-              class="rounded-full px-1.5 text-neutral-400 hover:bg-white/20 hover:text-white">×</button>
+              class="px-1.5 text-smoke hover:bg-paper/20 hover:text-gold-light">x</button>
     </span>
   {% empty %}
-    <span class="text-sm text-neutral-400">No one yet.</span>
+    <span class="text-sm text-smoke">No one yet.</span>
   {% endfor %}
-  <span class="ml-auto text-sm text-neutral-400">Join at <a class="underline hover:text-white" href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a></span>
+  <span class="ml-auto text-sm text-smoke">Join at <a class="underline hover:text-gold-light" href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a></span>
 </div>

@@ -6,28 +6,28 @@
 {% block main_class %}relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
 {% block content %}
   <header class="flex items-center justify-between gap-3">
-    <p class="font-button text-xl lowercase">room <span class="ml-1 rounded-md bg-white px-2 py-0.5 font-mono text-lg normal-case tracking-[0.25em] text-black">{{ room.code }}</span></p>
+    <p class="flex items-center gap-2"><span class="label">room</span> <span class="flap px-2 text-lg tracking-[0.25em]">{{ room.code }}</span></p>
     <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
       {% csrf_token %}
-      <button class="font-button text-lg lowercase text-neutral-300 hover:text-white">leave</button>
+      <button class="font-pixel text-lg text-smoke hover:text-gold-light">leave</button>
     </form>
   </header>
 
-  <section class="rounded-2xl bg-black/40 p-4 backdrop-blur">
-    <p class="text-sm text-neutral-400">You're</p>
-    <p class="font-button text-3xl">{{ member.name }}</p>
-    {% if member.rater and member.rater.name != member.name %}<p class="text-sm text-neutral-400">using {{ member.rater.name }}'s ratings</p>{% endif %}
+  <section class="panel p-4">
+    <p class="text-sm text-smoke">You're</p>
+    <p class="font-pixel text-3xl">{{ member.name }}</p>
+    {% if member.rater and member.rater.name != member.name %}<p class="text-sm text-smoke">using {{ member.rater.name }}'s ratings</p>{% endif %}
     <div id="joiner-people" hx-get="{% url 'joiner_people' room.code %}" hx-trigger="room-people from:body" class="mt-3">
       {% include "rooms/partials/joiner_people.html" %}
     </div>
   </section>
 
-  <p class="text-center font-button text-xl lowercase text-neutral-300">waiting for the host to start the draw</p>
+  <p class="text-center font-pixel text-xl text-smoke">waiting for the host to start the draw</p>
 
   {% include "rooms/partials/rate_section.html" %}
 
   <section id="movie-list" hx-get="{% url 'joiner_movie_list' room.code %}" hx-trigger="room-movies from:body"
-           class="flex flex-col rounded-2xl bg-black/40 p-3 backdrop-blur">
+           class="flex flex-col panel p-3">
     {% include "rooms/partials/movie_list.html" with public=True %}
   </section>
 {% endblock %}
