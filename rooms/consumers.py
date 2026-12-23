@@ -71,4 +71,5 @@ class RoomConsumer(AsyncJsonWebsocketConsumer):
 
     @database_sync_to_async
     def still_member(self):
-        return Member.objects.filter(pk=self.member_id).exists()
+        """Still in the room, and the room still open (the host may have closed it)."""
+        return Member.objects.filter(pk=self.member_id, room__closed_at__isnull=True).exists()

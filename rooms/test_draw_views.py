@@ -92,3 +92,45 @@ def test_phase_endpoint(setup):
     host.post(reverse("host_start", args=[room.code]))
     assert phone.get(reverse("room_phase", args=["ABCD"])).json() == {"phase": "drawing"}
     assert phone.get(reverse("room_phase", args=["ZZZZ"])).status_code == 404
+
+
+@pytest.mark.django_db
+def test_downloads_new_night_and_close(setup):
+    import csv, io
+    room, host, phone = setup
+    room.settings = {**room.settings, "time_hours": 10}
+    room.save()
+    host.post(reverse("host_start", args=[room.code]))
+    phone.post(reverse("joiner_vote", args=[room.code]), {"yes": "1"})
+    host.post(reverse("host_override", args=[room.code, "accept"]))
+    host.post(reverse("host_next", args=[room.code]))
+    host.post(reverse("host_override", args=[room.code, "reject"]))
+    host.post(reverse("host_end", args=[room.code]))
+
+    html = host.get(reverse("host_room", args=[room.code])).content.decode()
+    assert "download lineup" in html and "new night, same list" in html
+
+    def rows(kind):
+        r = host.get(reverse("host_download", args=[room.code, kind]))
+        assert r["Content-Type"].startswith("text/csv") and "attachment" in r["Content-Disposition"]
+        return list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+
+    assert rows("lineup") == [{"#": "1", "movie": "Coco", "runtime (min)": "100", "starts after": "0:00", "franchise": ""}]
+    history = rows("history")
+    assert [(h["movie"], h["result"], h["decided by"], h["voted yes"]) for h in history] == [
+        ("Coco", "in the lineup", "host", "Sam"), ("Up", "rejected", "host", "")]
+    room.settings = {**room.settings, "secret_ballot": True}
+    room.save()
+    assert rows("history")[0]["voted yes"] == "" and rows("history")[0]["yes"] == "1"
+    assert host.get(reverse("host_download", args=[room.code, "secrets"])).status_code == 404
+    assert phone.get(reverse("host_download", args=[room.code, "lineup"])).status_code == 302  # host only
+
+    host.post(reverse("host_new_night", args=[room.code]))
+    room.refresh_from_db()
+    assert room.phase == Room.LOBBY and not Pick.objects.exists() and room.movies.count() == 3
+
+    host.post(reverse("close_room", args=[room.code]))
+    room.refresh_from_db()
+    assert room.closed_at is not None
+    assert phone.get(reverse("joiner_room", args=[room.code])).status_code == 404
+    assert "ABCD" not in host.get(reverse("create_room")).content.decode()

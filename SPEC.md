@@ -129,10 +129,11 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 
 ## End of the night
 
-When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. Watch order is pick order, except that with "watch picked films in series order" each series' films are put in order within the slots they hold. The host can download the lineup and the session history (every draw, its result and the votes, respecting the secret ballot setting) as a memento. Export format to decide.
+When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. Watch order is pick order, except that with "watch picked films in series order" each series' films are put in order within the slots they hold. The host can download two CSV files as a memento: the lineup (position, movie, runtime, when it starts counting from the start of the marathon, franchise) and the session history (every draw, its result, whether the host decided it, yes/no counts, and who voted what unless it was a secret ballot).
+
+Afterwards the host can start a **new night with the same list** (tonight's draws are cleared; people and ratings stay) or **close the room** (everyone is sent out and the code can be reused). Open rooms can also be closed from the room list.
 
 ## Still open
 
 - Claiming names: confirm the assumption above.
-- Export format for the memento.
 - Named Cloudflare tunnel (stable URL, needs a domain on Cloudflare) vs quick tunnel (random URL).

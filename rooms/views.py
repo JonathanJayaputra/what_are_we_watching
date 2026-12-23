@@ -2,9 +2,10 @@ import re
 
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from . import importer, night, room_settings
@@ -266,8 +267,6 @@ def joiner_rate(request, code, movie_id):
 
 def _stage(request, room, member=None, is_host=False):
     """Everything the stage shows: the current pick and its vote, or the final lineup."""
-    from django.utils import timezone
-
     pick = night.current_pick(room)
     if pick and night.resolve_due(pick):
         notify(room, "draw")  # the deadline passed: everyone moves to the result
@@ -408,3 +407,45 @@ def room_phase(request, code):
     from django.http import JsonResponse
 
     return JsonResponse({"phase": _open_room(code).phase})
+
+
+@login_required
+@require_GET
+def host_download(request, code, kind):
+    """The lineup or the full history as a CSV (opens in any spreadsheet)."""
+    import csv
+
+    room = _host_room(request, code)
+    if kind not in ("lineup", "history"):
+        raise Http404
+    rows = night.lineup_rows(room) if kind == "lineup" else night.history_rows(room)
+    stamp = timezone.localdate().isoformat()
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="movie-night-{room.code}-{stamp}-{kind}.csv"'
+    response.write("\ufeff")  # so Excel reads it as UTF-8
+    if rows:
+        writer = csv.DictWriter(response, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return response
+
+
+@login_required
+@require_POST
+def host_new_night(request, code):
+    room = _host_room(request, code)
+    night.new_night(room)
+    notify(room, "phase")
+    return redirect("host_room", code=room.code)
+
+
+@login_required
+@require_POST
+def close_room(request, code):
+    """Close a room: its code can be handed out again and its pages stop working."""
+    room = _host_room(request, code)
+    room.closed_at = timezone.now()
+    room.save(update_fields=["closed_at"])
+    room.members.update(connections=0)
+    notify(room, "people")  # open phones are sent back to the join screen
+    return redirect("create_room")

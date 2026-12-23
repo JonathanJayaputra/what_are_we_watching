@@ -233,3 +233,52 @@ def lineup(room):
         for i, film in zip(indexes, films):
             out[i] = film
     return out
+
+
+# --- after the night ----------------------------------------------------------
+
+RESULT_LABELS = {
+    Pick.PASSED: "in the lineup", Pick.SKIPPED: "skipped", Pick.VOTING: "still voting",
+}
+
+
+def lineup_rows(room):
+    """Rows for the lineup download: position, title, runtime, when it starts (from the
+    start of the marathon), franchise."""
+    rows, offset = [], 0
+    for i, m in enumerate(lineup(room), 1):
+        h, mins = divmod(offset, 60)
+        rows.append({
+            "#": i, "movie": m.title, "runtime (min)": m.runtime_minutes, "starts after": f"{h}:{mins:02d}",
+            "franchise": m.franchise + (f" #{m.franchise_order}" if m.franchise and m.franchise_order else ""),
+        })
+        offset += m.runtime_minutes
+    return rows
+
+
+def history_rows(room):
+    """Rows for the history download: every draw, its result and the votes. With a secret
+    ballot only the counts are kept."""
+    secret = room.options["secret_ballot"]
+    rows = []
+    for pick in Pick.objects.filter(room=room).select_related("movie").prefetch_related("votes__member"):
+        yes, no = tally(pick)
+        result = RESULT_LABELS.get(pick.status) or ("rejected, back in the pool" if pick.returned else "rejected")
+        names = lambda votes: ", ".join(v.member.name if v.member else "host" for v in votes)
+        rows.append({
+            "draw": pick.number, "movie": pick.movie.title, "runtime (min)": pick.movie.runtime_minutes,
+            "result": result, "decided by": "host" if pick.decided_by_host else "vote",
+            "yes": len(yes), "no": len(no),
+            "voted yes": "" if secret else names(yes), "voted no": "" if secret else names(no),
+            "drawn at": timezone.localtime(pick.created_at).strftime("%Y-%m-%d %H:%M"),
+        })
+    return rows
+
+
+@transaction.atomic
+def new_night(room):
+    """Back to the lobby with the same movie list and people; tonight's draws are cleared."""
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    Pick.objects.filter(room=room).delete()
+    room.phase = Room.LOBBY
+    room.save(update_fields=["phase"])

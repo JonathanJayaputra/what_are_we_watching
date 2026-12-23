@@ -27,6 +27,21 @@
       {% else %}
         <p class="text-neutral-400">Nothing made it in.</p>
       {% endif %}
+      {% if is_host %}
+        <div class="flex flex-wrap justify-center gap-2 pt-2">
+          <a href="{% url 'host_download' room.code 'lineup' %}" class="rounded-full bg-white px-5 py-2 font-button text-xl lowercase text-black hover:bg-neutral-200">download lineup</a>
+          <a href="{% url 'host_download' room.code 'history' %}" class="rounded-full bg-white/10 px-5 py-2 font-button text-xl lowercase hover:bg-white/20">download history</a>
+        </div>
+        <p class="text-xs text-neutral-400">CSV files: the lineup with when each movie starts, and every draw with its votes{% if opts.secret_ballot %} (counts only: secret ballot){% endif %}.</p>
+        <div class="flex flex-wrap justify-center gap-4 pt-2 text-sm text-neutral-300">
+          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Start a new night with the same movie list? Tonight\'s draws are cleared, so download them first.')">
+            {% csrf_token %}<button class="underline hover:text-white">new night, same list</button>
+          </form>
+          <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
+            {% csrf_token %}<button class="underline hover:text-white">close the room</button>
+          </form>
+        </div>
+      {% endif %}
 
     {% elif not pick %}
       <p class="font-button text-3xl lowercase text-neutral-300">drawing the first movie…</p>
