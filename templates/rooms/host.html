@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8{% endblock %}
 {% block head %}
+<script src="{% static 'js/room.js' %}" defer></script>
 <script>
   document.addEventListener("alpine:init", () => {
     // A collapsible settings section; open/closed is remembered on this device.
@@ -20,8 +22,15 @@
     const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
     if (list) list.scrollTop = movieListScroll;
   });
+  // Who's here changes the ranking only when "Only people in the room" is on.
+  document.addEventListener("room-people", () => {
+    if (document.querySelector("select[name=count_whom]")?.value === "present") {
+      htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
+    }
+  });
 </script>
 {% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}"{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
     <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
@@ -29,6 +38,11 @@
       room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
     </p>
   </header>
+
+  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body"
+           class="rounded-2xl bg-black/40 px-4 py-2 backdrop-blur">
+    {% include "rooms/partials/people.html" %}
+  </section>
 
   <div class="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
     <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-black/40 p-4 backdrop-blur">

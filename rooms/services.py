@@ -1,11 +1,28 @@
 """Room operations that touch the database: loading a parsed sheet, ranking movies."""
 from collections import defaultdict
 
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.db import transaction
 
 from .importer import ParseResult
 from .prediction import predict
-from .models import Movie, Rater, Rating, Room
+from .models import Member, Movie, Rater, Rating, Room
+
+
+def group_name(room_id):
+    """The channel-layer group every open page of a room listens on."""
+    return f"room-{room_id}"
+
+
+def notify(room: Room, event: str):
+    """Tell every open page of the room that something changed ("people", "movies").
+
+    Pages refetch what they show; nothing else travels over the socket.
+    """
+    layer = get_channel_layer()
+    if layer is not None:
+        async_to_sync(layer.group_send)(group_name(room.id), {"type": "room.event", "event": event})
 
 
 def _safe_url(url):
@@ -66,6 +83,10 @@ def ranked_movies(room: Room):
         "movie_id", "rater_id", "value"
     ):
         ratings[rater_id][movie_id] = value
+    if room.options["count_whom"] == "present":
+        present = present_raters(room)
+        if present:  # nobody here yet: count everyone rather than nothing
+            ratings = defaultdict(dict, {r: v for r, v in ratings.items() if r in present})
 
     mode = room.options["missing"]
     predicted = {}
@@ -128,3 +149,11 @@ def franchise_limits(room: Room):
 def franchise_starts(room: Room):
     """Names of franchises drawn in order from their first film."""
     return {f["name"] for f in franchises(room) if f["from_start"]}
+
+
+def present_raters(room: Room):
+    """Ids of sheet columns claimed by someone connected right now."""
+    return set(
+        Member.objects.online().filter(room=room, rater__isnull=False).values_list("rater_id", flat=True)
+    )
+

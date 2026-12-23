@@ -9,4 +9,13 @@ urlpatterns = [
     path("room/<str:code>/", views.host_room, name="host_room"),
     path("room/<str:code>/upload/", views.upload_movies, name="upload_movies"),
     path("room/<str:code>/settings/", views.save_settings, name="save_settings"),
+    path("room/<str:code>/movies/", views.host_movie_list, name="host_movie_list"),
+    path("room/<str:code>/people/", views.host_people, name="host_people"),
+    path("room/<str:code>/people/<int:member_id>/remove/", views.remove_member, name="remove_member"),
+    # joiners
+    path("join/<str:code>/", views.join_name, name="join_name"),
+    path("r/<str:code>/", views.joiner_room, name="joiner_room"),
+    path("r/<str:code>/movies/", views.joiner_movie_list, name="joiner_movie_list"),
+    path("r/<str:code>/people/", views.joiner_people, name="joiner_people"),
+    path("r/<str:code>/leave/", views.leave_room, name="leave_room"),
 ]

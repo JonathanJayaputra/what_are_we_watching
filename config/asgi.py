@@ -1,4 +1,4 @@
-"""ASGI entry point: HTTP goes to Django, websockets to Channels routes (added with rooms)."""
+"""ASGI entry point: HTTP goes to Django, websockets to Channels routes (rooms/routing.py)."""
 import os
 
 from django.core.asgi import get_asgi_application
@@ -10,7 +10,7 @@ from channels.auth import AuthMiddlewareStack  # noqa: E402  (needs Django set u
 from channels.routing import ProtocolTypeRouter, URLRouter  # noqa: E402
 from channels.security.websocket import AllowedHostsOriginValidator  # noqa: E402
 
-websocket_urlpatterns = []  # room consumers go here
+from rooms.routing import websocket_urlpatterns  # noqa: E402
 
 application = ProtocolTypeRouter(
     {

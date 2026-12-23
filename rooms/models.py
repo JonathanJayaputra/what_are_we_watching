@@ -1,10 +1,12 @@
 import re
 import secrets
 import string
+import uuid
 
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 CODE_LETTERS = string.ascii_uppercase
 # Codes never handed out. Not exhaustive; just the obvious ones.
@@ -123,3 +125,45 @@ class Rating(models.Model):
                 condition=Q(value__gte=1) & Q(value__lte=10), name="rating_in_range"
             ),
         ]
+
+
+# New every time the server starts. Sockets don't survive a restart (or a dev autoreload),
+# so a connection count saved under an older boot id is stale and means "not connected".
+# Assumes one server process, which is how this app runs.
+SERVER_BOOT = uuid.uuid4().hex
+
+
+class MemberQuerySet(models.QuerySet):
+    def online(self):
+        return self.filter(server_boot=SERVER_BOOT, connections__gt=0)
+
+
+class Member(models.Model):
+    """Someone who joined the room from their phone. Remembered by their browser session."""
+
+    NAME_MAX = 30
+    objects = MemberQuerySet.as_manager()
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="members")
+    name = models.CharField(max_length=NAME_MAX)
+    # The ratings column they claimed from the sheet, if any.
+    rater = models.ForeignKey(Rater, null=True, blank=True, on_delete=models.SET_NULL, related_name="claims")
+    joined_at = models.DateTimeField(auto_now_add=True)
+    connections = models.PositiveIntegerField(default=0)  # open websockets (phone + any other tab)
+    server_boot = models.CharField(max_length=32, blank=True)  # SERVER_BOOT when connections was counted
+
+    class Meta:
+        ordering = ["joined_at"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), "room", name="unique_member_name_per_room"),
+            models.UniqueConstraint(
+                fields=["room", "rater"], condition=Q(rater__isnull=False), name="one_claim_per_rater"
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def online(self):
+        return self.server_boot == SERVER_BOOT and self.connections > 0

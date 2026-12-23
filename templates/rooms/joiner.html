@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ room.code }} · what are we watching?{% endblock %}
+{% block head %}<script src="{% static 'js/room.js' %}" defer></script>{% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}"{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
+{% block content %}
+  <header class="flex items-center justify-between gap-3">
+    <p class="font-button text-xl lowercase">room <span class="ml-1 rounded-md bg-white px-2 py-0.5 font-mono text-lg normal-case tracking-[0.25em] text-black">{{ room.code }}</span></p>
+    <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
+      {% csrf_token %}
+      <button class="font-button text-lg lowercase text-neutral-300 hover:text-white">leave</button>
+    </form>
+  </header>
+
+  <section class="rounded-2xl bg-black/40 p-4 backdrop-blur">
+    <p class="text-sm text-neutral-400">You're</p>
+    <p class="font-button text-3xl">{{ member.name }}</p>
+    {% if member.rater and member.rater.name != member.name %}<p class="text-sm text-neutral-400">using {{ member.rater.name }}'s ratings</p>{% endif %}
+    <div id="joiner-people" hx-get="{% url 'joiner_people' room.code %}" hx-trigger="room-people from:body" class="mt-3">
+      {% include "rooms/partials/joiner_people.html" %}
+    </div>
+  </section>
+
+  <p class="text-center font-button text-xl lowercase text-neutral-300">waiting for the host to start the draw</p>
+
+  <section id="movie-list" hx-get="{% url 'joiner_movie_list' room.code %}" hx-trigger="room-movies from:body"
+           class="flex flex-col rounded-2xl bg-black/40 p-3 backdrop-blur">
+    {% include "rooms/partials/movie_list.html" with public=True %}
+  </section>
+{% endblock %}

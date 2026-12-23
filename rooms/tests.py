@@ -143,5 +143,5 @@ def test_only_the_host_sees_their_room(client, host, django_user_model):
 @pytest.mark.django_db
 def test_join_finds_open_room(client, host):
     Room.objects.create(code="ABCD", host=host)
-    html = client.post(reverse("join_room"), {"code": "abcd"}).content.decode()
-    assert "Room ABCD found" in html
+    response = client.post(reverse("join_room"), {"code": "abcd"})
+    assert response.url == reverse("join_name", args=["ABCD"])

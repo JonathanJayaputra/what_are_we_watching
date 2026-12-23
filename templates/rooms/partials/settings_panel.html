@@ -18,7 +18,7 @@
         {% for value, label in choices.count_whom %}<option value="{{ value }}" {% if value == opts.count_whom %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <p x-show="whom === 'present'" x-cloak class="text-xs text-neutral-400">Takes effect once people join and claim their names.</p>
+    <p x-show="whom === 'present'" x-cloak class="text-xs text-neutral-400">Counts the sheet columns claimed by people connected now. Until someone is, everyone counts.</p>
     </div>
   </fieldset>
 

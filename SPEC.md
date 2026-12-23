@@ -28,8 +28,10 @@ Two buttons: **Create room** (replaces "log in" in the mockup) and **Join room**
 ## Rooms
 
 - Creating a room gives it a 4-letter join code: letters only, no offensive words, unique among open rooms, expires when the room closes.
-- Join room asks for the code, then a display name.
-- A joiner reconnects automatically from the same browser (session cookie) if their phone sleeps or drops.
+- Join room asks for the code, then a display name (1–30 characters, unique in the room ignoring case). The host page shows a direct join link (`/join/ABCD/`) that skips the code step.
+- A joiner reconnects automatically from the same browser (session cookie) if their phone sleeps or drops. A "Reconnecting…" bar shows while the connection is down.
+- A joiner can leave (frees their name and column); the host can remove anyone.
+- **In the room** means at least one page of theirs is connected right now. The host sees everyone who joined, with a dot for here/away.
 
 ## Movie list upload
 
@@ -94,13 +96,13 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 
 **Start the draw** is the main button, not a setting.
 
-### Claiming names (assumption, to confirm)
+### Claiming names
 
-A joiner can claim one CSV ratings column; each column can be claimed once. With "Ask the room to rate", each person rates only the gaps in their own column before the draw starts. Unclaimed columns keep their ratings or get predicted. Open question: can someone with no column add one?
+When joining, "Are you in the ratings sheet?" lists the unclaimed CSV ratings columns. Each column can be claimed once; leaving the name blank uses the column's name. "Only people in the room" counts the columns claimed by people connected now (everyone, until someone is). With "Ask the room to rate", each person rates only the gaps in their own column before the draw starts. Unclaimed columns keep their ratings or get predicted. Open question: can someone with no column add one?
 
 ## Joiner view (before the draw)
 
-Scrollable list of all loaded movies.
+Mobile-first: their name, who's in the room, and a scrollable list of all loaded movies in sheet order, without ranks or scores (tap a movie for its blurb and trailer). The list refreshes when the host uploads a new one.
 
 ## The draw
 

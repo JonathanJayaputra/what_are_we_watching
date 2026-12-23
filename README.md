@@ -18,6 +18,16 @@ docker compose exec web python manage.py createsuperuser
 
 Optional: copy `.env.example` to `.env` to change passwords or add the tunnel hostname.
 
+To try joining from a phone on the same Wi-Fi before the tunnel exists, add this PC's LAN address
+(e.g. `192.168.1.20`) to `DJANGO_ALLOWED_HOSTS` in `.env`, restart `web`, and open
+`http://192.168.1.20:8000/join/` on the phone. The host page shows the join link for the room.
+
+To refill trailers that stopped playing (deleted, private, embedding off):
+
+```sh
+.venv/Scripts/python tools/enrich_sheet.py ranks.csv --recheck-trailers
+```
+
 ## Convert the old sheet
 
 ```sh

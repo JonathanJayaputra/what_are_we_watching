@@ -1,6 +1,6 @@
 {% if movies %}
   <p class="mt-4 text-sm text-neutral-400">
-    {% if room.source_name %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
+    {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
   </p>
   <ol class="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
     {% for m in movies %}
@@ -9,7 +9,7 @@
         <div role="button" tabindex="0" :aria-expanded="open" @click="open = !open"
              @keydown.enter.prevent="open = !open" @keydown.space.prevent="open = !open"
              class="flex cursor-pointer items-center gap-3 rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-          <span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>
+          {% if not public %}<span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>{% endif %}
           {% if m.image %}
             <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
                  class="h-14 w-10 shrink-0 rounded object-cover">
@@ -23,12 +23,12 @@
             </p>
             {% if m.blurb %}<p x-show="!open" class="truncate text-xs text-neutral-500">{{ m.blurb }}</p>{% endif %}
           </div>
-          <div class="shrink-0 text-right">
+          {% if not public %}<div class="shrink-0 text-right">
             <p class="font-button text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
             <p class="text-xs text-neutral-400">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
-          </div>
+          </div>{% endif %}
         </div>
-        <div x-show="open" x-cloak class="space-y-3 px-3 pb-3 sm:pl-[6.25rem]">
+        <div x-show="open" x-cloak class="space-y-3 px-3 pb-3 {% if public %}sm:pl-[3.75rem]{% else %}sm:pl-[6.25rem]{% endif %}">
           {% if m.blurb %}<p class="text-sm leading-relaxed text-neutral-200">{{ m.blurb }}</p>{% endif %}
           {% if m.trailer_embed %}
             <template x-if="open">
@@ -47,5 +47,5 @@
     {% endfor %}
   </ol>
 {% else %}
-  <p class="mt-6 text-center font-button text-2xl lowercase text-neutral-400">no movies loaded yet</p>
+  <p class="mt-6 text-center font-button text-2xl lowercase text-neutral-400">{% if public %}the host hasn't loaded any movies yet{% else %}no movies loaded yet{% endif %}</p>
 {% endif %}
