@@ -88,10 +88,10 @@ def room(client, django_user_model):
 @pytest.mark.django_db
 def test_sheet_limits_then_host_override(client, room):
     assert [(f["name"], f["count"], f["limit"], f["from_start"]) for f in franchises(room)] == [
-        ("Transformers", 2, 1, False), ("Shrek", 2, None, True)]
+        ("Transformers", 2, 1, False), ("Shrek", 2, None, False)]
     html = client.get(reverse("host_room", args=[room.code])).content.decode()
     assert 'name="limit::Transformers" value="1"' in html
-    assert 'name="start::Shrek" checked' in html and 'name="start::Transformers" checked' not in html
+    assert 'checked' not in html.split('id="franchise-limits"')[1].split("</fieldset>")[0]  # from #1 starts off
 
     client.post(reverse("save_settings", args=[room.code]),
                 {"limit::Transformers": "", "start::Transformers": "on", "limit::Shrek": "1"})
@@ -107,4 +107,31 @@ def test_reupload_resets_host_limits(client, room):
     client.post(reverse("upload_movies", args=[room.code]), {"file": upload})
     room.refresh_from_db()
     assert franchise_limits(room) == {"Transformers": 1}
-    assert franchise_starts(room) == {"Shrek"}
+    assert franchise_starts(room) == set()
+
+
+# --- movie rows -------------------------------------------------------------
+
+@pytest.mark.parametrize("url, embed", [
+    ("https://www.youtube.com/watch?v=xDbnHoyyNWA", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
+    ("https://youtu.be/xDbnHoyyNWA?t=3", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
+    ("https://www.youtube.com/watch?feature=x&v=xDbnHoyyNWA", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
+    ("https://www.youtube.com/playlist?list=PL123_abc", "https://www.youtube-nocookie.com/embed/videoseries?list=PL123_abc"),
+    ("https://vimeo.com/123", ""),
+    ("", ""),
+])
+def test_youtube_embed(url, embed):
+    from rooms.models import youtube_embed
+    assert youtube_embed(url) == embed
+
+
+@pytest.mark.django_db
+def test_rows_show_blurb_and_trailer(client, django_user_model):
+    user = django_user_model.objects.create_user("host", password="pw-for-tests-only")
+    client.force_login(user)
+    room = Room.objects.create(code="ABCD", host=user)
+    sheet = "movie,runtime,blurb,trailer,Alice\nCoco,105,A boy and a guitar.,https://youtu.be/xDbnHoyyNWA,9\n"
+    upload = SimpleUploadedFile("m.csv", sheet.encode(), content_type="text/csv")
+    html = client.post(reverse("upload_movies", args=[room.code]), {"file": upload}).content.decode()
+    assert html.count("A boy and a guitar.") == 2  # one-line preview + full text when expanded
+    assert 'src="https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"' in html

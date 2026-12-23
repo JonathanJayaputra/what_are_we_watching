@@ -104,8 +104,7 @@ def franchises(room: Room):
 
     sheet_limit comes from the upload (the smallest one given, if rows disagree); limit is
     what applies: the host's setting if they changed it, else the sheet's. None = no limit.
-    from_start: draw its films in order from the first. Until the host sets it, on for
-    franchises without a sheet limit and off for those with one ("any one Transformers").
+    from_start: draw its films in order from the first. Off until the host ticks it.
     """
     found = {}
     for name, limit in room.movies.exclude(franchise="").values_list("franchise", "franchise_limit"):
@@ -117,7 +116,7 @@ def franchises(room: Room):
     starts = (room.settings or {}).get("franchise_starts", {})
     for f in found.values():
         f["limit"] = chosen[f["name"]] if f["name"] in chosen else f["sheet_limit"]
-        f["from_start"] = starts[f["name"]] if f["name"] in starts else f["sheet_limit"] is None
+        f["from_start"] = starts.get(f["name"], False)
     return list(found.values())
 
 

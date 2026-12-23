@@ -169,8 +169,27 @@ def find_article(title):
     return best if score(best) > 0 else None
 
 
+def trailer_plays(url):
+    """False if YouTube says the video is gone, private or can't be embedded (oEmbed 401/403/404).
+
+    Network trouble counts as playable: better to keep a link than drop it by mistake.
+    """
+    try:
+        req = urllib.request.Request(
+            "https://www.youtube.com/oembed?" + urllib.parse.urlencode({"url": url, "format": "json"}),
+            headers={"User-Agent": USER_AGENT})
+        urllib.request.urlopen(req, timeout=15).close()
+        return True
+    except urllib.error.HTTPError as exc:
+        return exc.code not in (400, 401, 403, 404)
+    except OSError:
+        return True
+    finally:
+        time.sleep(0.2)
+
+
 def trailers_for(qids):
-    """{QID: YouTube URL} from Wikidata P1651, 50 entities per request."""
+    """{QID: YouTube URL} from Wikidata P1651 (the first listed video that still plays)."""
     out = {}
     qids = [q for q in qids if q]
     for i in range(0, len(qids), 50):
@@ -183,8 +202,10 @@ def trailers_for(qids):
             for c in claims:
                 value = c.get("mainsnak", {}).get("datavalue", {}).get("value")
                 if c.get("rank") != "deprecated" and value:
-                    out[qid] = f"https://www.youtube.com/watch?v={value}"
-                    break
+                    url = f"https://www.youtube.com/watch?v={value}"
+                    if trailer_plays(url):
+                        out[qid] = url
+                        break
         time.sleep(0.2)
     return out
 
@@ -199,6 +220,8 @@ def main(argv=None):
     p.add_argument("sheet")
     p.add_argument("-o", "--output", help="write here instead of filling the sheet in place")
     p.add_argument("--report", help="write a TSV of title -> matched article")
+    p.add_argument("--recheck-trailers", action="store_true",
+                   help="first clear trailers that no longer play (deleted, private, not embeddable)")
     args = p.parse_args(argv)
 
     src = Path(args.sheet)
@@ -217,6 +240,14 @@ def main(argv=None):
     idx = {col: lower.index(col) for col in COLUMNS}
     width = len(header)
     rows = [header] + [r + [""] * (width - len(r)) for r in rows[1:]]
+
+    if args.recheck_trailers:
+        filled = [r for r in rows[1:] if r[idx["trailer"]].strip()]
+        print(f"Checking {len(filled)} trailers…", file=sys.stderr)
+        for r in filled:
+            if not trailer_plays(r[idx["trailer"]].strip()):
+                print(f"  cleared dead trailer: {r[title_i].strip()}", file=sys.stderr)
+                r[idx["trailer"]] = ""
 
     todo = [r for r in rows[1:] if r[title_i].strip() and not all(r[idx[c]].strip() for c in COLUMNS)]
     print(f"Looking up {len(todo)} movies…", file=sys.stderr)

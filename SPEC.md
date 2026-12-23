@@ -77,7 +77,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 - **How movies are drawn:** Best first / Weighted by rating, with a "surprise me" slider (temperature) / Weighted by rank / Pure random
 - **Watch picked films in series order:** films picked from one series are watched in series order in the final lineup.
 - **Per franchise** (collapsible "franchises" section), reset to the sheet by a new upload:
-  - **From #1:** only offer the next unpicked film of the series, starting at the first. Off: any of its films can come up. Defaults to on, or off when the sheet gives the franchise a limit ("any one Transformers").
+  - **From #1:** only offer the next unpicked film of the series, starting at the first. Off (the default): any of its films can come up.
   - **Max:** the most films to draw from it. Starts from the sheet's franchise_limit; the host can change or clear it.
 
 **Voting**

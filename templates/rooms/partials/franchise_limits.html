@@ -3,8 +3,6 @@
   <legend class="w-full"><button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle">franchises <span x-text="open ? '−' : '+'" aria-hidden="true">−</span></button></legend>
   <div x-show="open" class="space-y-2 pt-2">
   {% if franchises %}
-    <p class="text-xs text-neutral-400"><b class="font-medium text-neutral-300">From #1:</b> draw its films in order, starting at the first. Off: any film can come up.
-      <b class="font-medium text-neutral-300">Max:</b> most films to draw; blank = no limit.</p>
     <div class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1.5">
       <span></span><span class="text-xs text-neutral-400">from #1</span><span class="text-xs text-neutral-400">max</span>
       {% for f in franchises %}
