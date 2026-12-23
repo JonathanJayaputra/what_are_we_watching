@@ -11,7 +11,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  <section class="flex min-h-0 flex-1 flex-col items-center gap-2 rounded-2xl bg-black/40 p-3 text-center backdrop-blur sm:p-4 {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="flex min-h-0 flex-1 flex-col items-center gap-2 rounded-2xl bg-black/40 p-3 text-center backdrop-blur sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
     {% if error %}<p class="w-full shrink-0 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-200" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -57,16 +57,18 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       <p class="my-auto font-button text-3xl lowercase text-neutral-300">drawing the first movie…</p>
 
     {% else %}
-      {# Poster: takes whatever height is left. The cycle animation's frames play in the same spot. #}
+      {% if show_details %}
+      {# Poster: takes whatever height is left, sitting right on the title (wide posters leave their spare room above). The cycle's frames play in the same spot. #}
       <div class="flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden="true">
         <template x-if="!revealed && frame">
-          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-auto max-w-full rounded-xl bg-white/10 object-contain">
+          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-auto max-w-full rounded-xl object-contain object-bottom">
         </template>
-        {% if show_details and pick.movie.image %}
+        {% if pick.movie.image %}
           <img x-show="revealed" src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer"
-               class="h-full w-auto max-w-full rounded-xl object-contain shadow-2xl">
+               class="h-full w-auto max-w-full rounded-xl object-contain object-bottom">
         {% endif %}
       </div>
+      {% endif %}
 
       {% comment %}The real title and runtime hold their space during the cycle (the cut titles are
       laid over them), so the poster is the same size before and after the reveal.{% endcomment %}

@@ -97,7 +97,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 - **Any No vetoes:** optional, for small groups
 
 **Display**
-- **Show picks on:** Everyone's phone (individual mode) / The host screen only (stream mode)
+- **Show picks on:** The host screen only (stream mode, the default) / Everyone's phone (individual mode). In stream mode phones show just the title, runtime, clock and vote buttons, centered.
 - **Cycle animation before reveal:** rapid hard cuts (smash cuts) between remaining movies that slow down and land on the pick, including the first pick
 
 **Start the draw** is the main button, not a setting. Once the draw starts, the movie list and settings are locked.

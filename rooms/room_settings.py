@@ -25,9 +25,9 @@ CHOICES = {
         ("discard", "Discard"),
         ("return", "Return to the pool"),
     ],
-    "show_on": [
-        ("everyone", "Everyone's phone"),
+    "show_on": [  # the first choice is the default
         ("host", "The host screen only (TV mode)"),
+        ("everyone", "Everyone's phone"),
     ],
 }
 
