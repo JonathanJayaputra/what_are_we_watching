@@ -48,6 +48,11 @@ class Room(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
     source_name = models.CharField(max_length=255, blank=True)  # uploaded file name, for the host
     settings = models.JSONField(default=dict, blank=True)  # see room_settings.py
+    LOBBY, DRAWING, DONE = "lobby", "drawing", "done"
+    phase = models.CharField(
+        max_length=10, default=LOBBY,
+        choices=[(LOBBY, "Before the draw"), (DRAWING, "Drawing"), (DONE, "Lineup final")],
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -169,3 +174,47 @@ class Member(models.Model):
     @property
     def online(self):
         return self.server_boot == SERVER_BOOT and self.connections > 0
+
+
+class Pick(models.Model):
+    """One drawn movie and what the room decided about it."""
+
+    VOTING, PASSED, REJECTED, SKIPPED = "voting", "passed", "rejected", "skipped"
+    STATUSES = [(VOTING, "Voting"), (PASSED, "In the lineup"), (REJECTED, "Rejected"), (SKIPPED, "Skipped")]
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="picks")
+    movie = models.ForeignKey(Movie, on_delete=models.CASCADE, related_name="picks")
+    number = models.PositiveIntegerField()  # 1, 2, 3... in draw order
+    status = models.CharField(max_length=10, choices=STATUSES, default=VOTING)
+    voters = models.JSONField(default=list)  # member ids connected at the reveal
+    host_votes = models.BooleanField(default=False)  # individual mode: the host screen votes too
+    created_at = models.DateTimeField(auto_now_add=True)
+    reveal_at = models.DateTimeField()  # after the cycle animation; voting opens
+    vote_ends_at = models.DateTimeField()
+    lockin_ends_at = models.DateTimeField(null=True, blank=True)  # set when everyone has voted
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decided_by_host = models.BooleanField(default=False)
+    returned = models.BooleanField(default=False)  # rejected, but back in the pool
+    reel = models.JSONField(default=list, blank=True)  # [{title, image}] the cycle animation cuts through
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [models.UniqueConstraint(fields=["room", "number"], name="unique_pick_number")]
+
+    def __str__(self):
+        return f"#{self.number} {self.movie}"
+
+
+class Vote(models.Model):
+    """A Yes/No on a pick. member is None for the host screen's vote."""
+
+    pick = models.ForeignKey(Pick, on_delete=models.CASCADE, related_name="votes")
+    member = models.ForeignKey(Member, null=True, blank=True, on_delete=models.CASCADE, related_name="votes")
+    yes = models.BooleanField()
+    at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["pick", "member"], name="one_vote_per_member"),
+            models.UniqueConstraint(fields=["pick"], condition=Q(member__isnull=True), name="one_host_vote"),
+        ]

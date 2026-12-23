@@ -7,9 +7,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from . import importer, room_settings
+from . import importer, night, room_settings
 from .consumers import member_key
-from .models import Member, Room, new_code
+from .models import Member, Pick, Room, new_code
 from .services import (
     franchises, load_movies, notify, ranked_movies, rate_gap, rater_columns, rating_cards, rating_progress,
 )
@@ -37,6 +37,10 @@ def _host_room(request, code):
 @login_required
 def host_room(request, code):
     room = _host_room(request, code)
+    if room.phase != Room.LOBBY:
+        return render(request, "rooms/host_draw.html", {
+            **_stage(request, room, is_host=True), **_people(request, room),
+        })
     return render(request, "rooms/host.html", {
         "room": room, "movies": ranked_movies(room), "opts": room.options, "choices": room_settings.CHOICES,
         "franchises": franchises(room), "raters": rater_columns(room), **_people(request, room),
@@ -84,6 +88,8 @@ def remove_member(request, code, member_id):
 def save_settings(request, code):
     """Auto-saved on every change in the settings panel; returns the re-ranked list."""
     room = _host_room(request, code)
+    if room.phase != Room.LOBBY:
+        return HttpResponse("The draw has started; settings are locked.", status=409)
     before = room.options["missing"]
     room.settings = room_settings.clean(request.POST, room.settings)
     room.save(update_fields=["settings"])
@@ -96,6 +102,8 @@ def save_settings(request, code):
 @require_POST
 def upload_movies(request, code):
     room = _host_room(request, code)
+    if room.phase != Room.LOBBY:
+        return HttpResponse("The draw has started; the movie list is locked.", status=409)
     upload = request.FILES.get("file")
     pasted = request.POST.get("pasted", "")
     report, error = None, ""
@@ -190,6 +198,10 @@ def joiner_room(request, code):
     member = _member(request, room)
     if member is None:
         return redirect("join_name", code=room.code)
+    if room.phase != Room.LOBBY:
+        return render(request, "rooms/joiner_draw.html", {
+            **_stage(request, room, member=member), "members": room.members.all(),
+        })
     return render(request, "rooms/joiner.html", {
         **_rate_context(room, member), "movies": _joiner_movies(room), "members": room.members.all(),
     })
@@ -248,3 +260,143 @@ def joiner_rate(request, code, movie_id):
     context = _rate_context(room, member)
     card = next(c for c in context["cards"] if c.pk == movie.pk)
     return render(request, "rooms/partials/rate_card.html", {**context, "c": card, "oob_progress": True})
+
+
+# --- the draw ---------------------------------------------------------------
+
+def _stage(request, room, member=None, is_host=False):
+    """Everything the stage shows: the current pick and its vote, or the final lineup."""
+    from django.utils import timezone
+
+    pick = night.current_pick(room)
+    if pick and night.resolve_due(pick):
+        notify(room, "draw")  # the deadline passed: everyone moves to the result
+    now = timezone.now()
+    opts = room.options
+    ctx = {
+        "room": room, "member": member, "is_host": is_host, "opts": opts, "pick": pick,
+        "lineup": night.lineup(room), "minutes_left": night.minutes_left(room),
+        "lineup_minutes": night.minutes_used(room),
+        "stage_url": reverse("host_stage" if is_host else "joiner_stage", args=[room.code]),
+        "vote_url": reverse("host_vote" if is_host else "joiner_vote", args=[room.code]),
+        # stream mode: phones only get the title and the vote buttons
+        "show_details": is_host or opts["show_on"] == "everyone",
+    }
+    if pick:
+        yes, no = night.tally(pick)
+        mine = next((v for v in yes + no if (v.member_id is None if member is None else v.member_id == member.pk)), None)
+        ctx.update({
+            "yes": yes, "no": no, "voted": len(yes) + len(no), "expected": night.expected_votes(pick),
+            "my_vote": None if mine is None else mine.yes,
+            "can_vote": pick.status == Pick.VOTING and night.can_vote(pick, None if is_host else member)
+                        and (member is not None or is_host),
+            "reveal_in": max((pick.reveal_at - now).total_seconds(), 0),
+            "ends_in": max((night.deadline(pick) - now).total_seconds(), 0),
+            "locking_in": pick.lockin_ends_at is not None,
+        })
+    return ctx
+
+
+def _stage_response(request, room, **kw):
+    return render(request, "rooms/partials/stage.html", _stage(request, room, **kw))
+
+
+def _host_action(request, code, action):
+    """Run a host action on the stage and answer with the updated stage (and any error)."""
+    room = _host_room(request, code)
+    error = ""
+    try:
+        action(room)
+    except night.NotNow as exc:
+        error = str(exc)
+    room.refresh_from_db()
+    return render(request, "rooms/partials/stage.html", {**_stage(request, room, is_host=True), "error": error})
+
+
+@login_required
+@require_POST
+def host_start(request, code):
+    room = _host_room(request, code)
+    try:
+        night.start(room)
+    except night.NotNow:
+        pass
+    notify(room, "phase")
+    return redirect("host_room", code=room.code)
+
+
+@login_required
+@require_POST
+def host_next(request, code):
+    def act(room):
+        night.draw_next(room)
+        room.refresh_from_db()
+        notify(room, "phase" if room.phase == Room.DONE else "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
+def host_end(request, code):
+    room = _host_room(request, code)
+    night.end_night(room)
+    notify(room, "phase")
+    return redirect("host_room", code=room.code)
+
+
+@login_required
+@require_POST
+def host_override(request, code, action):
+    def act(room):
+        pick = night.current_pick(room)
+        if pick is None:
+            raise night.NotNow("Nothing has been drawn yet.")
+        night.override(pick, action)
+        room.refresh_from_db()
+        notify(room, "phase" if room.phase == Room.DONE else "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_GET
+def host_stage(request, code):
+    return _stage_response(request, _host_room(request, code), is_host=True)
+
+
+@login_required
+@require_POST
+def host_vote(request, code):
+    def act(room):
+        pick = night.current_pick(room)
+        if pick is None:
+            raise night.NotNow("Nothing to vote on.")
+        night.cast_vote(pick, None, request.POST.get("yes") == "1")
+        notify(room, "draw")
+    return _host_action(request, code, act)
+
+
+@require_GET
+def joiner_stage(request, code):
+    room = _open_room(code)
+    member = _member(request, room)
+    if member is None:
+        return HttpResponse(status=403)
+    return _stage_response(request, room, member=member)
+
+
+@require_POST
+def joiner_vote(request, code):
+    room = _open_room(code)
+    member = _member(request, room)
+    if member is None:
+        return HttpResponse(status=403)
+    pick = night.current_pick(room)
+    error = ""
+    try:
+        if pick is None:
+            raise night.NotNow("Nothing to vote on.")
+        night.cast_vote(pick, member, request.POST.get("yes") == "1")
+        notify(room, "draw")
+    except night.NotNow as exc:
+        error = str(exc)
+    return render(request, "rooms/partials/stage.html", {**_stage(request, room, member=member), "error": error})

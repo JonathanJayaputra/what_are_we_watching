@@ -96,7 +96,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 - **Show picks on:** Everyone's phone (individual mode) / The host screen only (stream mode)
 - **Cycle animation before reveal:** rapid hard cuts (smash cuts) between remaining movies that slow down and land on the pick, including the first pick
 
-**Start the draw** is the main button, not a setting.
+**Start the draw** is the main button, not a setting. Once the draw starts, the movie list and settings are locked.
 
 ### Claiming names
 
@@ -122,16 +122,17 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
   - Timer ran out: non-voters abstain, voting closes immediately, no lock-in.
 - **During the vote:** the tally is hidden; everyone sees progress ("4 of 7 voted").
 - **Result:** a passed movie joins the lineup. The stream shows the split: counts only with a secret ballot, names under Yes and No otherwise. A rejected movie is discarded or returned to the pool, per settings.
-- **Host overrides:** force accept, force reject, skip and redraw.
-- The host starts the next draw manually.
+- **Host overrides:** force accept, force reject, skip and redraw. A skipped movie is set aside for the rest of the night (otherwise "best first" would draw it again). After a result the host can still flip it (accept it anyway / reject it after all), as long as the lineup still fits.
+- The host starts the next draw manually, and can end the night at any point; a movie still being voted on is set aside.
+- **Drawing methods** follow the notebook: z-scored ratings divided by the "surprise me" temperature plus Gumbel noise (weighted by rating), the same on rank (weighted by rank), the best score (best first), or uniform (pure random). Unrated movies count as average.
+- Deadlines are resolved lazily: the first vote or page refresh after a timer or lock-in runs out decides the movie. Each page refreshes itself when its countdown ends.
 
 ## End of the night
 
-When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. The host can download the lineup and the session history (every draw, its result and the votes, respecting the secret ballot setting) as a memento. Export format to decide.
+When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. Watch order is pick order, except that with "watch picked films in series order" each series' films are put in order within the slots they hold. The host can download the lineup and the session history (every draw, its result and the votes, respecting the secret ballot setting) as a memento. Export format to decide.
 
 ## Still open
 
 - Claiming names: confirm the assumption above.
 - Export format for the memento.
-- Watch order of the final lineup: pick order, or series sorted into order.
 - Named Cloudflare tunnel (stable URL, needs a domain on Cloudflare) vs quick tunnel (random URL).

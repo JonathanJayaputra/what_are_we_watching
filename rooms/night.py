@@ -1,0 +1,235 @@
+"""A night of drawing: the pool, the next pick, votes, deciding, overrides and the lineup.
+
+Deadlines are resolved lazily: whoever touches a pick after its deadline (a vote, a page
+asking for the stage when its countdown hits zero) decides it. No background worker.
+"""
+import random
+from datetime import timedelta
+
+from django.db import transaction
+from django.db.models import Sum
+from django.utils import timezone
+
+from .draw import choose, eligible, fits
+from .models import Member, Pick, Room, Vote
+from .services import franchise_limits, franchise_starts, ranked_movies
+
+CYCLE_SECONDS = 3.5  # length of the cycle animation; voting opens when it lands
+
+
+class NotNow(Exception):
+    """The action doesn't fit the room's current state (voting still open, room not drawing...)."""
+
+
+# --- the pool ---------------------------------------------------------------
+
+def minutes_used(room):
+    return Pick.objects.filter(room=room, status=Pick.PASSED).aggregate(t=Sum("movie__runtime_minutes"))["t"] or 0
+
+
+def minutes_left(room):
+    return max(round(room.options["time_hours"] * 60) - minutes_used(room), 0)
+
+
+def _unavailable_movie_ids(room):
+    """Movies that can't be drawn again tonight: in the lineup, being voted on, skipped,
+    or rejected and discarded."""
+    picks = Pick.objects.filter(room=room).exclude(status=Pick.REJECTED, returned=True)
+    return set(picks.values_list("movie_id", flat=True))
+
+
+def candidates(room):
+    """Movies the next draw can land on: still in the pool, short enough for the time left,
+    and allowed by the franchise rules. Each has .score and .rank."""
+    gone = _unavailable_movie_ids(room)
+    movies = [m for m in ranked_movies(room) if m.pk not in gone]
+    picked = [p.movie for p in Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")]
+    movies = eligible(movies, picked, franchise_limits(room), franchise_starts(room))
+    return fits(movies, minutes_left(room))
+
+
+# --- drawing ----------------------------------------------------------------
+
+def current_pick(room):
+    return Pick.objects.filter(room=room).select_related("movie").order_by("-number").first()
+
+
+@transaction.atomic
+def start(room):
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    if room.phase != Room.LOBBY:
+        raise NotNow("The draw has already started.")
+    room.phase = Room.DRAWING
+    room.save(update_fields=["phase"])
+    return draw_next(room)
+
+
+@transaction.atomic
+def draw_next(room, rng=None):
+    """Draw the next movie, or end the night if nothing is left. Returns the Pick or None."""
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    if room.phase != Room.DRAWING:
+        raise NotNow("The room isn't drawing.")
+    last = current_pick(room)
+    if last and last.status == Pick.VOTING:
+        raise NotNow("The current movie is still being voted on.")
+
+    opts = room.options
+    rng = rng or random.Random()
+    pool = candidates(room)
+    movie = choose(pool, opts["draw_method"], opts["surprise"], rng)
+    if movie is None:
+        room.phase = Room.DONE
+        room.save(update_fields=["phase"])
+        return None
+    now = timezone.now()
+    reveal = now + timedelta(seconds=CYCLE_SECONDS if opts["cycle_animation"] else 0)
+    return Pick.objects.create(
+        room=room,
+        movie=movie,
+        number=(last.number + 1) if last else 1,
+        voters=list(Member.objects.online().filter(room=room).values_list("pk", flat=True)),
+        host_votes=opts["show_on"] == "everyone",
+        reveal_at=reveal,
+        vote_ends_at=reveal + timedelta(seconds=opts["vote_seconds"]),
+        reel=_reel(pool, movie, rng) if opts["cycle_animation"] else [],
+    )
+
+
+REEL_LENGTH = 14
+
+
+def _reel(pool, movie, rng):
+    """Other movies for the cycle animation to cut through before landing on the pick."""
+    others = [m for m in pool if m.pk != movie.pk]
+    rng.shuffle(others)
+    return [{"title": m.title, "image": m.image} for m in others[:REEL_LENGTH]]
+
+
+@transaction.atomic
+def end_night(room):
+    """Finish with the lineup as it is. A movie still being voted on is set aside."""
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    pick = current_pick(room)
+    if pick and pick.status == Pick.VOTING:
+        _decide(pick, timezone.now(), status=Pick.SKIPPED, by_host=True)
+    room.phase = Room.DONE
+    room.save(update_fields=["phase"])
+
+
+# --- voting -----------------------------------------------------------------
+
+def expected_votes(pick):
+    """How many votes would mean everyone has voted (removed members don't count)."""
+    return Member.objects.filter(pk__in=pick.voters, room=pick.room_id).count() + int(pick.host_votes)
+
+
+def can_vote(pick, member):
+    """member is a Member, or None for the host screen."""
+    return pick.host_votes if member is None else member.pk in pick.voters
+
+
+@transaction.atomic
+def cast_vote(pick, member, yes, now=None):
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().get(pk=pick.pk)
+    resolve_due(pick, now)
+    if pick.status != Pick.VOTING:
+        raise NotNow("Voting on this movie has closed.")
+    if now < pick.reveal_at:
+        raise NotNow("Voting hasn't opened yet.")
+    if not can_vote(pick, member):
+        raise NotNow("You joined after this movie was drawn. You can vote on the next one.")
+    Vote.objects.update_or_create(pick=pick, member=member, defaults={"yes": bool(yes)})
+    if pick.lockin_ends_at is None and pick.votes.count() >= expected_votes(pick):
+        # Everyone has voted: the lock-in countdown starts. Changing a vote doesn't restart it.
+        pick.lockin_ends_at = now + timedelta(seconds=pick.room.options["lockin_seconds"])
+        pick.save(update_fields=["lockin_ends_at"])
+    resolve_due(pick, now)
+    return pick
+
+
+def deadline(pick):
+    """When voting on this pick closes, as things stand."""
+    return min(pick.vote_ends_at, pick.lockin_ends_at) if pick.lockin_ends_at else pick.vote_ends_at
+
+
+def resolve_due(pick, now=None):
+    """Decide the pick if its timer or lock-in has run out. Returns True if it was decided now."""
+    now = now or timezone.now()
+    if pick.status != Pick.VOTING or now < deadline(pick):
+        return False
+    _decide(pick, now)
+    return True
+
+
+def tally(pick):
+    votes = list(pick.votes.select_related("member"))
+    yes = [v for v in votes if v.yes]
+    no = [v for v in votes if not v.yes]
+    return yes, no
+
+
+def passes(yes, no, options):
+    """Yes / (Yes + No) >= threshold. Abstentions don't count; no votes fails; veto: any No fails."""
+    total = yes + no
+    if total == 0 or (options["veto"] and no):
+        return False
+    return yes / total >= options["pass_percent"] / 100
+
+
+def _decide(pick, now, status=None, by_host=False):
+    opts = pick.room.options
+    if status is None:
+        yes, no = tally(pick)
+        status = Pick.PASSED if passes(len(yes), len(no), opts) else Pick.REJECTED
+    pick.status = status
+    pick.returned = status == Pick.REJECTED and opts["rejected"] == "return"
+    pick.decided_at = now
+    pick.decided_by_host = by_host
+    pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host"])
+
+
+# --- host overrides ---------------------------------------------------------
+
+OVERRIDES = {"accept": Pick.PASSED, "reject": Pick.REJECTED, "skip": Pick.SKIPPED}
+
+
+@transaction.atomic
+def override(pick, action):
+    """Force accept / force reject / skip (set aside, then draw again). Works while voting,
+    and accept/reject can also flip a decided result. Returns the next Pick when skipping."""
+    if action not in OVERRIDES:
+        raise NotNow("Unknown action.")
+    pick = Pick.objects.select_for_update().get(pk=pick.pk)
+    latest = current_pick(pick.room)
+    if latest is None or latest.pk != pick.pk:
+        raise NotNow("Only the latest movie can be changed.")
+    if action == "skip" and pick.status != Pick.VOTING:
+        raise NotNow("Only a movie still being voted on can be skipped.")
+    if action == "accept" and pick.status != Pick.PASSED:
+        used = minutes_used(pick.room)
+        if used + pick.movie.runtime_minutes > round(pick.room.options["time_hours"] * 60):
+            raise NotNow("That would run past the time available.")
+    _decide(pick, timezone.now(), status=OVERRIDES[action], by_host=True)
+    return draw_next(pick.room) if action == "skip" else None
+
+
+# --- the lineup -------------------------------------------------------------
+
+def lineup(room):
+    """Movies in the lineup, in watch order: draw order, except that with "watch picked
+    films in series order" each series' films are put in order within the slots they hold."""
+    movies = [p.movie for p in Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")]
+    if not room.options["series_in_order"]:
+        return movies
+    slots = {}
+    for i, m in enumerate(movies):
+        if m.franchise and m.franchise_order is not None:
+            slots.setdefault(m.franchise, []).append(i)
+    out = list(movies)
+    for franchise, indexes in slots.items():
+        films = sorted((movies[i] for i in indexes), key=lambda m: m.franchise_order)
+        for i, film in zip(indexes, films):
+            out[i] = film
+    return out

@@ -1,0 +1,166 @@
+{% load room_extras %}{# The draw, for the host screen and for phones. Refetched on every "draw" event and when a countdown ends. #}
+<div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
+     {% if pick %}x-data="stage({ pickId: {{ pick.pk }}, revealIn: {{ reveal_in|stringformat:'.2f' }}, endsIn: {{ ends_in|stringformat:'.2f' }}, voting: {% if pick.status == 'voting' %}true{% else %}false{% endif %}, reel: {% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %} })"{% endif %}
+     class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
+
+  <section class="flex min-h-0 flex-1 flex-col items-center gap-4 overflow-y-auto rounded-2xl bg-black/40 p-4 text-center backdrop-blur sm:p-6">
+    {% if error %}<p class="w-full rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-200" role="alert">{{ error }}</p>{% endif %}
+
+    {% if room.phase == "done" %}
+      <h2 class="font-button text-4xl lowercase">tonight's lineup</h2>
+      {% if lineup %}
+        <p class="text-sm text-neutral-400">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}</p>
+        <ol class="w-full max-w-2xl space-y-2 text-left">
+          {% for m in lineup %}
+            <li class="flex items-center gap-3 rounded-xl bg-white/5 p-2">
+              <span class="w-8 shrink-0 text-center font-button text-2xl text-neutral-300">{{ forloop.counter }}</span>
+              {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-16 w-11 shrink-0 rounded object-cover">{% endif %}
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{{ m.title }}</p>
+                <p class="truncate text-xs text-neutral-400">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="text-neutral-400">Nothing made it in.</p>
+      {% endif %}
+
+    {% elif not pick %}
+      <p class="font-button text-3xl lowercase text-neutral-300">drawing the first movie…</p>
+
+    {% else %}
+      <p class="font-button text-lg lowercase text-neutral-400">movie #{{ pick.number }}</p>
+
+      {# Cycle animation: hard cuts between other movies before the reveal #}
+      <div x-show="!revealed" x-cloak class="flex flex-col items-center gap-3" aria-hidden="true">
+        <template x-if="frame">
+          <div class="flex flex-col items-center gap-3">
+            <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-72 w-48 rounded-xl bg-white/10 object-cover sm:h-96 sm:w-64">
+            <p class="font-button text-3xl" x-text="frame.title"></p>
+          </div>
+        </template>
+      </div>
+
+      <div x-show="revealed" class="flex w-full flex-col items-center gap-3">
+        {% if show_details and pick.movie.image %}
+          <img src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer" class="h-48 w-32 rounded-xl object-cover shadow-2xl sm:h-72 sm:w-48">
+        {% endif %}
+        <h2 class="font-button text-4xl sm:text-5xl">{{ pick.movie.title }}</h2>
+        <p class="text-sm text-neutral-400">
+          {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
+        </p>
+      </div>
+
+      {# Voting #}
+      {% if pick.status == "voting" %}
+        <div class="flex w-full max-w-md flex-col items-center gap-3">
+          <p class="text-sm text-neutral-300" aria-live="polite">
+            <span x-show="!open">voting opens in a moment</span>
+            <span x-show="open" x-cloak>{% if locking_in %}locking in… {% endif %}<span x-text="left"></span>s · {{ voted }} of {{ expected }} voted</span>
+          </p>
+          {% if can_vote %}
+            <div class="grid w-full grid-cols-2 gap-3">
+              <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                      class="rounded-full py-4 font-button text-3xl lowercase transition disabled:opacity-40 {% if my_vote is True %}bg-emerald-400 text-black{% else %}bg-white text-black hover:bg-neutral-200{% endif %}">yes</button>
+              <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                      class="rounded-full py-4 font-button text-3xl lowercase transition disabled:opacity-40 {% if my_vote is False %}bg-red-400 text-black{% else %}bg-white/15 hover:bg-white/25{% endif %}">no</button>
+            </div>
+            {% if my_vote is not None %}<p class="text-xs text-neutral-400">You can change your vote until it closes.</p>{% endif %}
+          {% elif member %}
+            <p class="text-sm text-neutral-400">You joined after this movie was drawn. You'll vote on the next one.</p>
+          {% endif %}
+          {% if is_host %}
+            <div class="flex flex-wrap justify-center gap-2 text-sm">
+              <button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">force accept</button>
+              <button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">force reject</button>
+              <button hx-post="{% url 'host_override' room.code 'skip' %}" hx-target="#stage" hx-swap="outerHTML" class="rounded-full bg-white/10 px-4 py-1.5 hover:bg-white/20">skip &amp; redraw</button>
+            </div>
+          {% endif %}
+        </div>
+
+      {# Result #}
+      {% else %}
+        <div class="flex w-full max-w-md flex-col items-center gap-3" x-show="revealed">
+          <p class="rounded-full px-5 py-1.5 font-button text-2xl lowercase
+                    {% if pick.status == 'passed' %}bg-emerald-400 text-black{% elif pick.status == 'rejected' %}bg-red-400 text-black{% else %}bg-white/15{% endif %}">
+            {% if pick.status == "passed" %}in the lineup{% elif pick.status == "rejected" %}rejected{% if pick.returned %} · back in the pool{% endif %}{% else %}skipped{% endif %}
+          </p>
+          {% if pick.decided_by_host %}<p class="text-xs text-neutral-400">decided by the host</p>{% endif %}
+          {% if pick.status != "skipped" %}
+            <div class="grid w-full grid-cols-2 gap-3 text-sm">
+              <div><p class="font-button text-xl">yes · {{ yes|length }}</p>
+                {% if not opts.secret_ballot %}<p class="text-neutral-300">{% for v in yes %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
+              <div><p class="font-button text-xl">no · {{ no|length }}</p>
+                {% if not opts.secret_ballot %}<p class="text-neutral-300">{% for v in no %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
+            </div>
+          {% endif %}
+          {% if is_host %}
+            <div class="flex flex-wrap justify-center gap-2">
+              <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+                      class="rounded-full bg-white px-8 py-3 font-button text-2xl lowercase text-black hover:bg-neutral-200">draw next</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2 text-xs text-neutral-400">
+              {% if pick.status != "passed" %}<button hx-post="{% url 'host_override' room.code 'accept' %}" hx-target="#stage" hx-swap="outerHTML" class="underline hover:text-white">accept it anyway</button>{% endif %}
+              {% if pick.status != "rejected" %}<button hx-post="{% url 'host_override' room.code 'reject' %}" hx-target="#stage" hx-swap="outerHTML" class="underline hover:text-white">reject it after all</button>{% endif %}
+            </div>
+          {% else %}
+            <p class="text-sm text-neutral-400">Waiting for the host to draw the next movie.</p>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      {# Blurb and trailer last, so the vote and the result stay near the top #}
+      <div x-show="revealed" class="flex w-full flex-col items-center gap-3">
+        {% if show_details %}
+          {% if pick.movie.blurb %}<p class="max-w-2xl text-sm leading-relaxed text-neutral-200">{{ pick.movie.blurb }}</p>{% endif %}
+          {% if pick.movie.trailer_embed %}
+            <div x-data="trailer" class="w-full max-w-2xl">
+              <button type="button" @click="shown = !shown" :aria-expanded="shown"
+                      class="w-full rounded-lg bg-white/10 px-3 py-2 text-sm hover:bg-white/20" x-text="shown ? 'hide trailer' : '▶ trailer'"></button>
+              <template x-if="shown && revealed">
+                <div class="mt-2 aspect-video w-full overflow-hidden rounded-lg bg-black">
+                  <iframe src="{{ pick.movie.trailer_embed }}?autoplay=1&mute=1" title="{{ pick.movie.title }} trailer" class="h-full w-full"
+                          allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+                          referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>
+              </template>
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="text-sm text-neutral-400">Details are on the big screen.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  {# The lineup so far (the final lineup is in the main panel) #}
+  {% if room.phase != "done" %}
+  <aside class="flex flex-col gap-2 rounded-2xl bg-black/40 p-4 backdrop-blur {% if is_host %}lg:w-80{% endif %}">
+    <div class="flex items-baseline justify-between">
+      <h3 class="font-button text-2xl lowercase">lineup</h3>
+      <p class="text-sm text-neutral-400">{{ minutes_left|runtime }} left</p>
+    </div>
+    {% if lineup %}
+      <ol class="space-y-1.5">
+        {% for m in lineup %}
+          <li class="flex items-center gap-2 rounded-lg bg-white/5 p-1.5 text-left">
+            <span class="w-5 text-center font-button text-lg text-neutral-400">{{ forloop.counter }}</span>
+            {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-10 w-7 rounded object-cover">{% endif %}
+            <span class="min-w-0 flex-1 truncate text-sm">{{ m.title }}</span>
+            <span class="text-xs text-neutral-400">{{ m.runtime_display }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p class="text-sm text-neutral-400">Nothing yet.</p>
+    {% endif %}
+    {% if is_host and room.phase != "done" %}
+      <form method="post" action="{% url 'host_end' room.code %}" class="mt-auto pt-2" onsubmit="return confirm('End the night with this lineup?')">
+        {% csrf_token %}
+        <button class="w-full rounded-full bg-white/10 py-2 text-sm hover:bg-white/20">end the night</button>
+      </form>
+    {% endif %}
+  </aside>
+  {% endif %}
+</div>

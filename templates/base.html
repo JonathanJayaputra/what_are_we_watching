@@ -16,8 +16,10 @@
       }));
     });
   </script>
-  <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
+  {% comment %}Page scripts come before Alpine: deferred scripts run in order, and Alpine
+  components must be registered (alpine:init) before Alpine starts.{% endcomment %}
   {% block head %}{% endblock %}
+  <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
 </head>
 <body class="min-h-screen overflow-x-hidden bg-ink text-white antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' {% block body_attrs %}{% endblock %}>
   {% include "partials/filmstrip.html" %}

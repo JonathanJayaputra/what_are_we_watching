@@ -12,6 +12,12 @@ urlpatterns = [
     path("room/<str:code>/movies/", views.host_movie_list, name="host_movie_list"),
     path("room/<str:code>/people/", views.host_people, name="host_people"),
     path("room/<str:code>/people/<int:member_id>/remove/", views.remove_member, name="remove_member"),
+    path("room/<str:code>/start/", views.host_start, name="host_start"),
+    path("room/<str:code>/next/", views.host_next, name="host_next"),
+    path("room/<str:code>/end/", views.host_end, name="host_end"),
+    path("room/<str:code>/override/<str:action>/", views.host_override, name="host_override"),
+    path("room/<str:code>/stage/", views.host_stage, name="host_stage"),
+    path("room/<str:code>/vote/", views.host_vote, name="host_vote"),
     # joiners
     path("join/<str:code>/", views.join_name, name="join_name"),
     path("r/<str:code>/", views.joiner_room, name="joiner_room"),
@@ -19,5 +25,7 @@ urlpatterns = [
     path("r/<str:code>/people/", views.joiner_people, name="joiner_people"),
     path("r/<str:code>/leave/", views.leave_room, name="leave_room"),
     path("r/<str:code>/rate/", views.joiner_rate_section, name="joiner_rate_section"),
+    path("r/<str:code>/stage/", views.joiner_stage, name="joiner_stage"),
+    path("r/<str:code>/vote/", views.joiner_vote, name="joiner_vote"),
     path("r/<str:code>/rate/<int:movie_id>/", views.joiner_rate, name="joiner_rate"),
 ]

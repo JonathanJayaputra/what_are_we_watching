@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ room.code }} · what are we watching?{% endblock %}
+{% block head %}
+<script src="{% static 'js/room.js' %}" defer></script>
+<script src="{% static 'js/stage.js' %}" defer></script>
+{% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}"{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
+{% block content %}
+  <header class="flex items-center justify-between gap-3">
+    <p class="font-button text-xl lowercase">room <span class="ml-1 rounded-md bg-white px-2 py-0.5 font-mono text-lg normal-case tracking-[0.25em] text-black">{{ room.code }}</span></p>
+    <p class="font-button text-xl">{{ member.name }}</p>
+  </header>
+  {% include "rooms/partials/stage.html" %}
+{% endblock %}

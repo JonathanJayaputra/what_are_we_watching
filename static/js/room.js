@@ -1,6 +1,7 @@
 // The room's live connection. Pages opt in with
 //   <body data-room-socket="/ws/room/ABCD/" data-room-leave="/join/ABCD/">
-// Each server event becomes a DOM event on <body> ("room-people", "room-movies"), which
+// "phase" (lobby -> drawing -> done) reloads the page. Every other server event becomes a
+// DOM event on <body> ("room-people", "room-movies", "room-draw"...), which
 // htmx elements listen for with hx-trigger="room-people from:body" and refetch themselves.
 (() => {
   const body = document.body;
@@ -18,11 +19,15 @@
     socket.onopen = () => {
       delay = 1000;
       status()?.classList.add("hidden");
-      if (everConnected) { fire("room-people"); fire("room-movies"); }  // catch up on anything missed
+      // Back after a drop: anything (even the phase) may have changed while away, so start fresh.
+      if (everConnected) { done = true; location.reload(); return; }
       everConnected = true;
     };
     socket.onmessage = (e) => {
-      try { fire("room-" + JSON.parse(e.data).event); } catch { /* ignore junk */ }
+      let event;
+      try { event = JSON.parse(e.data).event; } catch { return; }
+      if (event === "phase") { done = true; location.reload(); return; }  // the page itself changes
+      fire("room-" + event);
     };
     socket.onclose = (e) => {
       if (e.code === 4403) { done = true; location.href = body.dataset.roomLeave; return; }
