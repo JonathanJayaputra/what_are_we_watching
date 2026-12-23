@@ -30,8 +30,8 @@
 }
 
 @layer components {
-  /* Surfaces: flat boards with a hard edge, no glass. */
-  .panel { @apply border-2 border-edge bg-board shadow-px; }
+  /* Surfaces: see-through, blurred panels. */
+  .panel { @apply rounded-2xl bg-black/40 backdrop-blur; }
 
   /* Small pixel caps for labels and headings. */
   .label { @apply font-ui text-xs uppercase tracking-wider text-gold; }

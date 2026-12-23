@@ -3,7 +3,7 @@
        @quick-add.window="open = true; $nextTick(() => $refs.q.focus())" @keydown.escape.window="open = false"
        class="fixed inset-0 z-40 flex items-start justify-center bg-black/70 p-3 sm:p-8" @click.self="open = false">
     <div role="dialog" aria-modal="true" aria-labelledby="quick-add-title"
-         class="flex max-h-full w-full max-w-6xl flex-col gap-4 panel p-4 sm:p-6">
+         class="flex max-h-full w-full max-w-6xl flex-col gap-4 rounded-2xl bg-board p-4 shadow-px sm:p-6">
       <div class="flex items-center gap-3">
         <h2 id="quick-add-title" class="font-ui text-3xl">{% if room.phase == "lobby" %}quick add{% else %}add to the lineup{% endif %}</h2>
         <span class="htmx-indicator text-sm text-smoke" id="quick-add-loading">searching…</span>
