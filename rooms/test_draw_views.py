@@ -141,8 +141,8 @@ def test_host_pause_toggles(setup):
     room, host, phone = setup
     host.post(reverse("host_start", args=[room.code]))
     html = host.post(reverse("host_pause", args=[room.code])).content.decode()
-    assert "resume timer" in html and "paused ·" in html
-    assert "paused ·" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "resume timer" in html and "text-smoke\">paused</span>" in html
+    assert "text-smoke\">paused</span>" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "pause timer" in host.post(reverse("host_pause", args=[room.code])).content.decode()
     assert phone.post(reverse("host_pause", args=[room.code])).status_code == 302  # host only
 
@@ -168,9 +168,9 @@ def test_joiner_pitch(setup):
     html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     assert "you're pitching" in html and "stop the clock" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
-    assert "end the pitch" in html and "Sam is pitching" in html and "paused ·" in html
+    assert "end the pitch" in html and "Sam is pitching" in html and "text-smoke\">paused</span>" in html
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()  # finished early
-    assert "you're pitching" not in html and "paused ·" not in html
+    assert "you're pitching" not in html and "text-smoke\">paused</span>" not in html
     assert "is pitching" not in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "not pitching" in phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()

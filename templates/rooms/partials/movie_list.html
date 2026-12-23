@@ -1,46 +1,46 @@
 {% if movies %}
-  <p class="mt-4 text-sm text-neutral-400">
+  <p class="mt-4 text-sm text-smoke">
     {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
   </p>
   <ol class="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
     {% for m in movies %}
       {# Click (or Enter/Space) to expand: full blurb and the trailer. The iframe only exists while open. #}
       <li x-data="{ get open() { return $store.open.is('movie-{{ m.pk }}') }, toggle() { $store.open.toggle('movie-{{ m.pk }}') } }"
-          class="rounded-xl transition-colors hover:bg-white/15" :class="open ? 'bg-white/10' : 'bg-white/5'">
+          class="transition-colors hover:bg-paper/15" :class="open ? 'bg-paper/10' : 'bg-paper/5'">
         <div class="flex items-center">
         <div role="button" tabindex="0" :aria-expanded="open" @click="toggle()"
              @keydown.enter.prevent="toggle()" @keydown.space.prevent="toggle()"
-             class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-          {% if not public %}<span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>{% endif %}
+             class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light">
+          {% if not public %}<span class="w-10 shrink-0 text-center font-ui text-2xl text-smoke">{{ m.rank|default:"–" }}</span>{% endif %}
           {% if m.image %}
             <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
-                 class="h-14 w-10 shrink-0 rounded object-cover">
+                 class="h-14 w-10 shrink-0 object-cover">
           {% else %}
-            <div class="h-14 w-10 shrink-0 rounded bg-white/10"></div>
+            <div class="h-14 w-10 shrink-0 bg-paper/10"></div>
           {% endif %}
           <div class="min-w-0 flex-1">
-            <p class="truncate font-medium">{{ m.title }}</p>
-            <p class="truncate text-xs text-neutral-400">
+            <p class="truncate font-title text-lg">{{ m.title }}</p>
+            <p class="truncate text-xs text-smoke">
               {{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}{% if m.trailer %} · trailer{% endif %}
             </p>
           </div>
           {% if not public %}<div class="shrink-0 text-right">
-            <p class="font-button text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
-            <p class="text-xs text-neutral-400">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
+            <p class="font-ui text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
+            <p class="text-xs text-smoke">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
           </div>{% endif %}
         </div>
         {% if not public %}
           <button type="button" hx-post="{% url 'remove_movie' room.code m.pk %}" hx-target="#movie-list"
                   hx-confirm="Take {{ m.title }} off the list? Quick add can put it back."
                   aria-label="Take {{ m.title }} off the list" title="Take off the list (quick add can put it back)"
-                  class="mr-1 shrink-0 rounded-full px-2.5 py-1 text-lg text-neutral-500 hover:bg-white/10 hover:text-white focus:text-white">×</button>
+                  class="mr-1 shrink-0 px-2.5 py-1 text-lg text-smoke hover:bg-paper/10 hover:text-gold-light focus:text-gold-light">x</button>
         {% endif %}
         </div>
         <div x-show="open" x-cloak class="space-y-3 px-3 pb-3 {% if public %}sm:pl-[3.75rem]{% else %}sm:pl-[6.25rem]{% endif %}">
-          {% if m.blurb %}<p class="text-sm leading-relaxed text-neutral-200">{{ m.blurb }}</p>{% endif %}
+          {% if m.blurb %}<p class="text-sm leading-relaxed text-paper">{{ m.blurb }}</p>{% endif %}
           {% if m.trailer_embed %}
             <template x-if="open">
-              <div class="aspect-video w-full max-w-xl overflow-hidden rounded-lg bg-black">
+              <div class="aspect-video w-full max-w-xl overflow-hidden bg-black">
                 <iframe src="{{ m.trailer_embed }}" title="{{ m.title }} trailer" class="h-full w-full"
                         allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen
                         referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe>
@@ -54,5 +54,5 @@
     {% endfor %}
   </ol>
 {% else %}
-  <p class="mt-6 text-center font-button text-2xl lowercase text-neutral-400">{% if public %}the host hasn't loaded any movies yet{% else %}no movies loaded yet{% endif %}</p>
+  <p class="mt-6 text-center font-ui text-2xl text-smoke">{% if public %}the host hasn't loaded any movies yet{% else %}no movies loaded yet{% endif %}</p>
 {% endif %}

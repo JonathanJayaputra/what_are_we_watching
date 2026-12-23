@@ -33,35 +33,35 @@
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
-    <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
-    <p class="font-button text-2xl lowercase">
-      room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
+    <a href="{% url 'create_room' %}" class="font-ui text-xs uppercase text-smoke hover:text-gold-light">← rooms</a>
+    <p class="flex items-center gap-3">
+      <span class="label">room code</span> <span class="flap px-3 py-1 text-2xl tracking-[0.3em]">{{ room.code }}</span>
     </p>
   </header>
 
 
   <div class="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
-    <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-black/40 p-4 backdrop-blur">
+    <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col panel p-4">
       {% include "rooms/partials/movie_panel.html" %}
     </section>
 
-    <aside class="overflow-y-auto rounded-2xl bg-black/40 p-5 backdrop-blur lg:w-80">
+    <aside class="overflow-y-auto panel p-5 lg:w-80">
       {% include "rooms/partials/settings_panel.html" %}
     </aside>
   </div>
 
   {# Always on screen under the panels #}
   <form method="post" action="{% url 'host_start' room.code %}"
-        class="flex flex-wrap items-center gap-3 rounded-2xl bg-black/60 px-4 py-3 backdrop-blur"
+        class="flex flex-wrap items-center gap-3 panel px-4 py-3"
         onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
     {% csrf_token %}
-    <button type="submit" class="ml-auto rounded-full bg-white px-8 py-2.5 font-button text-2xl lowercase text-black hover:bg-neutral-200">
+    <button type="submit" class="btn btn-tan btn-lg ml-auto">
       start the draw
     </button>
   </form>
 
   {% include "rooms/partials/quick_add_modal.html" %}
-  {# Who's here: a popout in the bottom right, closed by default #}
+  {# Who's here: a popout in the bottom right (outside the blurred panels), closed by default #}
   <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
            class="fixed bottom-3 right-3 z-30 sm:bottom-4 sm:right-4">
     {% include "rooms/partials/people.html" %}

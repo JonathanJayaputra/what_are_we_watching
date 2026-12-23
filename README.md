@@ -48,5 +48,5 @@ Tests use SQLite and the in-memory channel layer (`config/settings_test.py`), so
 
 ## Notes
 
-- Buttons use EB Garamond as a stand-in for Adobe Arabic. Swap it by pointing `--font-button` in `static/src/input.css` at the Adobe Fonts family.
+- Fonts: Josefin Sans (interface) and Federo (movie titles), self-hosted in `static/fonts`. Swap them with `--font-ui` and `--font-title` in `static/src/input.css`.
 - htmx, Alpine and SortableJS are vendored in `static/vendor`.

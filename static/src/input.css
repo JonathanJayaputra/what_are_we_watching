@@ -2,51 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
-/* EB Garamond (SIL Open Font License) stands in for Adobe Arabic.
-   To switch later: load the Adobe Fonts kit and point --font-button at "adobe-arabic". */
+/* Art deco: Josefin Sans for the interface, Federo for movie titles (both SIL Open Font License). */
 @font-face {
-  font-family: "WAWW Button";
-  src: url("../fonts/eb-garamond-latin-400.woff2") format("woff2");
-  font-weight: 400;
+  font-family: "Josefin Sans";
+  src: url("../fonts/josefin-sans-latin-variable.woff2") format("woff2");
+  font-weight: 100 700;
   font-display: swap;
 }
 @font-face {
-  font-family: "WAWW Button";
-  src: url("../fonts/eb-garamond-latin-500.woff2") format("woff2");
-  font-weight: 500;
+  font-family: "Federo";
+  src: url("../fonts/federo-latin-400.woff2") format("woff2");
+  font-weight: 400;
   font-display: swap;
 }
 
 :root {
-  --font-button: "WAWW Button";
+  --font-ui: "Josefin Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Federo", "Josefin Sans", sans-serif;
 }
 
 [x-cloak] {
   display: none !important;
 }
 
+@layer base {
+  body { @apply bg-house font-ui text-paper; }
+}
+
 @layer components {
-  .pill {
-    @apply inline-flex w-64 items-center justify-center rounded-full bg-white px-8 py-3
-      font-button text-3xl text-black lowercase no-underline transition
-      hover:bg-neutral-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50
-      sm:w-80 sm:text-4xl;
+  /* Surfaces: see-through, blurred panels with square corners. */
+  .panel { @apply bg-black/40 backdrop-blur; }
+
+  /* Small pixel caps for labels and headings. */
+  .label { @apply font-ui text-xs uppercase tracking-wider text-gold; }
+
+  /* Buttons: brown on tan (primary), plain board (secondary); yes and no in faded green and red. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border-2 border-black px-4 py-2 font-ui text-sm uppercase
+      tracking-wide shadow-px-sm transition-transform select-none
+      hover:-translate-y-px active:translate-x-px active:translate-y-px active:shadow-none
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light
+      disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0;
+  }
+  .btn-tan { @apply bg-tan text-cocoa hover:bg-tan-dark; }
+  .btn-yes { @apply bg-sage text-ink hover:bg-sage-light; }
+  .btn-no { @apply bg-rose text-ink hover:bg-rose-light; }
+  .btn-board { @apply bg-board text-paper hover:bg-edge; }
+  .btn-lg { @apply px-6 py-3 text-base; }
+  /* A bare pixel icon as a button (remove, close). */
+  .icon-btn {
+    @apply inline-flex shrink-0 items-center justify-center opacity-80 hover:opacity-100
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
+  }
+
+  /* Old landing button and form fields, restyled. */
+  .pill { @apply btn btn-tan btn-lg w-64 text-lg sm:w-80; }
+  .field {
+    @apply w-64 border-2 border-black bg-paper px-4 py-3 text-center font-ui text-2xl text-ink shadow-px
+      placeholder:text-smoke focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light sm:w-80;
   }
   .setting-input {
-    @apply mt-1 block w-full rounded-lg border-0 bg-white/90 px-2 py-1.5 text-sm text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white;
+    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-ui text-sm text-ink
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
   }
   .section-toggle {
-    @apply flex w-full items-center justify-between font-button text-lg lowercase text-neutral-300 hover:text-white
-      focus:outline-none focus-visible:text-white;
+    @apply flex w-full items-center justify-between font-ui text-xs uppercase tracking-wider text-gold
+      hover:text-gold-light focus:outline-none focus-visible:text-gold-light;
   }
-  .setting-check {
-    @apply h-4 w-4 rounded accent-white;
+  .setting-check { @apply h-4 w-4 accent-cocoa; }
+
+  /* Ticket stub: paper with punched notches on both ends. */
+  .ticket {
+    @apply relative bg-paper text-ink;
+    -webkit-mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+            mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                  radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
   }
-  .field {
-    @apply w-64 rounded-full border-0 bg-white px-6 py-3 text-center font-button text-3xl text-black
-      placeholder:text-neutral-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:w-80;
+
+  /* Marquee letterboard: black letters slotted onto a lit white board. */
+  .letterboard {
+    @apply bg-paper px-4 py-1 text-ink;
+    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.25em - 2px), rgb(29 19 17 / 0.12) calc(1.25em - 2px) 1.25em);
   }
+
+  /* Split-flap style digits for countdowns. */
+  .flap { @apply inline-block min-w-[2ch] border border-black bg-black px-1 text-center font-ui tabular-nums text-gold-light; }
+
+  /* Result stamps. */
+  .stamp { @apply inline-block -rotate-2 border-2 px-3 py-0.5 font-ui text-sm uppercase tracking-wider; }
 }
+
 
 /* The pitch popup on the main screen pops in once per pitch (see stage.html). */
 @keyframes pitch-pop {
