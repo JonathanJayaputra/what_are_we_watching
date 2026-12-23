@@ -18,6 +18,9 @@ __pycache__/
 # Django
 /staticfiles/
 /media/
+db.sqlite3
+# Built by Tailwind (docker compose / Dockerfile)
+/static/css/app.css
 
 # Tools
 graphify-out/

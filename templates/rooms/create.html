@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}create room · what are we watching?{% endblock %}
+{% block content %}
+  <p class="font-button text-4xl lowercase">signed in as {{ user.get_username }}</p>
+  <p class="mt-4 font-button text-xl text-neutral-300">Room creation is coming next.</p>
+  <form method="post" action="{% url 'logout' %}" class="mt-10">
+    {% csrf_token %}
+    <button type="submit" class="pill">log out</button>
+  </form>
+{% endblock %}

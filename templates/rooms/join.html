@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}join room · what are we watching?{% endblock %}
+{% block content %}
+  <form method="post" class="flex flex-col items-center gap-6">
+    {% csrf_token %}
+    <label for="code" class="font-button text-4xl lowercase">enter room code</label>
+    <input id="code" name="code" value="{{ code }}" maxlength="4" autocomplete="off" autocapitalize="characters"
+           spellcheck="false" pattern="[A-Za-z]{4}" required autofocus placeholder="ABCD"
+           class="field uppercase tracking-[0.4em]">
+    {% if error %}<p class="font-button text-xl text-red-300" role="alert">{{ error }}</p>{% endif %}
+    <button type="submit" class="pill">join</button>
+    <a href="{% url 'landing' %}" class="font-button text-xl text-neutral-300 lowercase hover:text-white">back</a>
+  </form>
+{% endblock %}

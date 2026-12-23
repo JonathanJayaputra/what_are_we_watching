@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+  <h1 class="m-0">
+    <img src="{% static 'img/logo.png' %}" alt="what are we watching?"
+         class="mx-auto w-[90vw] max-w-[64rem] select-none sm:w-[50vw]" draggable="false">
+  </h1>
+  <nav class="mt-12 flex flex-col items-center gap-6 sm:mt-16">
+    <a href="{% url 'create_room' %}" class="pill">create room</a>
+    <a href="{% url 'join_room' %}" class="pill">join room</a>
+  </nav>
+{% endblock %}

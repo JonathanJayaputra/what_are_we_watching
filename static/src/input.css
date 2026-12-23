@@ -1,0 +1,35 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* EB Garamond (SIL Open Font License) stands in for Adobe Arabic.
+   To switch later: load the Adobe Fonts kit and point --font-button at "adobe-arabic". */
+@font-face {
+  font-family: "WAWW Button";
+  src: url("../fonts/eb-garamond-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "WAWW Button";
+  src: url("../fonts/eb-garamond-latin-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  --font-button: "WAWW Button";
+}
+
+@layer components {
+  .pill {
+    @apply inline-flex w-64 items-center justify-center rounded-full bg-white px-8 py-3
+      font-button text-3xl text-black lowercase no-underline transition
+      hover:bg-neutral-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50
+      sm:w-80 sm:text-4xl;
+  }
+  .field {
+    @apply w-64 rounded-full border-0 bg-white px-6 py-3 text-center font-button text-3xl text-black
+      placeholder:text-neutral-400 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/50 sm:w-80;
+  }
+}

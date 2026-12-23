@@ -1,0 +1,57 @@
+# Local development: code is mounted, Django reloads on save, Tailwind rebuilds on save.
+# Start: docker compose up --build    Then open http://localhost:8000
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-waww}
+      POSTGRES_USER: ${POSTGRES_USER:-waww}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waww}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-waww}
+      POSTGRES_USER: ${POSTGRES_USER:-waww}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waww}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  tailwind:
+    image: node:22-alpine
+    working_dir: /app
+    command: npx --yes tailwindcss@3.4.17 -i static/src/input.css -o static/css/app.css --watch=always
+    volumes:
+      - .:/app
+
+volumes:
+  pgdata:

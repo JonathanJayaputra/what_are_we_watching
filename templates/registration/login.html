@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}log in · what are we watching?{% endblock %}
+{% block content %}
+  <form method="post" class="flex flex-col items-center gap-5">
+    {% csrf_token %}
+    <h1 class="font-button text-4xl lowercase">log in to create a room</h1>
+    {% if form.errors %}
+      <p class="font-button text-xl text-red-300" role="alert">That username and password didn't match.</p>
+    {% endif %}
+    <label class="sr-only" for="id_username">username</label>
+    <input id="id_username" name="username" autocomplete="username" required autofocus
+           placeholder="username" value="{{ form.username.value|default:'' }}" class="field">
+    <label class="sr-only" for="id_password">password</label>
+    <input id="id_password" name="password" type="password" autocomplete="current-password" required
+           placeholder="password" class="field">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="pill">log in</button>
+    <a href="{% url 'landing' %}" class="font-button text-xl text-neutral-300 lowercase hover:text-white">back</a>
+  </form>
+{% endblock %}
