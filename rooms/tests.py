@@ -145,3 +145,15 @@ def test_join_finds_open_room(client, host):
     Room.objects.create(code="ABCD", host=host)
     response = client.post(reverse("join_room"), {"code": "abcd"})
     assert response.url == reverse("join_name", args=["ABCD"])
+
+
+def test_template_comments_are_single_line():
+    """{# #} comments can't span lines: Django prints a multi-line one as text."""
+    from pathlib import Path
+    from django.conf import settings
+    bad = []
+    for path in Path(settings.BASE_DIR, "templates").rglob("*.html"):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.count("{#") > line.count("#}"):
+                bad.append(f"{path.name}:{n}")
+    assert not bad, f"use {{% comment %}} for these: {bad}"

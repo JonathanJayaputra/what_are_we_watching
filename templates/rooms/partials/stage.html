@@ -11,7 +11,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  <section class="flex min-h-0 flex-1 flex-col items-center gap-3 rounded-2xl bg-black/40 p-4 text-center backdrop-blur sm:p-6 {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="flex min-h-0 flex-1 flex-col items-center gap-2 rounded-2xl bg-black/40 p-3 text-center backdrop-blur sm:p-4 {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
     {% if error %}<p class="w-full shrink-0 rounded-lg bg-red-500/20 px-3 py-2 text-sm text-red-200" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -57,43 +57,41 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       <p class="my-auto font-button text-3xl lowercase text-neutral-300">drawing the first movie…</p>
 
     {% else %}
-      <p class="shrink-0 font-button text-lg lowercase text-neutral-400">movie #{{ pick.number }}</p>
-
       {# Poster: takes whatever height is left. The cycle animation's frames play in the same spot. #}
       <div class="flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden="true">
         <template x-if="!revealed && frame">
-          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full max-h-[34rem] w-auto max-w-full rounded-xl bg-white/10 object-contain">
+          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-auto max-w-full rounded-xl bg-white/10 object-contain">
         </template>
         {% if show_details and pick.movie.image %}
           <img x-show="revealed" src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer"
-               class="h-full max-h-[34rem] w-auto max-w-full rounded-xl object-contain shadow-2xl">
+               class="h-full w-auto max-w-full rounded-xl object-contain shadow-2xl">
         {% endif %}
       </div>
 
-      {# The real title and runtime hold their space during the cycle (the cut titles are laid
-         over them), so the poster is the same size before and after the reveal. #}
+      {% comment %}The real title and runtime hold their space during the cycle (the cut titles are
+      laid over them), so the poster is the same size before and after the reveal.{% endcomment %}
       <div class="w-full shrink-0">
-        <h2 class="relative font-button text-3xl leading-tight sm:text-5xl">
+        <h2 class="relative font-button text-2xl leading-tight sm:text-3xl">
           <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-0 top-0 truncate"></span>
         </h2>
-        <p :class="revealed || 'invisible'" class="mt-1 text-sm text-neutral-400">
-          {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
+        <p :class="revealed || 'invisible'" class="text-xs text-neutral-400">
+          #{{ pick.number }} · {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
         </p>
       </div>
 
       {% if pick.status == "voting" %}
-        <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-3">
-          <p class="font-button text-2xl" aria-live="polite">
+        <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
+          <p class="font-button text-lg leading-none" aria-live="polite">
             <span x-show="!open" class="text-neutral-400">get ready…</span>
             <span x-show="open" x-cloak>{% if pick.paused_at %}paused · {% elif locking_in %}locking in · {% endif %}<span x-text="left"></span>s · {{ voted }}/{{ expected }} voted</span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="rounded-full py-3 font-button text-3xl lowercase transition disabled:opacity-40 {% if my_vote is True %}bg-emerald-400 text-black{% else %}bg-white text-black hover:bg-neutral-200{% endif %}">yes</button>
+                      class="rounded-full py-1.5 font-button text-2xl lowercase transition disabled:opacity-40 {% if my_vote is True %}bg-emerald-400 text-black{% else %}bg-white text-black hover:bg-neutral-200{% endif %}">yes</button>
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="rounded-full py-3 font-button text-3xl lowercase transition disabled:opacity-40 {% if my_vote is False %}bg-red-400 text-black{% else %}bg-white/15 hover:bg-white/25{% endif %}">no</button>
+                      class="rounded-full py-1.5 font-button text-2xl lowercase transition disabled:opacity-40 {% if my_vote is False %}bg-red-400 text-black{% else %}bg-white/15 hover:bg-white/25{% endif %}">no</button>
             </div>
           {% elif member %}
             <p class="text-sm text-neutral-400">You'll vote on the next one.</p>
@@ -102,15 +100,15 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
       {% else %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2" x-show="revealed">
-          <p class="rounded-full px-5 py-1 font-button text-2xl lowercase
+          <p class="rounded-full px-4 py-0.5 font-button text-lg lowercase
                     {% if pick.status == 'passed' %}bg-emerald-400 text-black{% elif pick.status == 'rejected' %}bg-red-400 text-black{% else %}bg-white/15{% endif %}">
             {% if pick.status == "passed" %}in the lineup{% elif pick.status == "rejected" %}rejected{% if pick.returned %} · back in the pool{% endif %}{% else %}skipped{% endif %}{% if pick.decided_by_host %} · by the host{% endif %}
           </p>
           {% if pick.status != "skipped" %}
-            <div class="grid w-full grid-cols-2 gap-3 text-sm">
-              <div><p class="font-button text-xl">yes · {{ yes|length }}</p>
+            <div class="grid w-full grid-cols-2 gap-3 text-xs">
+              <div><p class="font-button text-lg leading-tight">yes · {{ yes|length }}</p>
                 {% if not opts.secret_ballot %}<p class="line-clamp-2 text-neutral-300">{% for v in yes %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
-              <div><p class="font-button text-xl">no · {{ no|length }}</p>
+              <div><p class="font-button text-lg leading-tight">no · {{ no|length }}</p>
                 {% if not opts.secret_ballot %}<p class="line-clamp-2 text-neutral-300">{% for v in no %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
             </div>
           {% endif %}
