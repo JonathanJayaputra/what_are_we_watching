@@ -4,10 +4,13 @@ Usage:
     python tools/format_sheet.py ranks.csv movies.csv
 
 Old layout: Movie, Runtime, Column 1, <person columns>, Name, Column 2, Total, Rank, ID
-New layout: movie, runtime, franchise, franchise_order, <person columns>, image, blurb, trailer
+New layout: movie, runtime, franchise, franchise_order, franchise_limit, <person columns>,
+            image, blurb, trailer
 
 Bookkeeping columns are dropped. Franchise and franchise_order are guessed from
 titles (Shrek, Shrek 2, Shrek the Third...) and should be checked by hand.
+franchise_limit is the most films to draw from that franchise (put it on any one of
+its rows; blank = no limit). It starts blank unless the old sheet has the column.
 Image, blurb and trailer are copied if present (fill them with enrich_sheet.py),
 otherwise left blank. Uses only the standard library.
 """
@@ -20,6 +23,7 @@ from collections import defaultdict
 
 DROP = {"column 1", "column 2", "name", "total", "rank", "id"}
 CARRY = ("image", "blurb", "trailer")  # kept if the old sheet has them (see enrich_sheet.py)
+LIMIT = "franchise_limit"  # also kept if the old sheet has it
 STOPWORDS = {"the", "a", "an", "of", "and", "in", "to", "on", "at", "for", "with"}
 ORDINALS = {
     "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6, "seventh": 7,
@@ -63,8 +67,10 @@ def guess_franchises(titles):
     groups = defaultdict(list)  # franchise key -> indexes
     names = {}
     for i, (base, _) in enumerate(parts):
-        groups[base.lower()].append(i)
-        names.setdefault(base.lower(), base)
+        key = re.sub(r"^the\s+", "", base.lower())  # "The Transformers" joins "Transformers"
+        groups[key].append(i)
+        if key not in names or names[key].lower().startswith("the "):
+            names[key] = base  # prefer "Transformers" over "The Transformers"
 
     # Merge bases that share a leading run of 2+ content words
     # ("Harry Potter and the Philosopher's Stone" + "Harry Potter and the Deathly Hallows").
@@ -91,7 +97,7 @@ def guess_franchises(titles):
         # Explicit numbers win; the bare title counts as 1; the rest keep sheet order.
         def sort_key(i):
             base, n = parts[i]
-            if n is None and base.lower() == key and titles[i].strip().lower() == base.lower():
+            if n is None and re.sub(r"^the\s+", "", base.lower()) == key and titles[i].strip().lower() == base.lower():
                 n = 1
             if n is None:  # "Sharknado: The 4th Awakens"
                 m = re.search(r"\b(\d+)(?:st|nd|rd|th)\b", titles[i], re.I)
@@ -111,15 +117,16 @@ def convert(rows):
     except ValueError:
         raise SystemExit("Expected 'Movie' and 'Runtime' columns.")
     carry = {c: lower.index(c) for c in CARRY if c in lower}
+    limit_i = lower.index(LIMIT) if LIMIT in lower else None
     people = [i for i, h in enumerate(lower)
-              if h and i not in (movie_i, runtime_i) and h not in DROP and h not in CARRY]
+              if h and i not in (movie_i, runtime_i, limit_i) and h not in DROP and h not in CARRY]
 
     body = [r + [""] * (len(header) - len(r)) for r in rows[1:]]
     body = [r for r in body if r[movie_i].strip()]
     titles = [r[movie_i].strip() for r in body]
     series = guess_franchises(titles)
 
-    out = [["movie", "runtime", "franchise", "franchise_order", *[header[i] for i in people],
+    out = [["movie", "runtime", "franchise", "franchise_order", LIMIT, *[header[i] for i in people],
             "image", "blurb", "trailer"]]
     warnings = []
     for n, (title, r) in enumerate(zip(titles, body)):
@@ -131,7 +138,8 @@ def convert(rows):
         if not any(ratings):
             warnings.append(f"{title}: no ratings")
         extras = [r[carry[c]].strip() if c in carry else "" for c in CARRY]
-        out.append([title, runtime, franchise, order, *ratings, *extras])
+        limit = r[limit_i].strip() if limit_i is not None else ""
+        out.append([title, runtime, franchise, order, limit, *ratings, *extras])
     return out, warnings
 
 

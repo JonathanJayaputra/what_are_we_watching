@@ -1,7 +1,7 @@
 """Fill image, blurb and trailer columns of a movie sheet from Wikipedia and Wikidata.
 
 Usage:
-    python tools/enrich_sheet.py ranks.csv                 # fills blanks in place (writes ranks.backup.csv first)
+    python tools/enrich_sheet.py ranks.csv                 # fills blanks in place (backs up to ranks.backup.csv first)
     python tools/enrich_sheet.py ranks.csv -o out.csv      # write elsewhere
     python tools/enrich_sheet.py ranks.csv --report r.tsv  # also list which page each movie matched
 
@@ -40,6 +40,15 @@ ARTICLES = {
     "spy kids 4: all the time in the world": "Spy Kids: All the Time in the World",
     "waterworld": "Waterworld",
     "transformers (just a random one of them)": "Transformers (film)",
+    "the transformers: the movie": "The Transformers: The Movie",
+    "transformers": "Transformers (film)",
+    "transformers: revenge of the fallen": "Transformers: Revenge of the Fallen",
+    "transformers: dark of the moon": "Transformers: Dark of the Moon",
+    "transformers: age of extinction": "Transformers: Age of Extinction",
+    "transformers: the last knight": "Transformers: The Last Knight",
+    "bumblebee": "Bumblebee (film)",
+    "transformers: rise of the beasts": "Transformers: Rise of the Beasts",
+    "transformers one": "Transformers One",
     "jumanji: the next level (2019)": "Jumanji: The Next Level",
     "kung fu panda 3": "Kung Fu Panda 3",
     "7up": "Up (film series)",
@@ -251,7 +260,13 @@ def main(argv=None):
 
     dest = Path(args.output) if args.output else src
     if not args.output:
-        shutil.copyfile(src, src.with_name(src.stem + ".backup" + src.suffix))
+        # Never overwrite an earlier backup: it may be the only copy of the original.
+        backup, n = src.with_name(src.stem + ".backup" + src.suffix), 1
+        while backup.exists():
+            n += 1
+            backup = src.with_name(f"{src.stem}.backup{n}{src.suffix}")
+        shutil.copyfile(src, backup)
+        print(f"Backed up {src.name} to {backup.name}")
     with dest.open("w", encoding="utf-8", newline="") as f:
         csv.writer(f, delimiter=delimiter, lineterminator=newline).writerows(rows)
     if args.report:

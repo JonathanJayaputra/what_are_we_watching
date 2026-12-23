@@ -41,6 +41,7 @@ The host uploads a CSV, TSV, .xlsx, or rows pasted straight from a spreadsheet.
 | runtime | yes | `2h 15m`, `2:15`, `135`, `135 min`, `2.25` (same parser as the notebook) |
 | franchise | no | series name; blank = standalone |
 | franchise_order | no | position within the series (1, 2, 3…) |
+| franchise_limit | no | most films to draw from that franchise; put it on any of its rows (the smallest wins); blank = no limit |
 | image | no | image URL |
 | blurb | no | short description |
 | trailer | no | YouTube link |
@@ -74,7 +75,8 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 **Lineup**
 - **Time available:** hours and minutes
 - **How movies are drawn:** Best first / Weighted by rating, with a "surprise me" slider (temperature) / Weighted by rank / Pure random
-- **Watch series in order:** only offer the next unpicked film in each series
+- **Watch series in order:** only offer the next unpicked film in each series. A franchise with a limit is exempt: any of its films can be drawn, and those picked are watched in series order.
+- **Franchise limits:** per franchise, the most films to draw from it. Starts from the sheet's franchise_limit; the host can change or clear it. A new upload resets it to the sheet.
 
 **Voting**
 - **Votes needed to pass:** %

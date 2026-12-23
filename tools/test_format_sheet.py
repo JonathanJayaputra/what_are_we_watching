@@ -35,9 +35,9 @@ def test_convert_drops_bookkeeping_and_warns():
         ["", "", "", "", "", "", "", "", "", ""],
     ]
     out, warnings = convert(rows)
-    assert out[0] == ["movie", "runtime", "franchise", "franchise_order", "Alice", "Bob",
+    assert out[0] == ["movie", "runtime", "franchise", "franchise_order", "franchise_limit", "Alice", "Bob",
                       "image", "blurb", "trailer"]
-    assert out[1] == ["Shrek", "90", "Shrek", 1, "8", "7", "", "", ""]
+    assert out[1] == ["Shrek", "90", "Shrek", 1, "", "8", "7", "", "", ""]
     assert out[2][:4] == ["Shrek 2", "", "Shrek", 2]
     assert warnings == ["Shrek 2: no runtime", "Shrek 2: no ratings"]
 
@@ -50,7 +50,7 @@ def test_main_round_trips_through_importer(tmp_path):
     dest = tmp_path / "new.csv"
     main([str(src), str(dest)])
     rows = list(csv.reader(dest.open(encoding="utf-8")))
-    assert rows[0][:5] == ["movie", "runtime", "franchise", "franchise_order", "Alice"]
+    assert rows[0][:6] == ["movie", "runtime", "franchise", "franchise_order", "franchise_limit", "Alice"]
     result = parse(dest.read_bytes(), "new.csv")
     assert [m.title for m in result.movies] == ["Coco", "Up"] and result.raters == ["Alice"]
 
@@ -63,3 +63,20 @@ def test_convert_carries_image_blurb_trailer():
     out, _ = convert(rows)
     assert out[0][-4:] == ["Alice", "image", "blurb", "trailer"]
     assert out[1][-3:] == ["https://img/coco.jpg", "A boy, a guitar.", "https://youtu.be/c"]
+
+
+def test_leading_the_joins_series():
+    g = guess_franchises(["The Transformers: The Movie", "Transformers", "Transformers: Dark of the Moon", "Coco"])
+    assert g[0][0] == g[1][0] == g[2][0] == "Transformers"
+    assert g[1][1] == 1 and 3 not in g
+
+
+def test_convert_carries_franchise_limit():
+    rows = [
+        ["Movie", "Runtime", "franchise_limit", "Alice"],
+        ["Shrek", "90", "1", "8"],
+        ["Shrek 2", "93", "", "7"],
+    ]
+    out, _ = convert(rows)
+    assert out[0][4:6] == ["franchise_limit", "Alice"]  # not mistaken for a person
+    assert [r[4] for r in out[1:]] == ["1", ""]

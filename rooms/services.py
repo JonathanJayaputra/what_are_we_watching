@@ -20,7 +20,8 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
     room.movies.all().delete()
     room.raters.all().delete()
     room.source_name = source_name[:255]
-    room.save(update_fields=["source_name"])
+    room.settings = {k: v for k, v in (room.settings or {}).items() if k != "franchise_limits"}
+    room.save(update_fields=["source_name", "settings"])
 
     raters = Rater.objects.bulk_create(
         Rater(room=room, name=name[:100], position=i) for i, name in enumerate(result.raters)
@@ -34,6 +35,7 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
             runtime_minutes=m.runtime_minutes,
             franchise=m.franchise[:255],
             franchise_order=m.franchise_order if (m.franchise_order or 0) > 0 else None,
+            franchise_limit=m.franchise_limit if (m.franchise_limit or 0) > 0 else None,
             image=_safe_url(m.image),
             blurb=m.blurb,
             trailer=_safe_url(m.trailer),
@@ -94,3 +96,26 @@ def ranked_movies(room: Room):
             rank, previous = i, m.score
         m.rank = rank
     return movies
+
+
+def franchises(room: Room):
+    """[{name, count, sheet_limit, limit}] for each franchise in the room, by first appearance.
+
+    sheet_limit comes from the upload (the smallest one given, if rows disagree); limit is
+    what applies: the host's setting if they changed it, else the sheet's. None = no limit.
+    """
+    found = {}
+    for name, limit in room.movies.exclude(franchise="").values_list("franchise", "franchise_limit"):
+        f = found.setdefault(name, {"name": name, "count": 0, "sheet_limit": None})
+        f["count"] += 1
+        if limit and (f["sheet_limit"] is None or limit < f["sheet_limit"]):
+            f["sheet_limit"] = limit
+    chosen = (room.settings or {}).get("franchise_limits", {})
+    for f in found.values():
+        f["limit"] = chosen[f["name"]] if f["name"] in chosen else f["sheet_limit"]
+    return list(found.values())
+
+
+def franchise_limits(room: Room):
+    """{franchise: limit} for franchises that have one."""
+    return {f["name"]: f["limit"] for f in franchises(room) if f["limit"]}

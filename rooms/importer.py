@@ -17,6 +17,8 @@ KNOWN_COLUMNS = {
     "runtime": "runtime", "length": "runtime", "duration": "runtime",
     "franchise": "franchise", "series": "franchise",
     "franchise order": "franchise_order", "franchiseorder": "franchise_order", "order": "franchise_order",
+    "franchise limit": "franchise_limit", "franchiselimit": "franchise_limit", "limit": "franchise_limit",
+    "max from franchise": "franchise_limit", "franchise max": "franchise_limit",
     "image": "image", "poster": "image", "image url": "image",
     "blurb": "blurb", "description": "blurb", "summary": "blurb",
     "trailer": "trailer", "trailer link": "trailer", "trailer url": "trailer",
@@ -31,6 +33,7 @@ class ParsedMovie:
     runtime_minutes: int
     franchise: str = ""
     franchise_order: int | None = None
+    franchise_limit: int | None = None  # most films to draw from the franchise
     image: str = ""
     blurb: str = ""
     trailer: str = ""
@@ -184,6 +187,7 @@ def parse(data, filename=""):
             runtime_minutes=minutes,
             franchise=cell(row, "franchise"),
             franchise_order=_to_int(cell(row, "franchise_order")),
+            franchise_limit=_to_int(cell(row, "franchise_limit")),
             image=cell(row, "image"),
             blurb=cell(row, "blurb"),
             trailer=cell(row, "trailer"),

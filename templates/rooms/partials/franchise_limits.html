@@ -1,0 +1,20 @@
+{# Part of the settings form. Swapped in out of band after an upload, since the franchises change. #}
+<fieldset id="franchise-limits" class="space-y-2"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <legend class="mb-1 font-button text-lg lowercase text-neutral-300">franchises</legend>
+  {% if franchises %}
+    <p class="text-xs text-neutral-400">Most films to draw from each. Blank = no limit. A limited franchise can be drawn in any order.</p>
+    <ul class="space-y-1">
+      {% for f in franchises %}
+        <li>
+          <label class="flex items-center gap-2">
+            <span class="min-w-0 flex-1 truncate" title="{{ f.name }}">{{ f.name }} <span class="text-neutral-500">({{ f.count }})</span></span>
+            <input type="number" name="limit::{{ f.name }}" value="{{ f.limit|default_if_none:'' }}" min="1" max="99"
+                   placeholder="all" aria-label="Most films from {{ f.name }}" class="setting-input mt-0 w-16 shrink-0">
+          </label>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-xs text-neutral-400">No franchises in the list. Add a franchise column to the sheet to group films.</p>
+  {% endif %}
+</fieldset>

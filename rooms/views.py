@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from . import importer, room_settings
 from .models import Room, new_code
-from .services import load_movies, ranked_movies
+from .services import franchises, load_movies, ranked_movies
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
@@ -33,6 +33,7 @@ def host_room(request, code):
     room = _host_room(request, code)
     return render(request, "rooms/host.html", {
         "room": room, "movies": ranked_movies(room), "opts": room.options, "choices": room_settings.CHOICES,
+        "franchises": franchises(room),
     })
 
 
@@ -71,7 +72,8 @@ def upload_movies(request, code):
     return render(
         request,
         "rooms/partials/movie_panel.html",
-        {"room": room, "movies": ranked_movies(room), "report": report, "error": error},
+        {"room": room, "movies": ranked_movies(room), "report": report, "error": error,
+         "franchises": franchises(room), "refresh_franchises": report is not None},
     )
 
 

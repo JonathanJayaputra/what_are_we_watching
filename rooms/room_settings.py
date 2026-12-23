@@ -46,6 +46,10 @@ BOOLEANS = {
     "smash_cut": True,
 }
 
+# Per-franchise limits are posted as "limit::<franchise name>"; blank means no limit.
+LIMIT_PREFIX = "limit::"
+LIMIT_MAX = 99
+
 DEFAULTS = {
     **{name: options[0][0] for name, options in CHOICES.items()},
     **{name: spec[0] for name, spec in NUMBERS.items()},
@@ -81,4 +85,20 @@ def clean(data, current=None, checkboxes_present=True):
             out[name] = str(data.get(name)).lower() in ("1", "true", "on", "yes")
         elif checkboxes_present:
             out[name] = False
-    return {k: out[k] for k in DEFAULTS}  # drop unknown keys
+    limits = dict((current or {}).get("franchise_limits") or {})
+    for key in data:
+        if not key.startswith(LIMIT_PREFIX) or not key[len(LIMIT_PREFIX):]:
+            continue
+        name = key[len(LIMIT_PREFIX):][:255]
+        raw = str(data.get(key) or "").strip()
+        try:
+            value = float(raw) if raw else None
+        except ValueError:
+            continue
+        if value is not None and value != value:  # NaN
+            continue
+        limits[name] = None if value is None else int(min(max(round(value), 1), LIMIT_MAX))
+    cleaned = {k: out[k] for k in DEFAULTS}  # drop unknown keys
+    if limits:
+        cleaned["franchise_limits"] = limits
+    return cleaned

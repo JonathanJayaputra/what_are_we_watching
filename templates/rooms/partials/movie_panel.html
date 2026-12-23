@@ -38,3 +38,4 @@
 <div id="movie-list" class="flex min-h-0 flex-1 flex-col">
   {% include "rooms/partials/movie_list.html" %}
 </div>
+{% if refresh_franchises %}{% include "rooms/partials/franchise_limits.html" with oob=True %}{% endif %}

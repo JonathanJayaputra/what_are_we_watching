@@ -72,6 +72,8 @@ class Movie(models.Model):
     runtime_minutes = models.PositiveIntegerField()
     franchise = models.CharField(max_length=255, blank=True)
     franchise_order = models.PositiveIntegerField(null=True, blank=True)
+    # Most films to draw from this franchise, from the sheet; the host can override it.
+    franchise_limit = models.PositiveIntegerField(null=True, blank=True)
     image = models.URLField(max_length=1000, blank=True)
     blurb = models.TextField(blank=True)
     trailer = models.URLField(max_length=1000, blank=True)
