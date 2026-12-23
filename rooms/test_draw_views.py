@@ -168,9 +168,9 @@ def test_joiner_pitch(setup):
     html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     assert "you're pitching" in html and "pitch it" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
-    assert "end the pitch" in html and "pitch time" in html and "Sam" in html and "paused ·" in html
+    assert "end the pitch" in html and "Sam is pitching" in html and "paused ·" in html
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()  # finished early
     assert "you're pitching" not in html and "paused ·" not in html
-    assert "pitch time" not in host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert "is pitching" not in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "not pitching" in phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()

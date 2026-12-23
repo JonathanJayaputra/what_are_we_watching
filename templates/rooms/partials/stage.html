@@ -85,11 +85,11 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% if pick.status == "voting" %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
           {% if pitching and not is_host %}
-            <div class="flex items-center gap-3 rounded-full bg-amber-300 px-4 py-1 text-black" role="status">
+            <div class="flex items-center gap-3 rounded-full px-4 py-1 ring-1 ring-white/70" role="status">
               <span class="font-button text-lg">{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %} · <span x-text="pitchLeft"></span>s</span>
               {% if my_pitch %}
                 <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                        class="rounded-full bg-black/80 px-3 py-0.5 text-sm text-amber-200 hover:bg-black">done</button>
+                        class="-mr-2 rounded-full bg-white px-3 py-0.5 text-sm text-black hover:bg-neutral-200">done</button>
               {% endif %}
             </div>
           {% endif %}
@@ -109,7 +109,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% endif %}
           {% if can_pitch and not pick.paused_at %}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                    class="rounded-full bg-amber-300/15 px-4 py-1 text-sm text-amber-200 hover:bg-amber-300/25 disabled:opacity-40">
+                    class="rounded-full px-4 py-1 text-sm ring-1 ring-white/40 hover:bg-white/10 disabled:opacity-40">
               pitch it · stop the clock {{ opts.pitch_seconds }}s
             </button>
           {% endif %}
@@ -209,11 +209,9 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   {% if is_host and pitching %}
     <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/60" role="alert">
       <div x-data x-init="$store.open.is('{{ pitch_key }}') ? $el.classList.remove('pitch-pop') : $store.open.toggle('{{ pitch_key }}')"
-           class="pitch-pop flex flex-col items-center gap-1 rounded-3xl bg-amber-300 px-14 py-8 text-center text-black shadow-2xl">
-        <p class="font-button text-2xl lowercase">pitch time</p>
-        <p class="max-w-[80vw] truncate font-button text-6xl sm:text-7xl">{{ pitch_name }}</p>
+           class="pitch-pop flex flex-col items-center gap-2 rounded-3xl bg-white px-14 py-8 text-center text-black shadow-2xl">
+        <p class="max-w-[80vw] truncate font-button text-5xl sm:text-6xl">{{ pitch_name }} is pitching</p>
         <p class="font-button text-5xl tabular-nums"><span x-text="pitchLeft"></span>s</p>
-        <p class="text-sm">voting stays open</p>
       </div>
     </div>
   {% endif %}
