@@ -1,0 +1,16 @@
+{# Part of the settings form: which ratings columns count. Swapped in out of band after an upload. #}
+<fieldset id="rater-columns" x-data="section('columns')"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <legend class="w-full"><button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle">rating columns <span x-text="open ? '−' : '+'" aria-hidden="true">−</span></button></legend>
+  <div x-show="open" class="space-y-1 pt-2">
+    {% for r in raters %}
+      <input type="hidden" name="rater_ids" value="{{ r.pk }}">
+      <label class="flex items-center gap-2">
+        <input type="checkbox" name="count_rater" value="{{ r.pk }}" {% if r.counted %}checked{% endif %} class="setting-check">
+        <span class="{% if not r.counted %}text-neutral-500 line-through{% endif %}">{{ r.name }}</span>
+        <span class="ml-auto text-xs text-neutral-500">{{ r.rated }} rated</span>
+      </label>
+    {% empty %}
+      <p class="text-xs text-neutral-400">Upload a sheet to see its ratings columns.</p>
+    {% endfor %}
+  </div>
+</fieldset>

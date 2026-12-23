@@ -63,6 +63,7 @@ A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runti
 - guesses franchise and franchise_order from titles (Shrek, Shrek 2, Shrek the Third…) for the host to check
 - leaves image, blurb and trailer blank
 - reports rows missing a runtime or ratings
+- when rebuilding into an existing file, keeps that file's franchise, franchise_order and franchise_limit for titles it already has (hand fixes survive); `--fresh` guesses again
 
 ## Host view (before the draw)
 
@@ -73,6 +74,7 @@ Scrollable movie list with each movie's current rank, settings panel to the righ
 **Ratings**
 - **Missing ratings:** Ask the room to rate / Predict from people with similar taste (cosine similarity) / Predict, with a bit of randomness / Ignore (average whoever rated it)
 - **Whose ratings count:** Everyone in the file / Only people in the room
+- **Rating columns:** one checkbox per ratings column in the sheet; an unticked column is left out of the rankings and of predictions. A new upload ticks them all again.
 
 **Lineup**
 - **Time available:** hours and minutes

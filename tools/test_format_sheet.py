@@ -80,3 +80,27 @@ def test_convert_carries_franchise_limit():
     out, _ = convert(rows)
     assert out[0][4:6] == ["franchise_limit", "Alice"]  # not mistaken for a person
     assert [r[4] for r in out[1:]] == ["1", ""]
+
+
+def test_rebuild_keeps_hand_fixed_franchises(tmp_path):
+    src = tmp_path / "old.csv"
+    src.write_text("Movie,Runtime,Alice\nBatman Begins,140,9\nThe Dark Knight,152,10\nCoco,105,8\n", encoding="utf-8")
+    dest = tmp_path / "new.csv"
+    main([str(src), str(dest)])
+    rows = list(csv.reader(dest.open(encoding="utf-8")))
+    rows[1][2:5] = ["Dark Knight Trilogy", "1", ""]
+    rows[2][2:5] = ["Dark Knight Trilogy", "2", "1"]
+    csv.writer(dest.open("w", encoding="utf-8", newline="")).writerows(rows)
+
+    src.write_text(src.read_text(encoding="utf-8") + "Up,96,7\n", encoding="utf-8")
+    main([str(src), str(dest)])
+    rows = list(csv.reader(dest.open(encoding="utf-8")))
+    assert [r[:5] for r in rows[1:]] == [
+        ["Batman Begins", "140", "Dark Knight Trilogy", "1", ""],
+        ["The Dark Knight", "152", "Dark Knight Trilogy", "2", "1"],
+        ["Coco", "105", "", "", ""],
+        ["Up", "96", "", "", ""],
+    ]
+    main([str(src), str(dest), "--fresh"])
+    rows = list(csv.reader(dest.open(encoding="utf-8")))
+    assert rows[1][2] == ""  # guesses again

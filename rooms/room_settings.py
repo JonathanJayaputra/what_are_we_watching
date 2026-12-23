@@ -49,6 +49,8 @@ BOOLEANS = {
 # Per franchise, the form posts "limit::<name>" (blank = no limit) and, when ticked,
 # "start::<name>" (draw from the first film, in order). Every franchise posts its limit box,
 # so a missing start box means unticked.
+# The ratings columns section posts every column id as "rater_ids" and the ticked ones as
+# "count_rater"; unticked columns are left out of the rankings.
 LIMIT_PREFIX = "limit::"
 START_PREFIX = "start::"
 LIMIT_MAX = 99
@@ -103,9 +105,23 @@ def clean(data, current=None, checkboxes_present=True):
         if value is not None and value != value:  # NaN
             continue
         limits[name] = None if value is None else int(min(max(round(value), 1), LIMIT_MAX))
+    excluded = list((current or {}).get("excluded_raters") or [])
+    if "rater_ids" in data:
+        listed = _ids(data, "rater_ids")
+        counted = set(_ids(data, "count_rater"))
+        excluded = sorted(set(excluded) - set(listed) | {i for i in listed if i not in counted})
     cleaned = {k: out[k] for k in DEFAULTS}  # drop unknown keys
     if limits:
         cleaned["franchise_limits"] = limits
     if starts:
         cleaned["franchise_starts"] = starts
+    if excluded:
+        cleaned["excluded_raters"] = excluded
     return cleaned
+
+
+def _ids(data, key):
+    values = data.getlist(key) if hasattr(data, "getlist") else data.get(key, [])
+    if isinstance(values, (str, int)):
+        values = [values]
+    return [int(v) for v in values if str(v).isdigit()]

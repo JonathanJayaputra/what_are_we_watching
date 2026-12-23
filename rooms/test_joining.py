@@ -169,3 +169,35 @@ def test_upload_tells_joiners_to_refresh(client, room, monkeypatch):
     upload = SimpleUploadedFile("m.csv", SHEET, content_type="text/csv")
     client.post(reverse("upload_movies", args=[room.code]), {"file": upload})
     assert sent == ["movies"]
+
+
+# --- switching off ratings columns -------------------------------------------
+
+def test_clean_excluded_raters():
+    from django.http import QueryDict
+    from rooms.room_settings import clean
+    form = QueryDict("rater_ids=1&rater_ids=2&rater_ids=3&count_rater=2")
+    assert clean(form, {"excluded_raters": [2, 9]})["excluded_raters"] == [1, 3, 9]
+    assert "excluded_raters" not in clean(QueryDict("rater_ids=1&count_rater=1"), {"excluded_raters": [1]})
+    assert clean({}, {"excluded_raters": [4]}, checkboxes_present=False)["excluded_raters"] == [4]
+
+
+@pytest.mark.django_db
+def test_switched_off_column_leaves_rankings(client, room):
+    client.force_login(room.host)
+    alice, bob = room.raters.get(name="Alice"), room.raters.get(name="Bob")
+    html = client.get(reverse("host_room", args=[room.code])).content.decode()
+    assert f'name="count_rater" value="{alice.pk}" checked' in html
+
+    html = client.post(reverse("save_settings", args=[room.code]),
+                       {"rater_ids": [alice.pk, bob.pk], "count_rater": [bob.pk]}).content.decode()
+    room.refresh_from_db()
+    assert {m.title: m.score for m in ranked_movies(room)} == {"Coco": 2.0, "Up": 10.0}  # Bob only
+    assert html.index("Up<") < html.index("Coco<")
+
+    # a new upload brings every column back
+    upload = SimpleUploadedFile("m.csv", SHEET, content_type="text/csv")
+    html = client.post(reverse("upload_movies", args=[room.code]), {"file": upload}).content.decode()
+    room.refresh_from_db()
+    assert "excluded_raters" not in room.settings
+    assert 'id="rater-columns" x-data="section(\'columns\')" hx-swap-oob="true"' in html

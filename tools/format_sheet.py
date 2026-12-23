@@ -11,6 +11,10 @@ Bookkeeping columns are dropped. Franchise and franchise_order are guessed from
 titles (Shrek, Shrek 2, Shrek the Third...) and should be checked by hand.
 franchise_limit is the most films to draw from that franchise (put it on any one of
 its rows; blank = no limit). It starts blank unless the old sheet has the column.
+
+If the destination already exists, its franchise, franchise_order and franchise_limit
+are kept for every title it already has (so hand fixes survive a rebuild); only new
+titles get guesses. Pass --fresh to guess everything again.
 Image, blurb and trailer are copied if present (fill them with enrich_sheet.py),
 otherwise left blank. Uses only the standard library.
 """
@@ -20,6 +24,7 @@ import io
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
 
 DROP = {"column 1", "column 2", "name", "total", "rank", "id"}
 CARRY = ("image", "blurb", "trailer")  # kept if the old sheet has them (see enrich_sheet.py)
@@ -143,10 +148,36 @@ def convert(rows):
     return out, warnings
 
 
+FRANCHISE_COLUMNS = ("franchise", "franchise_order", LIMIT)
+
+
+def keep_franchises(out, existing_rows):
+    """Overwrite guessed franchise columns with the ones from an earlier output, by title.
+
+    Returns how many titles were kept."""
+    if not existing_rows:
+        return 0
+    header = [h.strip().lower() for h in existing_rows[0]]
+    if "movie" not in header or not all(c in header for c in FRANCHISE_COLUMNS):
+        return 0
+    cols = [header.index(c) for c in FRANCHISE_COLUMNS]
+    known = {}
+    for r in existing_rows[1:]:
+        r = r + [""] * (len(header) - len(r))
+        known[r[header.index("movie")].strip()] = [r[i].strip() for i in cols]
+    kept = 0
+    for row in out[1:]:
+        if row[0] in known:
+            row[2:5] = known[row[0]]
+            kept += 1
+    return kept
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("source", help="old sheet: CSV export, or rows pasted into a text file (tabs)")
     p.add_argument("dest", help="where to write the new CSV")
+    p.add_argument("--fresh", action="store_true", help="ignore franchise columns already in dest")
     args = p.parse_args(argv)
 
     with open(args.source, encoding="utf-8-sig", newline="") as f:
@@ -155,11 +186,17 @@ def main(argv=None):
     rows = [r for r in csv.reader(io.StringIO(text), delimiter=delimiter) if any(c.strip() for c in r)]
 
     out, warnings = convert(rows)
-    with open(args.dest, "w", encoding="utf-8", newline="") as f:
+    kept = 0
+    dest = Path(args.dest)
+    if dest.exists() and not args.fresh:
+        with dest.open(encoding="utf-8-sig", newline="") as f:
+            kept = keep_franchises(out, list(csv.reader(f)))
+    with dest.open("w", encoding="utf-8", newline="") as f:
         csv.writer(f).writerows(out)
 
     n_series = len({r[2] for r in out[1:] if r[2]})
-    print(f"Wrote {len(out) - 1} movies to {args.dest} ({n_series} franchises guessed; check them).")
+    note = f"kept franchise columns for {kept} titles already in it" if kept else "franchises guessed; check them"
+    print(f"Wrote {len(out) - 1} movies to {args.dest} ({n_series} franchises; {note}).")
     for w in warnings:
         print("  warning:", w, file=sys.stderr)
 

@@ -38,7 +38,7 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
     room.raters.all().delete()
     room.source_name = source_name[:255]
     room.settings = {k: v for k, v in (room.settings or {}).items()
-                     if k not in ("franchise_limits", "franchise_starts")}
+                     if k not in ("franchise_limits", "franchise_starts", "excluded_raters")}
     room.save(update_fields=["source_name", "settings"])
 
     raters = Rater.objects.bulk_create(
@@ -83,6 +83,9 @@ def ranked_movies(room: Room):
         "movie_id", "rater_id", "value"
     ):
         ratings[rater_id][movie_id] = value
+    excluded = set((room.settings or {}).get("excluded_raters", []))
+    if excluded:  # columns the host switched off: no ratings, no say in predictions
+        ratings = defaultdict(dict, {r: v for r, v in ratings.items() if r not in excluded})
     if room.options["count_whom"] == "present":
         present = present_raters(room)
         if present:  # nobody here yet: count everyone rather than nothing
@@ -157,3 +160,15 @@ def present_raters(room: Room):
         Member.objects.online().filter(room=room, rater__isnull=False).values_list("rater_id", flat=True)
     )
 
+
+
+def rater_columns(room: Room):
+    """The sheet's ratings columns, each with .counted (False if the host switched it off)
+    and .rated (how many movies it rates)."""
+    from django.db.models import Count
+
+    excluded = set((room.settings or {}).get("excluded_raters", []))
+    raters = list(room.raters.annotate(rated=Count("ratings")))
+    for r in raters:
+        r.counted = r.pk not in excluded
+    return raters
