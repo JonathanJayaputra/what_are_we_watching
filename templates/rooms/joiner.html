@@ -9,20 +9,20 @@
     <p class="flex items-center gap-2"><span class="label">room</span> <span class="flap px-2 text-lg tracking-[0.25em]">{{ room.code }}</span></p>
     <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
       {% csrf_token %}
-      <button class="font-pixel text-lg text-smoke hover:text-gold-light">leave</button>
+      <button class="font-ui text-lg text-smoke hover:text-gold-light">leave</button>
     </form>
   </header>
 
   <section class="panel p-4">
     <p class="text-sm text-smoke">You're</p>
-    <p class="font-pixel text-3xl">{{ member.name }}</p>
+    <p class="font-ui text-3xl">{{ member.name }}</p>
     {% if member.rater and member.rater.name != member.name %}<p class="text-sm text-smoke">using {{ member.rater.name }}'s ratings</p>{% endif %}
     <div id="joiner-people" hx-get="{% url 'joiner_people' room.code %}" hx-trigger="room-people from:body" class="mt-3">
       {% include "rooms/partials/joiner_people.html" %}
     </div>
   </section>
 
-  <p class="text-center font-pixel text-xl text-smoke">waiting for the host to start the draw</p>
+  <p class="text-center font-ui text-xl text-smoke">waiting for the host to start the draw</p>
 
   {% include "rooms/partials/rate_section.html" %}
 

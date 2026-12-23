@@ -19,20 +19,7 @@
 
 :root {
   --font-serif: "WAWW Button";
-}
-
-/* Silkscreen by Jason Kottke (SIL Open Font License): the 8-bit face for all text but movie titles. */
-@font-face {
-  font-family: "Silkscreen";
-  src: url("../fonts/silkscreen-latin-400.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Silkscreen";
-  src: url("../fonts/silkscreen-latin-700.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
+  --font-ui: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 [x-cloak] {
@@ -40,7 +27,7 @@
 }
 
 @layer base {
-  body { @apply bg-house font-pixel text-paper; }
+  body { @apply bg-house font-ui text-paper; }
 }
 
 @layer components {
@@ -48,18 +35,19 @@
   .panel { @apply border-2 border-edge bg-board shadow-px; }
 
   /* Small pixel caps for labels and headings. */
-  .label { @apply font-pixel text-xs uppercase tracking-wider text-gold; }
+  .label { @apply font-ui text-xs uppercase tracking-wider text-gold; }
 
-  /* Buttons: velvet with gold (primary), plain board (secondary). */
+  /* Buttons: brown on tan (primary), plain board (secondary); yes and no in faded green and red. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-black px-4 py-2 font-pixel text-sm uppercase
+    @apply inline-flex items-center justify-center gap-2 border-2 border-black px-4 py-2 font-ui text-sm uppercase
       tracking-wide shadow-px-sm transition-transform select-none
       hover:-translate-y-px active:translate-x-px active:translate-y-px active:shadow-none
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light
       disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0;
   }
-  .btn-velvet { @apply bg-velvet text-gold-light hover:bg-velvet-light; }
-  .btn-gold { @apply bg-gold text-ink hover:bg-gold-light; }
+  .btn-tan { @apply bg-tan text-cocoa hover:bg-tan-dark; }
+  .btn-yes { @apply bg-sage text-ink hover:bg-sage-light; }
+  .btn-no { @apply bg-rose text-ink hover:bg-rose-light; }
   .btn-board { @apply bg-board text-paper hover:bg-edge; }
   .btn-lg { @apply px-6 py-3 text-base; }
   /* A bare pixel icon as a button (remove, close). */
@@ -69,20 +57,20 @@
   }
 
   /* Old landing button and form fields, restyled. */
-  .pill { @apply btn btn-velvet btn-lg w-64 text-lg sm:w-80; }
+  .pill { @apply btn btn-tan btn-lg w-64 text-lg sm:w-80; }
   .field {
-    @apply w-64 border-2 border-black bg-paper px-4 py-3 text-center font-pixel text-2xl text-ink shadow-px
+    @apply w-64 border-2 border-black bg-paper px-4 py-3 text-center font-ui text-2xl text-ink shadow-px
       placeholder:text-smoke focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light sm:w-80;
   }
   .setting-input {
-    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-pixel text-xs text-ink
+    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-ui text-xs text-ink
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
   }
   .section-toggle {
-    @apply flex w-full items-center justify-between font-pixel text-xs uppercase tracking-wider text-gold
+    @apply flex w-full items-center justify-between font-ui text-xs uppercase tracking-wider text-gold
       hover:text-gold-light focus:outline-none focus-visible:text-gold-light;
   }
-  .setting-check { @apply h-4 w-4 accent-velvet; }
+  .setting-check { @apply h-4 w-4 accent-cocoa; }
 
   /* Ticket stub: paper with punched notches on both ends. */
   .ticket {
@@ -100,10 +88,10 @@
   }
 
   /* Split-flap style digits for countdowns. */
-  .flap { @apply inline-block min-w-[2ch] border border-black bg-black px-1 text-center font-pixel tabular-nums text-gold-light; }
+  .flap { @apply inline-block min-w-[2ch] border border-black bg-black px-1 text-center font-ui tabular-nums text-gold-light; }
 
   /* Result stamps. */
-  .stamp { @apply inline-block -rotate-2 border-2 px-3 py-0.5 font-pixel text-sm uppercase tracking-wider; }
+  .stamp { @apply inline-block -rotate-2 border-2 px-3 py-0.5 font-ui text-sm uppercase tracking-wider; }
 }
 
 

@@ -12,16 +12,16 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
   <section class="relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
-    {% if error %}<p class="w-full shrink-0 bg-velvet/30 px-3 py-2 text-sm text-velvet-light" role="alert">{{ error }}</p>{% endif %}
+    {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
-      <h2 class="letterboard font-pixel text-3xl uppercase tracking-wide sm:text-4xl">tonight's lineup</h2>
+      <h2 class="letterboard font-ui text-3xl uppercase tracking-wide sm:text-4xl">tonight's lineup</h2>
       {% if lineup %}
-        <p class="font-pixel text-xs uppercase text-smoke">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
+        <p class="font-ui text-xs uppercase text-smoke">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
         <ol class="w-full max-w-2xl space-y-2 text-left">
           {% for m in lineup %}
             <li class="ticket flex items-center gap-3 px-5 py-2">
-              <span class="w-10 shrink-0 border-r-2 border-dashed border-ink/30 pr-2 text-center font-pixel text-sm">No.{{ forloop.counter }}</span>
+              <span class="w-10 shrink-0 border-r-2 border-dashed border-ink/30 pr-2 text-center font-ui text-sm">No.{{ forloop.counter }}</span>
               {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-16 w-11 shrink-0 object-cover">{% endif %}
               <div class="min-w-0 flex-1">
                 <p class="truncate font-serif text-lg">{{ m.title }}</p>
@@ -30,7 +30,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
               {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
                       hx-confirm="Take {{ m.title }} out of the lineup?"
                       aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
-                      class="icon-btn px-2 font-pixel text-base text-ink/60 hover:text-velvet">x</button>{% endif %}
+                      class="icon-btn px-2 font-ui text-base text-ink/60 hover:text-rose">x</button>{% endif %}
             </li>
           {% endfor %}
         </ol>
@@ -40,7 +40,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% if is_host %}
         <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ add</button>
         <div class="flex flex-wrap justify-center gap-3 pt-2">
-          <a href="{% url 'host_download' room.code 'lineup' %}" class="btn btn-velvet">download lineup</a>
+          <a href="{% url 'host_download' room.code 'lineup' %}" class="btn btn-tan">download lineup</a>
           <a href="{% url 'host_download' room.code 'history' %}" class="btn btn-board">download history</a>
         </div>
         <div class="flex flex-wrap justify-center gap-4 pt-2 text-sm text-smoke">
@@ -77,34 +77,34 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
         </h2>
-        <p :class="revealed || 'invisible'" class="font-pixel text-[10px] uppercase tracking-wider text-smoke">
+        <p :class="revealed || 'invisible'" class="font-ui text-xs uppercase tracking-wider text-smoke">
           No.{{ pick.number }} · {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
         </p>
       </div>
 
       {% if pick.status == "voting" %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
-          <p class="font-pixel text-sm uppercase leading-none" aria-live="polite">
+          <p class="font-ui text-sm uppercase leading-none" aria-live="polite">
             <span x-show="!open" class="text-smoke">get ready…</span>
             <span x-show="open" x-cloak class="inline-flex items-center gap-2">{% if pick.paused_at %}<span class="text-smoke">paused</span>{% elif locking_in %}<span class="text-gold">locking in</span>{% endif %}<span class="flap" x-text="left"></span><span class="text-smoke">{{ voted }}/{{ expected }} voted</span></span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="btn btn-gold btn-lg {% if my_vote is True %}ring-4 ring-paper{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
+                      class="btn btn-yes btn-lg {% if my_vote is True %}ring-4 ring-paper{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="btn btn-velvet btn-lg {% if my_vote is False %}ring-4 ring-paper{% elif my_vote is True %}opacity-50{% endif %}">no</button>
+                      class="btn btn-no btn-lg {% if my_vote is False %}ring-4 ring-paper{% elif my_vote is True %}opacity-50{% endif %}">no</button>
             </div>
           {% elif member %}
             <p class="text-sm text-smoke">You'll vote on the next one.</p>
           {% endif %}
           {# Pitch slot: the button, then (same place, same size) who's pitching #}
           {% if pitching and not is_host %}
-            <div class="flex h-10 items-center gap-2 border-2 border-gold pl-3 font-pixel text-xs uppercase {% if not my_pitch %}pr-3{% else %}pr-1{% endif %}" role="status">
+            <div class="flex h-10 items-center gap-2 border-2 border-gold pl-3 font-ui text-xs uppercase {% if not my_pitch %}pr-3{% else %}pr-1{% endif %}" role="status">
               <span>{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %}</span><span class="flap" x-text="pitchLeft"></span>
               {% if my_pitch %}
                 <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                        class="btn btn-gold px-2 py-0.5 text-xs">done</button>
+                        class="btn btn-tan px-2 py-0.5 text-xs">done</button>
               {% endif %}
             </div>
           {% elif can_pitch and not pick.paused_at %}
@@ -116,7 +116,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
       {% else %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2" x-show="revealed">
-          <p class="stamp {% if pick.status == 'passed' %}border-gold text-gold{% elif pick.status == 'rejected' %}border-velvet-light text-velvet-light{% else %}border-smoke text-smoke{% endif %}">
+          <p class="stamp {% if pick.status == 'passed' %}border-sage text-sage{% elif pick.status == 'rejected' %}border-rose text-rose{% else %}border-smoke text-smoke{% endif %}">
             {% if pick.status == "passed" %}in the lineup{% elif pick.status == "rejected" %}rejected{% if pick.returned %} · back in the pool{% endif %}{% else %}skipped{% endif %}{% if pick.decided_by_host %} · by the host{% endif %}
           </p>
           {% if pick.status != "skipped" %}
@@ -168,14 +168,14 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% if is_host %}
       <div class="flex items-center gap-2 px-4 pt-4">
         <h3 class="label">lineup</h3>
-        <p class="ml-auto mr-1 font-pixel text-[10px] uppercase text-smoke">{{ minutes_left|runtime }} left</p>
+        <p class="ml-auto mr-1 font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</p>
         <button type="button" @click="$dispatch('quick-add')" class="btn btn-board px-2 py-1 text-xs" aria-label="Add to the lineup">+ add</button>
       </div>
     {% else %}
       <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
               class="flex w-full items-center justify-between gap-2 px-3 py-1">
         <span class="label">lineup · {{ lineup|length }}</span>
-        <span class="ml-auto font-pixel text-[10px] uppercase text-smoke">{{ minutes_left|runtime }} left</span>
+        <span class="ml-auto font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</span>
         <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
       </button>
     {% endif %}
@@ -184,13 +184,13 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       <ol class="space-y-1.5">
         {% for m in lineup %}
           <li class="ticket flex items-center gap-2 py-1 pl-4 pr-3 text-left">
-            <span class="w-8 shrink-0 border-r-2 border-dashed border-ink/30 font-pixel text-[10px]">No.{{ forloop.counter }}</span>
+            <span class="w-8 shrink-0 border-r-2 border-dashed border-ink/30 font-ui text-xs">No.{{ forloop.counter }}</span>
             <span class="min-w-0 flex-1 truncate font-serif">{{ m.title }}</span>
-            <span class="font-pixel text-[10px] text-ink/60">{{ m.runtime_display }}</span>
+            <span class="font-ui text-xs text-ink/60">{{ m.runtime_display }}</span>
             {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
                       hx-confirm="Take {{ m.title }} out of the lineup?"
                       aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
-                      class="icon-btn px-2 font-pixel text-base text-ink/60 hover:text-velvet">x</button>{% endif %}
+                      class="icon-btn px-2 font-ui text-base text-ink/60 hover:text-rose">x</button>{% endif %}
           </li>
         {% endfor %}
       </ol>
@@ -206,8 +206,8 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   {% if is_host and pitching %}
     <div class="pointer-events-none fixed inset-0 z-40 flex items-center justify-center bg-black/70" role="alert">
       <div x-data x-init="$store.open.is('{{ pitch_key }}') ? $el.classList.remove('pitch-pop') : $store.open.toggle('{{ pitch_key }}')"
-           class="pitch-pop flex flex-col items-center gap-4 border-4 border-black bg-velvet-dark px-10 py-8 text-center shadow-px">
-        <p class="letterboard max-w-[80vw] truncate pb-2 font-pixel text-5xl uppercase leading-normal tracking-wide sm:text-6xl">{{ pitch_name }} is pitching</p>
+           class="pitch-pop flex flex-col items-center gap-4 border-4 border-black bg-board px-10 py-8 text-center shadow-px">
+        <p class="letterboard max-w-[80vw] truncate pb-2 font-ui text-5xl uppercase leading-normal tracking-wide sm:text-6xl">{{ pitch_name }} is pitching</p>
         <p class="flap text-5xl leading-normal" x-text="pitchLeft"></p>
       </div>
     </div>
@@ -219,14 +219,14 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% if pick.status == "voting" %}
         {% if pick.paused_at %}
           <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
-                  class="btn btn-velvet">{% if pitching %}end the pitch{% else %}resume timer{% endif %}</button>
+                  class="btn btn-tan">{% if pitching %}end the pitch{% else %}resume timer{% endif %}</button>
         {% else %}
           <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
                   class="btn btn-board">pause timer</button>
         {% endif %}
       {% else %}
         <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
-                class="btn btn-velvet btn-lg">draw next</button>
+                class="btn btn-tan btn-lg">draw next</button>
       {% endif %}
       <form method="post" action="{% url 'host_end' room.code %}" class="ml-auto" onsubmit="return confirm('End the night with this lineup?')">
         {% csrf_token %}

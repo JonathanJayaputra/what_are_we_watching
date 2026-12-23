@@ -1,6 +1,6 @@
 {# Host's view of who joined. Refetched on every "people" event. #}
 <div class="flex flex-wrap items-center gap-2">
-  <span class="font-pixel text-lg text-smoke">in the room</span>
+  <span class="font-ui text-lg text-smoke">in the room</span>
   {% for p in members %}
     <span class="group flex items-center gap-1.5 bg-paper/10 py-0.5 pl-2.5 pr-1 text-sm"
           title="{% if p.rater %}Claimed {{ p.rater.name }}'s ratings{% else %}Not in the sheet{% endif %}{% if not p.online %} · away{% endif %}">

@@ -17,7 +17,7 @@
     {% if c.answered %}
       <div class="shrink-0 text-right" x-show="!edit">
         {% if c.skipped %}<p class="text-sm text-smoke">haven't seen it</p>
-        {% else %}<p class="font-pixel text-2xl">{{ c.given|floatformat:"0" }}</p>{% endif %}
+        {% else %}<p class="font-ui text-2xl">{{ c.given|floatformat:"0" }}</p>{% endif %}
         <button type="button" @click="edit = true" class="text-xs text-smoke underline">change</button>
       </div>
     {% endif %}
@@ -27,7 +27,7 @@
       {% for n in scores %}
         <button type="button" hx-post="{% url 'joiner_rate' room.code c.pk %}" hx-vals='{"answer": "{{ n }}"}'
                 hx-target="#rate-{{ c.pk }}" hx-swap="outerHTML" aria-label="{{ n }} out of 10"
-                class="border-2 border-black py-2 font-pixel text-base shadow-px-sm {% if c.given == n %}bg-gold text-ink{% else %}bg-board hover:bg-edge{% endif %}">{{ n }}</button>
+                class="border-2 border-black py-2 font-ui text-base shadow-px-sm {% if c.given == n %}bg-gold text-ink{% else %}bg-board hover:bg-edge{% endif %}">{{ n }}</button>
       {% endfor %}
     </div>
     <div class="mt-1.5 flex gap-1.5">

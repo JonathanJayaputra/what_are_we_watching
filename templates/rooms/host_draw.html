@@ -9,7 +9,7 @@
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-4 px-4 py-6 sm:px-8{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
-    <a href="{% url 'create_room' %}" class="font-pixel text-xs uppercase text-smoke hover:text-gold-light">← rooms</a>
+    <a href="{% url 'create_room' %}" class="font-ui text-xs uppercase text-smoke hover:text-gold-light">← rooms</a>
     <p class="flex items-center gap-3">
       <span class="label">room code</span> <span class="flap px-3 py-1 text-2xl tracking-[0.3em]">{{ room.code }}</span>
     </p>

@@ -8,7 +8,7 @@
 
   {% if rooms %}
     <section class="mt-12 w-full max-w-sm text-center">
-      <h2 class="font-pixel text-2xl text-smoke">your open rooms</h2>
+      <h2 class="font-ui text-2xl text-smoke">your open rooms</h2>
       <ul class="mt-4 space-y-3">
         {% for room in rooms %}
           <li class="flex items-center gap-2">
@@ -27,7 +27,7 @@
     </section>
   {% endif %}
 
-  <div class="mt-12 flex items-center gap-6 font-pixel text-xl text-smoke">
+  <div class="mt-12 flex items-center gap-6 font-ui text-xl text-smoke">
     <span>signed in as {{ user.get_username }}</span>
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}

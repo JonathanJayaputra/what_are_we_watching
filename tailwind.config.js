@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Old cinema: velvet curtains, marquee gold, ticket paper, a warm near-black house.
+// Old cinema: warm browns, tan ticket paper, a little marquee gold.
 module.exports = {
   content: ["./templates/**/*.html", "./rooms/**/*.py"],
   theme: {
@@ -12,13 +12,15 @@ module.exports = {
         paper: "#f2e5c6", // tickets, letterboard, text on dark
         smoke: "#a8968a", // quiet text on dark
         gold: { DEFAULT: "#e2b04a", light: "#f6d77f", dark: "#b07a2a" },
-        velvet: { DEFAULT: "#8e1b22", light: "#b3343c", dark: "#4f0d12" },
+        cocoa: "#4a2e1c", // brown text on tan buttons
+        tan: { DEFAULT: "#f2e5c6", dark: "#e3cfa2" }, // button faces
+        sage: { DEFAULT: "#8fa886", light: "#a6bd9d" }, // yes (faded green)
+        rose: { DEFAULT: "#c27d74", light: "#d3958c" }, // no (faded red)
       },
       fontFamily: {
-        // Silkscreen (8-bit) for all text; EB Garamond only for movie titles.
-        button: ["var(--font-serif)", "Georgia", "serif"],
+        // --font-ui for all text, --font-serif (EB Garamond) for movie titles. Both are set in input.css.
         serif: ["var(--font-serif)", "Georgia", "serif"],
-        pixel: ["Silkscreen", "ui-monospace", "monospace"],
+        ui: ["var(--font-ui)", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         px: "4px 4px 0 0 #000", // hard pixel shadow

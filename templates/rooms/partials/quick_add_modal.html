@@ -5,7 +5,7 @@
     <div role="dialog" aria-modal="true" aria-labelledby="quick-add-title"
          class="flex max-h-full w-full max-w-6xl flex-col gap-4 panel p-4 sm:p-6">
       <div class="flex items-center gap-3">
-        <h2 id="quick-add-title" class="font-pixel text-3xl">{% if room.phase == "lobby" %}quick add{% else %}add to the lineup{% endif %}</h2>
+        <h2 id="quick-add-title" class="font-ui text-3xl">{% if room.phase == "lobby" %}quick add{% else %}add to the lineup{% endif %}</h2>
         <span class="htmx-indicator text-sm text-smoke" id="quick-add-loading">searching…</span>
         <button type="button" @click="open = false" aria-label="Close quick add"
                 class="ml-auto px-3 py-1 text-2xl text-smoke hover:bg-paper/10 hover:text-gold-light">x</button>

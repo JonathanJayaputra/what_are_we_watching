@@ -11,7 +11,7 @@
         <div role="button" tabindex="0" :aria-expanded="open" @click="toggle()"
              @keydown.enter.prevent="toggle()" @keydown.space.prevent="toggle()"
              class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light">
-          {% if not public %}<span class="w-10 shrink-0 text-center font-pixel text-2xl text-smoke">{{ m.rank|default:"–" }}</span>{% endif %}
+          {% if not public %}<span class="w-10 shrink-0 text-center font-ui text-2xl text-smoke">{{ m.rank|default:"–" }}</span>{% endif %}
           {% if m.image %}
             <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
                  class="h-14 w-10 shrink-0 object-cover">
@@ -25,7 +25,7 @@
             </p>
           </div>
           {% if not public %}<div class="shrink-0 text-right">
-            <p class="font-pixel text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
+            <p class="font-ui text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
             <p class="text-xs text-smoke">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
           </div>{% endif %}
         </div>
@@ -54,5 +54,5 @@
     {% endfor %}
   </ol>
 {% else %}
-  <p class="mt-6 text-center font-pixel text-2xl text-smoke">{% if public %}the host hasn't loaded any movies yet{% else %}no movies loaded yet{% endif %}</p>
+  <p class="mt-6 text-center font-ui text-2xl text-smoke">{% if public %}the host hasn't loaded any movies yet{% else %}no movies loaded yet{% endif %}</p>
 {% endif %}

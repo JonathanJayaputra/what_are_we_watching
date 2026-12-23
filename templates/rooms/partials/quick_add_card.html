@@ -23,11 +23,11 @@
                  class="w-14 border-2 border-black bg-paper px-1 py-0.5 text-sm text-ink"> min</label>
       {% endif %}
     {% endif %}
-    <p data-error class="text-xs text-velvet-light" role="alert"></p>
+    <p data-error class="text-xs text-rose" role="alert"></p>
     {% if note %}
       <p class="mt-auto pt-1 text-center text-xs text-smoke">{{ note }}</p>
     {% else %}
-      <button type="submit" class="btn btn-velvet mt-auto disabled:opacity-50">{{ verb|default:"add" }}</button>
+      <button type="submit" class="btn btn-tan mt-auto disabled:opacity-50">{{ verb|default:"add" }}</button>
     {% endif %}
   </div>
 </form>

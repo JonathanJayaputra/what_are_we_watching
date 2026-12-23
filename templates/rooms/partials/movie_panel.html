@@ -4,12 +4,12 @@
       x-data="{ paste: false }" class="space-y-3">
   <div class="flex flex-wrap items-center gap-3">
     <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx"
-           class="text-sm text-smoke file:mr-3 file:border-2 file:border-black file:bg-board file:px-3 file:py-2 file:font-pixel file:text-xs file:uppercase file:text-paper file:shadow-px-sm hover:file:bg-edge">
+           class="text-sm text-smoke file:mr-3 file:border-2 file:border-black file:bg-board file:px-3 file:py-2 file:font-ui file:text-xs file:uppercase file:text-paper file:shadow-px-sm hover:file:bg-edge">
     <button type="button" @click="paste = !paste" class="text-sm text-smoke underline hover:text-gold-light"
             x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
     <button type="button" @click="$dispatch('quick-add')"
             class="btn btn-board">+ quick add</button>
-    <button type="submit" class="btn btn-velvet ml-auto disabled:opacity-50">
+    <button type="submit" class="btn btn-tan ml-auto disabled:opacity-50">
       {% if movies %}replace list{% else %}load movies{% endif %}
     </button>
   </div>
@@ -18,7 +18,7 @@
 </form>
 
 {% if error %}
-  <p class="mt-3 bg-velvet/30 p-3 text-sm text-velvet-light" role="alert">{{ error }}</p>
+  <p class="mt-3 bg-rose/20 p-3 text-sm text-rose" role="alert">{{ error }}</p>
 {% endif %}
 
 {% if report %}

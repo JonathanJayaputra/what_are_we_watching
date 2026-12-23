@@ -4,14 +4,14 @@
   <form method="post" class="flex w-full max-w-sm flex-col items-center gap-6"
         x-data="{ rater: '{{ rater_id }}', name: '{{ name|escapejs }}' }">
     {% csrf_token %}
-    <p class="font-pixel text-xl text-smoke">room <span class="normal-case tracking-[0.3em]">{{ room.code }}</span></p>
-    <label for="name" class="font-pixel text-4xl">what's your name?</label>
+    <p class="font-ui text-xl text-smoke">room <span class="normal-case tracking-[0.3em]">{{ room.code }}</span></p>
+    <label for="name" class="font-ui text-4xl">what's your name?</label>
     <input id="name" name="name" x-model="name" maxlength="30" autocomplete="nickname" autocapitalize="words"
            spellcheck="false" autofocus class="field" :placeholder="rater ? $refs.rater.selectedOptions[0].text : 'your name'"
            :required="!rater">
     {% if raters %}
       <label class="flex w-full flex-col items-center gap-2 text-center">
-        <span class="font-pixel text-xl text-smoke">are you in the ratings sheet?</span>
+        <span class="font-ui text-xl text-smoke">are you in the ratings sheet?</span>
         <select name="rater" x-model="rater" x-ref="rater" class="setting-input w-64 py-2 text-base sm:w-80">
           <option value="">No, I'm not in it</option>
           {% for r in raters %}<option value="{{ r.pk }}" {% if rater_id == r.pk|stringformat:"d" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
@@ -19,8 +19,8 @@
         <span class="text-xs text-smoke" x-show="rater" x-cloak>Your ratings in the sheet count as yours. Leave the name blank to use the sheet's.</span>
       </label>
     {% endif %}
-    {% if error %}<p class="font-pixel text-xl text-velvet-light" role="alert">{{ error }}</p>{% endif %}
+    {% if error %}<p class="font-ui text-xl text-rose" role="alert">{{ error }}</p>{% endif %}
     <button type="submit" class="pill">join</button>
-    <a href="{% url 'join_room' %}" class="font-pixel text-xl text-smoke hover:text-gold-light">back</a>
+    <a href="{% url 'join_room' %}" class="font-ui text-xl text-smoke hover:text-gold-light">back</a>
   </form>
 {% endblock %}
