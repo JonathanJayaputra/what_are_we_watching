@@ -133,5 +133,5 @@ def test_rows_show_blurb_and_trailer(client, django_user_model):
     sheet = "movie,runtime,blurb,trailer,Alice\nCoco,105,A boy and a guitar.,https://youtu.be/xDbnHoyyNWA,9\n"
     upload = SimpleUploadedFile("m.csv", sheet.encode(), content_type="text/csv")
     html = client.post(reverse("upload_movies", args=[room.code]), {"file": upload}).content.decode()
-    assert html.count("A boy and a guitar.") == 2  # one-line preview + full text when expanded
+    assert html.count("A boy and a guitar.") == 1  # full text when expanded (no preview line)
     assert 'src="https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"' in html

@@ -62,17 +62,13 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
-  // A trailer that starts minimized; open/closed is remembered on this device between picks.
-  // It loads only once the pick is revealed, and is kept (hx-preserve) when the stage
-  // refreshes, so votes coming in don't restart it.
-  Alpine.data("trailer", () => ({
-    shown: localStorage.getItem("waww:trailer") === "open",
+  // Hidden until the pick is revealed (after the cycle animation).
+  Alpine.data("afterReveal", () => ({
     ready: false,
     init() {
       const revealIn = Number(this.$el.dataset.volatile || 0);
       if (revealIn <= 0) this.ready = true;
       else this.wait = setTimeout(() => (this.ready = true), revealIn * 1000);
-      this.$watch("shown", (v) => localStorage.setItem("waww:trailer", v ? "open" : "closed"));
     },
     destroy() { clearTimeout(this.wait); },
   }));

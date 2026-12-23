@@ -113,8 +113,8 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 ## The draw
 
 1. The host starts a draw. One movie is drawn from the movies still available, by the chosen method. Only movies that fit in the remaining time are eligible, so the lineup never runs over.
-2. The pick is shown with image, title, runtime, blurb and an embedded trailer if there is one: on every phone (individual mode) or on the host screen only (stream mode).
-3. The trailer starts minimized. Its minimized/expanded state is remembered on each device between picks. Browsers only allow muted autoplay.
+2. The pick's main panel shows poster, title, runtime, the clock and the vote count, and never scrolls: the poster shrinks to make room. Blurb and trailer are in their own "about the movie" panel, collapsed when the page loads: on every phone (individual mode) or on the host screen only (stream mode). Browsers only allow muted autoplay.
+3. Whatever is expanded (that panel, movie rows, the phone lineup) stays expanded when the page refreshes itself or a button is pressed.
 
 ## Voting
 

@@ -12,13 +12,11 @@
         {% for value, label in choices.missing %}<option value="{{ value }}" {% if value == opts.missing %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <p x-show="missing === 'ask'" x-cloak class="text-xs text-neutral-400">People who claimed a column rate its gaps on their phones. Gaps nobody has rated yet are ignored.</p>
     <label class="block">Whose ratings count
       <select name="count_whom" x-model="whom" class="setting-input">
         {% for value, label in choices.count_whom %}<option value="{{ value }}" {% if value == opts.count_whom %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <p x-show="whom === 'present'" x-cloak class="text-xs text-neutral-400">Counts the sheet columns claimed by people connected now. Until someone is, everyone counts.</p>
     </div>
   </fieldset>
 

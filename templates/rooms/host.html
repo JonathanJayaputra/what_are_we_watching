@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static room_extras %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8{% endblock %}
 {% block head %}
-<script src="{% static 'js/room.js' %}" defer></script>
+<script src="{% asset 'js/room.js' %}" defer></script>
 <script>
   // Settings changes re-render the movie list; keep it scrolled where it was.
   let movieListScroll = 0;
@@ -59,7 +59,6 @@
         class="flex flex-wrap items-center gap-3 rounded-2xl bg-black/60 px-4 py-3 backdrop-blur"
         onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
     {% csrf_token %}
-    <p class="text-sm text-neutral-400">The movie list and settings lock in once the draw starts.</p>
     <button type="submit" class="ml-auto rounded-full bg-white px-8 py-2.5 font-button text-2xl lowercase text-black hover:bg-neutral-200">
       start the draw
     </button>

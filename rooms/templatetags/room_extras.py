@@ -17,3 +17,16 @@ def json_attr(value):
     """JSON for an Alpine x-data attribute. Not marked safe: autoescaping turns quotes into
     entities, which the browser turns back into quotes when it reads the attribute."""
     return json.dumps(value)
+
+
+@register.simple_tag
+def asset(path):
+    """A static URL with the file's modification time on it, so browsers fetch the new copy
+    after it changes instead of reusing a cached one."""
+    import os
+
+    from django.contrib.staticfiles import finders
+    from django.templatetags.static import static
+
+    found = finders.find(path)
+    return f"{static(path)}?v={int(os.path.getmtime(found))}" if found else static(path)

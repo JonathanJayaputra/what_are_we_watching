@@ -39,7 +39,7 @@ def test_a_whole_night(setup, monkeypatch):
     assert host.post(reverse("upload_movies", args=[room.code]), {"pasted": SHEET}).status_code == 409
 
     html = phone.get(reverse("joiner_room", args=[room.code])).content.decode()
-    assert "Coco" in html and "0 of 2 voted" in html  # Sam + the host screen
+    assert "Coco" in html and "0/2 voted" in html  # Sam + the host screen
     phone.post(reverse("joiner_vote", args=[room.code]), {"yes": "1"})
     html = host.post(reverse("host_vote", args=[room.code]), {"yes": "1"}).content.decode()
     assert "locking in" in html
@@ -145,3 +145,16 @@ def test_host_pause_toggles(setup):
     assert "paused ·" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "pause timer" in host.post(reverse("host_pause", args=[room.code])).content.decode()
     assert phone.post(reverse("host_pause", args=[room.code])).status_code == 302  # host only
+
+
+@pytest.mark.django_db
+def test_details_panel_only_when_shown(setup):
+    room, host, phone = setup
+    from rooms.models import Movie
+    Movie.objects.update(blurb="A boy and a guitar.")
+    host.post(reverse("host_start", args=[room.code]))
+    assert "about the movie" in host.get(reverse("host_stage", args=[room.code])).content.decode()
+    room.settings = {**room.settings, "show_on": "host"}
+    room.save()
+    html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "about the movie" not in html and "A boy and a guitar." not in html
