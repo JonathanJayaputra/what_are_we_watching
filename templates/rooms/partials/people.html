@@ -1,18 +1,28 @@
-{# Host's view of who joined. Refetched on every "people" event. #}
-<div class="flex flex-wrap items-center gap-2">
-  <span class="font-button text-lg lowercase text-neutral-300">in the room</span>
-  {% for p in members %}
-    <span class="group flex items-center gap-1.5 rounded-full bg-white/10 py-0.5 pl-2.5 pr-1 text-sm"
-          title="{% if p.rater %}Claimed {{ p.rater.name }}'s ratings{% else %}Not in the sheet{% endif %}{% if not p.online %} · away{% endif %}">
-      <span class="h-1.5 w-1.5 rounded-full {% if p.online %}bg-emerald-400{% else %}bg-neutral-500{% endif %}" aria-hidden="true"></span>
-      {{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-neutral-400">({{ p.rater.name }})</span>{% endif %}
-      {% if p.progress %}<span class="text-xs {% if p.progress.0 == p.progress.1 %}text-emerald-300{% else %}text-neutral-400{% endif %}" title="Gaps rated">{{ p.progress.0 }}/{{ p.progress.1 }}</span>{% endif %}
-      <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}" hx-target="#people"
-              hx-confirm="Remove {{ p.name }} from the room?" aria-label="Remove {{ p.name }}"
-              class="rounded-full px-1.5 text-neutral-400 hover:bg-white/20 hover:text-white">×</button>
-    </span>
-  {% empty %}
-    <span class="text-sm text-neutral-400">No one yet.</span>
-  {% endfor %}
-  <span class="ml-auto text-sm text-neutral-400">Join at <a class="underline hover:text-white" href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a></span>
+{% comment %}Host's view of who joined: a popout in the bottom right. Refetched on every "people"
+event; open or closed is kept in Alpine.store("open"), so refetches don't close it.{% endcomment %}
+<div x-data @click.outside="$store.open.is('people') && $store.open.toggle('people')" class="flex flex-col items-end gap-2">
+  <div x-show="$store.open.is('people')" x-cloak
+       class="max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-3 overflow-y-auto bg-neutral-900 p-4 shadow-2xl ring-1 ring-white/15">
+    <div class="flex flex-wrap items-center gap-2">
+      {% for p in members %}
+        <span class="group flex items-center gap-1.5 rounded-full bg-white/10 py-0.5 pl-2.5 pr-1 text-sm"
+              title="{% if p.rater %}Claimed {{ p.rater.name }}'s ratings{% else %}Not in the sheet{% endif %}{% if not p.online %} · away{% endif %}">
+          <span class="h-1.5 w-1.5 rounded-full {% if p.online %}bg-emerald-400{% else %}bg-neutral-500{% endif %}" aria-hidden="true"></span>
+          {{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-neutral-400">({{ p.rater.name }})</span>{% endif %}
+          {% if p.progress %}<span class="text-xs {% if p.progress.0 == p.progress.1 %}text-emerald-300{% else %}text-neutral-400{% endif %}" title="Gaps rated">{{ p.progress.0 }}/{{ p.progress.1 }}</span>{% endif %}
+          <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}" hx-target="#people"
+                  hx-confirm="Remove {{ p.name }} from the room?" aria-label="Remove {{ p.name }}"
+                  class="rounded-full px-1.5 text-neutral-400 hover:bg-white/20 hover:text-white">×</button>
+        </span>
+      {% empty %}
+        <span class="text-sm text-neutral-400">No one yet.</span>
+      {% endfor %}
+    </div>
+    <p class="break-all text-sm text-neutral-400">Join at <a class="underline hover:text-white" href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a></p>
+  </div>
+  <button type="button" @click="$store.open.toggle('people')" :aria-expanded="$store.open.is('people')"
+          class="flex h-10 items-center gap-2 bg-neutral-900 px-4 font-button text-lg lowercase shadow-lg ring-1 ring-white/15 hover:bg-neutral-800">
+    in the room · {{ members|length }}
+    <span class="text-neutral-400" x-text="$store.open.is('people') ? '−' : '+'" aria-hidden="true">+</span>
+  </button>
 </div>

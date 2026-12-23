@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static room_extras %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
-{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 py-6 sm:px-8{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-8{% endblock %}
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
 <script>
@@ -39,10 +39,6 @@
     </p>
   </header>
 
-  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
-           class="rounded-2xl bg-black/40 px-4 py-2 backdrop-blur">
-    {% include "rooms/partials/people.html" %}
-  </section>
 
   <div class="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
     <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl bg-black/40 p-4 backdrop-blur">
@@ -65,4 +61,9 @@
   </form>
 
   {% include "rooms/partials/quick_add_modal.html" %}
+  {# Who's here: a popout in the bottom right, closed by default #}
+  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
+           class="fixed bottom-3 right-3 z-30 sm:bottom-4 sm:right-4">
+    {% include "rooms/partials/people.html" %}
+  </section>
 {% endblock %}

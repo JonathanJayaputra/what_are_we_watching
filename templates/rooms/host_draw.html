@@ -6,7 +6,7 @@
 <script src="{% asset 'js/stage.js' %}" defer></script>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
-{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-4 px-4 py-6 sm:px-8{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-4 px-4 pb-16 pt-6 sm:px-8{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
     <a href="{% url 'create_room' %}" class="font-button text-xl lowercase text-neutral-300 hover:text-white">← rooms</a>
@@ -14,10 +14,11 @@
       room code <span class="ml-2 rounded-lg normal-case bg-white px-3 py-1 font-mono text-3xl tracking-[0.3em] text-black">{{ room.code }}</span>
     </p>
   </header>
-  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body"
-           class="rounded-2xl bg-black/40 px-4 py-2 backdrop-blur">
-    {% include "rooms/partials/people.html" %}
-  </section>
   {% include "rooms/partials/stage.html" %}
   {% include "rooms/partials/quick_add_modal.html" %}
+  {# Who's here: a popout in the bottom right, closed by default #}
+  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body"
+           class="fixed bottom-3 right-3 z-30 sm:bottom-4 sm:right-4">
+    {% include "rooms/partials/people.html" %}
+  </section>
 {% endblock %}
