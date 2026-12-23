@@ -1,0 +1,55 @@
+import csv
+
+from tools.format_sheet import convert, guess_franchises, main, split_title
+
+
+def test_split_title():
+    assert split_title("Shrek") == ("Shrek", None)
+    assert split_title("Shrek 2") == ("Shrek", 2)
+    assert split_title("Shrek the Third") == ("Shrek", 3)
+    assert split_title("Jumanji: The Next Level (2019)") == ("Jumanji", None)
+    assert split_title("Mockingjay \u2013 Part 1") == ("Mockingjay", None)
+    assert split_title("Rocky IV") == ("Rocky", 4)
+    assert split_title("Kung Fu Panda 3") == ("Kung Fu Panda", 3)
+
+
+def test_guess_franchises_orders_series():
+    titles = [
+        "Shrek the Third", "Coco", "Shrek", "Shrek 2",
+        "Harry Potter and the Philosopher's Stone", "Harry Potter and the Chamber of Secrets",
+        "The Dark Crystal", "The Dark Knight",  # share only "The Dark": not a series
+        "Sharknado", "Sharknado: The 4th Awakens", "Sharknado 2: The Second One",
+    ]
+    g = guess_franchises(titles)
+    assert g[2] == ("Shrek", 1) and g[3] == ("Shrek", 2) and g[0] == ("Shrek", 3)
+    assert g[4][0] == g[5][0] == "Harry Potter"
+    assert 1 not in g and 6 not in g and 7 not in g
+    assert [g[i] for i in (8, 10, 9)] == [("Sharknado", 1), ("Sharknado", 2), ("Sharknado", 3)]
+
+
+def test_convert_drops_bookkeeping_and_warns():
+    rows = [
+        ["Movie", "Runtime", "Column 1", "Alice", "Bob", "Name", "Column 2", "Total", "Rank", "ID"],
+        ["Shrek", "90", "", "8", "7", "", "", "7.5", "1", "1"],
+        ["Shrek 2", "", "", "", "", "", "", "", "", "2"],
+        ["", "", "", "", "", "", "", "", "", ""],
+    ]
+    out, warnings = convert(rows)
+    assert out[0] == ["movie", "runtime", "franchise", "franchise_order", "Alice", "Bob",
+                      "image", "blurb", "trailer"]
+    assert out[1] == ["Shrek", "90", "Shrek", 1, "8", "7", "", "", ""]
+    assert out[2][:4] == ["Shrek 2", "", "Shrek", 2]
+    assert warnings == ["Shrek 2: no runtime", "Shrek 2: no ratings"]
+
+
+def test_main_round_trips_through_importer(tmp_path):
+    from rooms.importer import parse
+
+    src = tmp_path / "old.csv"
+    src.write_text("Movie,Runtime,Alice,Total,Rank\nCoco,105,9,9,1\nUp,96,8,8,2\n", encoding="utf-8")
+    dest = tmp_path / "new.csv"
+    main([str(src), str(dest)])
+    rows = list(csv.reader(dest.open(encoding="utf-8")))
+    assert rows[0][:5] == ["movie", "runtime", "franchise", "franchise_order", "Alice"]
+    result = parse(dest.read_bytes(), "new.csv")
+    assert [m.title for m in result.movies] == ["Coco", "Up"] and result.raters == ["Alice"]

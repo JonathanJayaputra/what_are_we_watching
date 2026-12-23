@@ -18,6 +18,14 @@ docker compose exec web python manage.py createsuperuser
 
 Optional: copy `.env.example` to `.env` to change passwords or add the tunnel hostname.
 
+## Convert the old sheet
+
+```sh
+.venv/Scripts/python tools/format_sheet.py ranks.csv movies.csv
+```
+
+Drops the bookkeeping columns (Column 1/2, Name, Total, Rank, ID), guesses franchise and franchise order from titles, and leaves image, blurb and trailer blank for you to fill in. Check the guessed franchises before uploading.
+
 ## Tests (venv)
 
 ```sh

@@ -1,10 +1,33 @@
 {% extends "base.html" %}
 {% block title %}create room · what are we watching?{% endblock %}
 {% block content %}
-  <p class="font-button text-4xl lowercase">signed in as {{ user.get_username }}</p>
-  <p class="mt-4 font-button text-xl text-neutral-300">Room creation is coming next.</p>
-  <form method="post" action="{% url 'logout' %}" class="mt-10">
+  <form method="post">
     {% csrf_token %}
-    <button type="submit" class="pill">log out</button>
+    <button type="submit" class="pill">new room</button>
   </form>
+
+  {% if rooms %}
+    <section class="mt-12 w-full max-w-sm text-center">
+      <h2 class="font-button text-2xl lowercase text-neutral-300">your open rooms</h2>
+      <ul class="mt-4 space-y-3">
+        {% for room in rooms %}
+          <li>
+            <a href="{% url 'host_room' room.code %}"
+               class="flex items-baseline justify-between rounded-full bg-white/10 px-6 py-3 hover:bg-white/20">
+              <span class="font-mono text-2xl tracking-[0.3em]">{{ room.code }}</span>
+              <span class="text-sm text-neutral-300">{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <div class="mt-12 flex items-center gap-6 font-button text-xl lowercase text-neutral-300">
+    <span>signed in as {{ user.get_username }}</span>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="underline hover:text-white">log out</button>
+    </form>
+  </div>
 {% endblock %}

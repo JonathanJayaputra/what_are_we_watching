@@ -12,7 +12,7 @@
 </head>
 <body class="min-h-screen overflow-x-hidden bg-ink text-white antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   {% include "partials/filmstrip.html" %}
-  <main class="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-12">
+  <main class="{% block main_class %}relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-12{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -1,0 +1,67 @@
+<form hx-post="{% url 'upload_movies' room.code %}" hx-encoding="multipart/form-data"
+      hx-target="#movie-panel" hx-disabled-elt="find button"
+      {% if movies %}hx-confirm="Replace the current {{ movies|length }} movies with this upload?"{% endif %}
+      x-data="{ paste: false }" class="space-y-3">
+  <div class="flex flex-wrap items-center gap-3">
+    <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx"
+           class="text-sm text-neutral-300 file:mr-3 file:rounded-full file:border-0 file:bg-white file:px-4 file:py-2 file:font-button file:text-lg file:text-black hover:file:bg-neutral-200">
+    <button type="button" @click="paste = !paste" class="text-sm text-neutral-300 underline hover:text-white"
+            x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
+    <button type="submit" class="ml-auto rounded-full bg-white px-5 py-2 font-button text-lg lowercase text-black hover:bg-neutral-200 disabled:opacity-50">
+      {% if movies %}replace list{% else %}load movies{% endif %}
+    </button>
+  </div>
+  <textarea x-show="paste" x-cloak name="pasted" rows="5" placeholder="Paste rows here, header row first"
+            class="w-full rounded-xl border-0 bg-white/90 p-3 font-mono text-sm text-black"></textarea>
+  <p class="text-xs text-neutral-400">
+    Columns: movie, runtime, franchise, franchise order, image, blurb, trailer, then one column per person (ratings 1–10).
+  </p>
+</form>
+
+{% if error %}
+  <p class="mt-3 rounded-xl bg-red-500/20 p-3 text-sm text-red-200" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if report %}
+  <div class="mt-3 rounded-xl bg-white/10 p-3 text-sm text-neutral-200" role="status">
+    Loaded {{ report.movies|length }} movies and {{ report.raters|length }} people{% if report.raters %} ({{ report.raters|join:", " }}){% endif %}.
+    {% if report.clamped %}<br>{{ report.clamped }} rating{{ report.clamped|pluralize }} pulled into 1–10.{% endif %}
+    {% if report.ignored_columns %}<br>Ignored columns: {{ report.ignored_columns|join:", " }}.{% endif %}
+    {% if report.skipped %}
+      <details class="mt-1"><summary class="cursor-pointer">Skipped {{ report.skipped|length }} row{{ report.skipped|pluralize }}</summary>
+        <ul class="mt-1 list-disc pl-5">{% for s in report.skipped %}<li>{{ s }}</li>{% endfor %}</ul>
+      </details>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if movies %}
+  <p class="mt-4 text-sm text-neutral-400">
+    {% if room.source_name %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
+  </p>
+  <ol class="mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+    {% for m in movies %}
+      <li class="flex items-center gap-3 rounded-xl bg-white/5 p-2">
+        <span class="w-10 shrink-0 text-center font-button text-2xl text-neutral-300">{{ m.rank|default:"–" }}</span>
+        {% if m.image %}
+          <img src="{{ m.image }}" alt="" loading="lazy" referrerpolicy="no-referrer"
+               class="h-14 w-10 shrink-0 rounded object-cover">
+        {% else %}
+          <div class="h-14 w-10 shrink-0 rounded bg-white/10"></div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <p class="truncate font-medium">{{ m.title }}</p>
+          <p class="truncate text-xs text-neutral-400">
+            {{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}{% if m.trailer %} · trailer{% endif %}
+          </p>
+        </div>
+        <div class="shrink-0 text-right">
+          <p class="font-button text-xl">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
+          <p class="text-xs text-neutral-400">{{ m.votes }} rating{{ m.votes|pluralize }}</p>
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p class="mt-6 text-center font-button text-2xl lowercase text-neutral-400">no movies loaded yet</p>
+{% endif %}

@@ -49,7 +49,7 @@ services:
   tailwind:
     image: node:22-alpine
     working_dir: /app
-    command: npx --yes tailwindcss@3.4.17 -i static/src/input.css -o static/css/app.css --watch=always
+    command: npx --yes tailwindcss@3.4.17 -i static/src/input.css -o static/css/app.css --watch=always --poll
     volumes:
       - .:/app
 
