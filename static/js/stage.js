@@ -8,6 +8,8 @@ document.addEventListener("alpine:init", () => {
   // Where each pick's cycle is up to, so a stage refetched mid-cycle (a vote, someone joining)
   // carries on cutting from there and lands on time, instead of starting over or showing the pick.
   const cycles = {};
+  // The lineup movie whose grip had focus when the arrow keys moved it (focus it again once redrawn)
+  let refocus = null;
   Alpine.data("stage", () => ({
     revealed: true,
     frame: null,
@@ -195,6 +197,71 @@ document.addEventListener("alpine:init", () => {
       this.wait = setTimeout(go, Math.max(Number(this.$el.dataset.volatile || 0), 0) * 1000);
     },
     destroy() { clearTimeout(this.wait); },
+  }));
+
+  // The presenter's lineup, reordered by dragging a row's grip (mouse or touch), or with the
+  // arrow keys on a focused grip. The new order is posted and the stage comes back redrawn.
+  //   <ol x-data="lineupSort" data-url="/room/X/lineup/order/">
+  //     <li data-movie="7"><button @pointerdown="grab" @keydown.up.prevent="nudge(-1)" ...>
+  Alpine.data("lineupSort", () => ({
+    init() {
+      this.$el.scrollTop = this.$el.scrollHeight;
+      if (refocus) this.$el.querySelector(`li[data-movie="${refocus}"] button`)?.focus();
+      refocus = null;
+    },
+    rows(list) { return [...list.querySelectorAll(":scope > li[data-movie]")]; },
+    order(list) { return this.rows(list).map((li) => li.dataset.movie).join(","); },
+    save(list, before) {
+      const order = this.order(list);
+      if (order === before) return;
+      htmx.ajax("POST", list.dataset.url, { target: "#stage", swap: "outerHTML", values: { order } });
+    },
+    grab(event) {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      const row = event.currentTarget.closest("li");
+      const list = row.parentElement;
+      const before = this.order(list);
+      // Listened for on the window: moving the row in the page drops pointer capture on its grip
+      const id = event.pointerId;
+      row.classList.add("is-dragging");
+      const move = (e) => {
+        if (e.pointerId !== id) return;
+        // Edge scrolling, for a lineup longer than the bar
+        const box = list.getBoundingClientRect();
+        if (e.clientY < box.top + 24) list.scrollTop -= 8;
+        else if (e.clientY > box.bottom - 24) list.scrollTop += 8;
+        // Put the row before the first other row whose middle is below the pointer
+        const next = this.rows(list).find((li) => {
+          if (li === row) return false;
+          const r = li.getBoundingClientRect();
+          return e.clientY < r.top + r.height / 2;
+        });
+        if (next !== row.nextElementSibling) list.insertBefore(row, next || null);
+      };
+      const drop = (e) => {
+        if (e.pointerId !== id) return;
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", drop);
+        removeEventListener("pointercancel", drop);
+        row.classList.remove("is-dragging");
+        this.save(list, before);
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", drop);
+      addEventListener("pointercancel", drop);
+    },
+    nudge(event, step) {
+      const row = event.currentTarget.closest("li");
+      const list = row.parentElement;
+      const rows = this.rows(list);
+      const to = rows[rows.indexOf(row) + step];
+      if (!to) return;
+      const before = this.order(list);
+      refocus = row.dataset.movie;
+      list.insertBefore(row, step < 0 ? to : to.nextElementSibling);
+      this.save(list, before);
+    },
   }));
 
   Alpine.data("afterReveal", () => ({

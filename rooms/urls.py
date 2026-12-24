@@ -22,6 +22,7 @@ urlpatterns = [
     path("room/<str:code>/quick-add/", views.quick_add, name="quick_add"),
     path("room/<str:code>/quick-add/add/", views.quick_add_movie, name="quick_add_movie"),
     path("room/<str:code>/movies/<int:movie_id>/remove/", views.remove_movie, name="remove_movie"),
+    path("room/<str:code>/lineup/order/", views.reorder_lineup, name="reorder_lineup"),
     path("room/<str:code>/lineup/<int:movie_id>/remove/", views.remove_from_lineup, name="remove_from_lineup"),
     path("room/<str:code>/download/<str:kind>.csv", views.host_download, name="host_download"),
     path("room/<str:code>/new-night/", views.host_new_night, name="host_new_night"),

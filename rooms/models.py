@@ -192,6 +192,8 @@ class Pick(models.Model):
     returned = models.BooleanField(default=False)  # rejected, but back in the pool
     added = models.BooleanField(default=False)  # put in the lineup by the host, not drawn
     reel = models.JSONField(default=list, blank=True)  # [{title, image}] the cycle animation cuts through
+    # Where the host dragged it in the lineup; None until the host reorders (then draw order).
+    position = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["number"]

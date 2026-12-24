@@ -178,3 +178,31 @@ def test_lineup_edit_after_the_night(host):
     client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": shrek.pk})
     assert [m.title for m in night.lineup(room)] == ["Shrek"]
     assert "Take Shrek out of the lineup" in client.get(reverse("host_room", args=["ABCD"])).content.decode()
+
+
+@pytest.mark.django_db
+def test_lineup_reorder(host):
+    from rooms import night
+    room, client = host
+    room.settings = {**room.settings, "draw_method": "best", "cycle_animation": False, "time_hours": 6}
+    room.save()
+    client.post(reverse("host_start", args=["ABCD"]))
+    for title in ("Up", "Shrek"):
+        night.add_to_lineup(room, room.movies.get(title=title))
+    up, shrek = room.movies.get(title="Up"), room.movies.get(title="Shrek")
+    html = client.get(reverse("host_room", args=["ABCD"])).content.decode()
+    assert 'x-data="lineupSort"' in html and "Move Up (drag, or arrow keys)" in html
+
+    html = client.post(reverse("reorder_lineup", args=["ABCD"]), {"order": f"{shrek.pk},{up.pk}"}).content.decode()
+    assert [m.title for m in night.lineup(room)] == ["Shrek", "Up"]
+    assert html.index("Move Shrek") < html.index("Move Up")  # the stage comes back in the new order
+
+    # a movie that joins later goes to the end
+    night.override(night.current_pick(room), "accept")  # Coco
+    assert [m.title for m in night.lineup(room)] == ["Shrek", "Up", "Coco"]
+
+    # a stale order (the lineup changed meanwhile) or junk changes nothing
+    for order in (f"{up.pk},{shrek.pk}", "x,y"):
+        html = client.post(reverse("reorder_lineup", args=["ABCD"]), {"order": order}).content.decode()
+        assert 'role="alert"' in html
+    assert [m.title for m in night.lineup(room)] == ["Shrek", "Up", "Coco"]

@@ -323,6 +323,17 @@ def remove_from_lineup(room, movie_id, now=None):
         _decide(pick, now or timezone.now(), status=Pick.SKIPPED, by_host=True)
 
 
+@transaction.atomic
+def reorder_lineup(room, movie_ids):
+    """The host dragged the lineup into a new order: movie_ids is the whole lineup, top first."""
+    picks = {p.movie_id: p for p in Pick.objects.select_for_update().filter(room=room, status=Pick.PASSED)}
+    if sorted(movie_ids) != sorted(picks):
+        raise NotNow("The lineup changed while you were dragging. Try again.")
+    for i, movie_id in enumerate(movie_ids):
+        picks[movie_id].position = i
+    Pick.objects.bulk_update(picks.values(), ["position"])
+
+
 # --- host overrides ---------------------------------------------------------
 
 OVERRIDES = {"accept": Pick.PASSED, "reject": Pick.REJECTED, "skip": Pick.SKIPPED}
@@ -352,8 +363,13 @@ def override(pick, action):
 
 def lineup(room):
     """Movies in the lineup, in watch order: draw order, except that with "watch picked
-    films in series order" each series' films are put in order within the slots they hold."""
-    movies = [p.movie for p in Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")]
+    films in series order" each series' films are put in order within the slots they hold. Once the host has
+    dragged the lineup into an order, that order wins, and movies that join later go last."""
+    picks = list(Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie"))
+    if any(p.position is not None for p in picks):
+        picks.sort(key=lambda p: (p.position is None, p.position or 0, p.number))
+        return [p.movie for p in picks]
+    movies = [p.movie for p in picks]
     if not room.options["series_in_order"]:
         return movies
     slots = {}

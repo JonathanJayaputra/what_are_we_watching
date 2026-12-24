@@ -636,6 +636,20 @@ def remove_from_lineup(request, code, movie_id):
 
 @login_required
 @require_POST
+def reorder_lineup(request, code):
+    """The host dragged a lineup movie to a new place. order: the movie ids, top first."""
+    def act(room):
+        try:
+            ids = [int(x) for x in request.POST.get("order", "").split(",") if x]
+        except ValueError:
+            raise night.NotNow("Couldn't read the new order.")
+        night.reorder_lineup(room, ids)
+        notify(room, "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
 def remove_movie(request, code, movie_id):
     """Take a movie off the list. Its ratings are kept, so quick add can put it back."""
     room = _lobby_room(request, code)
