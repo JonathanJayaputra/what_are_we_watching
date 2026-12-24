@@ -56,7 +56,7 @@ def test_a_whole_night(setup, monkeypatch):
     html = host.post(reverse("host_next", args=[room.code])).content.decode()
     room.refresh_from_db()
     assert room.phase == Room.DONE and sent[-1] == "phase"
-    assert "Tonight&#x27;s lineup" in html or "Tonight's lineup" in html
+    assert "Now showing" in html
     assert "Coco" in phone.get(reverse("joiner_room", args=[room.code])).content.decode()
 
 
@@ -169,7 +169,7 @@ def test_joiner_pitch(setup):
     host.post(reverse("host_start", args=[room.code]))
     assert "stop the clock" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
-    assert "Period." in html and "stop the clock" not in html and '"done": "1"' in html
+    assert "That's all" in html and "stop the clock" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "end the pitch" in html and "Sam is pitching" in html and "Voting is paused" in html
     assert "pause timer" in html
@@ -181,7 +181,7 @@ def test_joiner_pitch(setup):
     assert 'data-pitch-paused=""' in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()  # finished early
-    assert "Period." not in html and "text-smoke\">paused</span>" not in html
+    assert "That's all" not in html and "text-smoke\">paused</span>" not in html
     assert "is pitching" not in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "not pitching" in phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()
 

@@ -1,5 +1,5 @@
 {% load room_extras %}{% comment %}The final lineup, once the night is over (main screen and phones). The heading and totals stay at the top and the buttons at the foot; only the list scrolls (its bar hidden).{% endcomment %}
-      <h2 class="letterboard shrink-0 text-5xl sm:text-6xl">Tonight's lineup</h2>
+      <h2 class="letterboard shrink-0 text-5xl sm:text-6xl">Now showing</h2>
       {% if lineup %}
         <p class="label shrink-0 text-paper/80">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
         <ol class="tv-scroll min-h-0 w-full max-w-2xl flex-1 space-y-2 overflow-y-auto text-left">

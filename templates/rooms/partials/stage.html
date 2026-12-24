@@ -52,7 +52,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
           <p class="font-ui text-sm uppercase leading-none" aria-live="polite">
             <span x-show="!open" class="text-smoke">get ready…</span>
-            <span x-show="open" x-cloak class="inline-flex items-center gap-2">{% if pick.paused_at %}<span class="text-smoke">paused</span>{% elif locking_in %}<span class="text-gold">locking in</span>{% endif %}<span class="flap" x-text="left"></span><span class="text-smoke">{{ voted }}/{{ expected }} voted</span></span>
+            <span x-show="open" x-cloak class="inline-flex items-center gap-2">{% if pick.paused_at %}<span class="text-smoke">paused</span>{% elif locking_in %}<span>locking in</span>{% endif %}<span class="flap" x-text="left"></span><span class="text-smoke">{{ voted }}/{{ expected }} voted</span></span>
           </p>
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
@@ -68,7 +68,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% if pitching and not is_host and my_pitch %}
             {# Your pitch: the slot is one button, the same size as "stop the clock", to end it early #}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                    class="btn btn-board h-10 py-0 text-xs normal-case ring-gold hover:ring-gold-light">Period. <span class="flap" x-text="pitchLeft"></span></button>
+                    class="btn btn-board h-10 py-0 text-xs normal-case ring-gold hover:ring-gold-light">That's all <span class="flap" x-text="pitchLeft"></span></button>
           {% elif pitching and not is_host %}
             <div class="flex h-10 items-center gap-2 px-3 ring-1 ring-inset ring-gold font-ui text-xs uppercase tracking-[0.2em]" role="status">
               <span>{{ pitch_name }} is pitching</span>{% if pitch_paused %}<span class="text-smoke">paused</span>{% endif %}<span class="flap" x-text="pitchLeft"></span>
