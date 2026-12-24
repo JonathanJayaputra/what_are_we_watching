@@ -4,7 +4,8 @@ Sizes follow the bar's width (--bar), so the code always fits. On the main scree
 sound on/off button sits to the left of the people list, level with its last line, so it stays
 at the foot of the screen however many people join (see sound.js).{% endcomment %}
 <div class="flex h-full flex-col items-end justify-between px-[min(1.2vw,1.5rem)] pb-[2.5vh] pt-[1.2vh]">
-  <p class="font-ui text-[length:min(5.6vh,calc(var(--bar)*0.17))] leading-none tracking-[0.25em] text-tv-mauve">
+  {# The code, the people and the speaker stay above the cover when the show starts (z-40; see startShow in host.html) #}
+  <p class="relative z-40 font-ui text-[length:min(5.6vh,calc(var(--bar)*0.17))] leading-none tracking-[0.25em] text-tv-mauve">
     <span class="sr-only">room code</span>{{ room.code }}
   </p>
   {% if with_settings %}
@@ -12,7 +13,7 @@ at the foot of the screen however many people join (see sound.js).{% endcomment 
       {% include "rooms/partials/settings_panel.html" %}
     </div>
   {% endif %}
-  <div class="relative flex flex-col items-end">
+  <div class="relative z-40 flex flex-col items-end">
   <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body">
     {% include "rooms/partials/people_tv.html" %}
   </section>

@@ -37,7 +37,7 @@ the same on any TV.{% endcomment %}
       </ol>
       {# When the night ends while the screen is open they fold away (collapse-away); a page opened after the end doesn't show them #}
       {% if room.phase != "done" or pick %}
-        <div class="{% if room.phase == 'done' %}collapse-away {% endif %}mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">
+        <div id="lineup-controls" class="{% if room.phase == 'done' %}collapse-away {% endif %}mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">
           <span>{% include "rooms/partials/lineup_total.html" with what="left" %}</span>
           <button type="button" @click="$dispatch('quick-add')" class="uppercase hover:text-tv-straw" aria-label="Add to the lineup">+ quick add</button>
           {% if pick %}
@@ -67,11 +67,11 @@ the same on any TV.{% endcomment %}
 
   <aside class="frame-bar frame-right relative">
     {% include "rooms/partials/room_bar.html" with with_sound=True %}
-      {# Next movie: an arrow on the right once this one is decided. When no movie is left that could be drawn (all used, skipped, too long or ruled out by franchise limits), it goes to the end screen by itself once the verdict has shown (autoEnd). #}
+      {# Next movie: an arrow on the right once this one is decided. When no movie is left that could be drawn (all used, skipped, too long or ruled out by franchise limits), it's hidden and presses itself to go to the end screen once the verdict has shown (autoEnd). #}
       {% if pick and pick.status != "voting" and room.phase != "done" %}
         <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
                 {% if nothing_left %}x-data="autoEnd"{% endif %}
-                class="absolute right-[min(1.2vw,1.5rem)] top-1/2 -translate-y-1/2 px-2 font-mono text-[3.4vh] text-tv-white hover:text-tv-straw disabled:opacity-40"
+                class="{% if nothing_left %}hidden {% endif %}absolute right-[min(1.2vw,1.5rem)] top-1/2 -translate-y-1/2 px-2 font-mono text-[3.4vh] text-tv-white hover:text-tv-straw disabled:opacity-40"
                 aria-label="{% if nothing_left %}Nothing left to draw: to the lineup{% else %}Draw next{% endif %}" title="{% if nothing_left %}Nothing left to draw: to the lineup{% else %}Draw next{% endif %}">→</button>
       {% endif %}
 

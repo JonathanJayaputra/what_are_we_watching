@@ -163,6 +163,36 @@
   to { max-height: 0; opacity: 0; margin-top: 0; }
 }
 body[data-loaded-phase="done"] .collapse-away { display: none; }
+
+/* Starting the show (startShow in host.html): the left bar's colour sweeps across from the bar,
+   3, 2, 1 counts in the middle, then the cover pulls back to the right. The room code, the people
+   and the speaker sit above it (z-40). */
+.show-cover { position: fixed; inset: 0; z-index: 30; background: #231d20; pointer-events: none;
+  animation: show-cover-in 0.6s cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes show-cover-in { from { clip-path: inset(0 calc(100% - var(--from, 0px)) 0 0); } to { clip-path: inset(0); } }
+.show-cover-out { animation: show-cover-out 0.8s cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes show-cover-out { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+.show-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: "Instrument Serif", serif; font-size: 32vh; line-height: 1; color: #f6f1ea; }
+.show-count-in { animation: show-count-in 1s ease-out both; }
+@keyframes show-count-in { from { opacity: 0; transform: scale(1.15); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } to { opacity: 0; } }
+.slide-up-in { animation: slide-up-in 0.8s cubic-bezier(0.16, 0.84, 0.3, 1) 0.25s both; }
+@keyframes slide-up-in { from { transform: translateY(40vh); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* The screen wash between pages (creating, entering and joining a room; wipe.js): the left bar's
+   colour sweeps in from the left, the next page loads under it, and it pulls back to the right.
+   The arriving half is html.wipe-arrive, set in base.html's head before the page paints. */
+.wipe-cover { position: fixed; inset: 0; z-index: 60; background: #231d20; pointer-events: none;
+  animation: show-cover-in 0.5s cubic-bezier(0.65, 0, 0.35, 1) both; }
+html.wipe-arrive body::after { content: ""; position: fixed; inset: 0; z-index: 60; background: #231d20; pointer-events: none;
+  animation: show-cover-out 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.1s both; }
+/* Back to the lobby after the night (reset): the room screen slides up from the bottom */
+html.rise-arrive body { overflow: hidden; }
+html.rise-arrive .frame { animation: rise-in 1.2s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  html.wipe-arrive body::after, .wipe-cover { display: none; }
+  html.rise-arrive .frame { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) { .collapse-away { animation-duration: 1ms; } }
 .tv-scroll::-webkit-scrollbar { display: none; }
 

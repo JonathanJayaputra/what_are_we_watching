@@ -17,6 +17,10 @@
 
   function reload() {
     done = true;
+    // Leaving the end of the night (the host reset the room): the lobby slides up (base.html)
+    if (body.dataset.roomPhase === "done" || document.getElementById("stage")?.dataset.phase === "done") {
+      sessionStorage.setItem("waww:rise", "1");
+    }
     location.reload();
   }
 

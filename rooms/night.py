@@ -15,6 +15,9 @@ from .models import Member, Pick, Room, Vote
 from .services import franchise_limits, franchise_starts, ranked_movies
 
 CYCLE_SECONDS = 3.5  # length of the cycle animation; voting opens when it lands
+# The first draw of the night starts this much later: the main screen covers over, counts 3, 2, 1
+# and pulls the cover back as the cycle starts (startShow in host.html)
+START_LEAD_SECONDS = 3.5
 
 
 class NotNow(Exception):
@@ -68,12 +71,13 @@ def start(room):
         raise NotNow("Load some movies first.")
     room.phase = Room.DRAWING
     room.save(update_fields=["phase"])
-    return draw_next(room)
+    return draw_next(room, lead=START_LEAD_SECONDS)
 
 
 @transaction.atomic
-def draw_next(room, rng=None):
-    """Draw the next movie, or end the night if nothing is left. Returns the Pick or None."""
+def draw_next(room, rng=None, lead=0):
+    """Draw the next movie, or end the night if nothing is left. Returns the Pick or None.
+    lead: seconds before the cycle animation starts (the reveal moves later by that much)."""
     room = Room.objects.select_for_update().get(pk=room.pk)
     if room.phase != Room.DRAWING:
         raise NotNow("The room isn't drawing.")
@@ -90,7 +94,7 @@ def draw_next(room, rng=None):
         room.save(update_fields=["phase"])
         return None
     now = timezone.now()
-    reveal = now + timedelta(seconds=CYCLE_SECONDS if opts["cycle_animation"] else 0)
+    reveal = now + timedelta(seconds=lead + (CYCLE_SECONDS if opts["cycle_animation"] else 0))
     return Pick.objects.create(
         room=room,
         movie=movie,

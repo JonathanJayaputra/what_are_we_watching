@@ -357,3 +357,15 @@ def test_reset_keeping_the_lineup_keeps_its_order(room):
     room.refresh_from_db()
     assert room.phase == Room.LOBBY and [m.title for m in night.lineup(room)] == ["Up", "Shrek 2"]
     assert not Pick.objects.filter(room=room).exclude(status=Pick.PASSED).exists()
+
+
+@pytest.mark.django_db
+def test_the_first_draw_waits_for_the_countdown(room, monkeypatch):
+    monkeypatch.setattr("rooms.night.START_LEAD_SECONDS", 4.0)
+    room.settings = {**room.settings, "cycle_animation": True}
+    room.save()
+    pick = night.start(room)
+    assert abs((pick.reveal_at - pick.created_at).total_seconds() - (4.0 + night.CYCLE_SECONDS)) < 0.5
+    night.override(pick, "accept")
+    nxt = night.draw_next(room)  # later draws don't wait
+    assert abs((nxt.reveal_at - nxt.created_at).total_seconds() - night.CYCLE_SECONDS) < 0.5

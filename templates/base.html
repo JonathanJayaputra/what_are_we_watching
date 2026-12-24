@@ -8,6 +8,18 @@
   <link rel="preload" href="{% static 'fonts/dm-mono-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="{% static 'fonts/instrument-serif-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+  <script>
+    // Arriving through a page transition (wipe.js: the screen wash; rise: back to the lobby after
+    // the night): mark the page before it paints, so it starts covered / below the screen.
+    for (const kind of ["wipe", "rise"]) {
+      if (sessionStorage.getItem("waww:" + kind)) {
+        sessionStorage.removeItem("waww:" + kind);
+        document.documentElement.classList.add(kind + "-arrive");
+        setTimeout(() => document.documentElement.classList.remove(kind + "-arrive"), 1500);
+      }
+    }
+  </script>
+  <script src="{% asset 'js/wipe.js' %}" defer></script>
   <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   <script>
     document.addEventListener("alpine:init", () => {

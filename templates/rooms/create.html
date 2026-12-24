@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}create room · what are we watching?{% endblock %}
 {% block content %}
-  <form method="post">
+  <form method="post" data-wipe>
     {% csrf_token %}
     <button type="submit" class="pill">new room</button>
   </form>
@@ -12,7 +12,7 @@
       <ul class="mt-4 space-y-3">
         {% for room in rooms %}
           <li class="flex items-center gap-2">
-            <a href="{% url 'host_room' room.code %}"
+            <a href="{% url 'host_room' room.code %}" data-wipe
                class="btn btn-board btn-lg flex-1 justify-between normal-case tracking-normal">
               <span class="font-ui text-2xl tracking-[0.25em] text-paper">{{ room.code }}</span>
               <span class="text-xs text-smoke">{% if room.phase == "drawing" %}drawing · {% elif room.phase == "done" %}done · {% endif %}{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>

@@ -29,6 +29,7 @@ document.addEventListener("alpine:init", () => {
   // movie typing into the lineup
   const typed = (ch, name = "type") => ch && ch.trim() && sfx(name);
   const tadaFor = new Set();
+  const CYCLE_MS = 3500;  // night.CYCLE_SECONDS
   Alpine.data("stage", () => ({
     revealed: true,
     frame: null,
@@ -47,9 +48,12 @@ document.addEventListener("alpine:init", () => {
       // Until the reveal the pick stays hidden, however often the stage is refetched.
       if (reel.length && revealIn > 0) {
         this.revealed = false;
-        const c = (cycles[d.pickId] ||= { start: Date.now(), i: 0 });
+        const c = (cycles[d.pickId] ||= { i: 0 });
         c.end = Date.now() + revealIn * 1000;
-        this.cycle(reel, c);
+        // The cuts take the last CYCLE_MS before the reveal (the night's first draw waits for the
+        // main screen's 3, 2, 1 before that); opened mid-cycle, they run in the time left
+        c.start ??= Math.max(Date.now(), c.end - CYCLE_MS);
+        this.wait = setTimeout(() => this.cycle(reel, c), Math.max(0, c.start - Date.now()));
       }
       if (!d.voting) return;
       if (d.paused) {
@@ -96,6 +100,7 @@ document.addEventListener("alpine:init", () => {
     destroy() {
       clearInterval(this.timer);
       clearTimeout(this.cut);
+      clearTimeout(this.wait);
     },
 
     // Smash cuts: hard cuts between other movies that slow down, then land on the pick.
