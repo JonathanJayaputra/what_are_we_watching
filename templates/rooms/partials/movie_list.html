@@ -1,6 +1,8 @@
+{% load room_extras %}{% preselected room as chosen %}
+{% if error %}<p class="mt-3 bg-rose/20 p-3 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 {% if movies %}
   <p class="label mt-5 text-paper/80">
-    {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies
+    {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies{% if chosen.count %} · <span class="text-gold-light">{{ chosen.count }} in the lineup already ({{ chosen.minutes|runtime }})</span>{% endif %}
   </p>
   <ol class="tv-scroll mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto">
     {% for m in movies %}
@@ -25,8 +27,14 @@
               <p class="font-ui text-base tabular-nums">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
               <p class="text-xs tracking-[0.1em] text-paper/60">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
             </div>{% endif %}
+            {% if public and m.pk in chosen.ids %}<span class="shrink-0 font-ui text-xs tracking-[0.1em] text-gold-light">in the lineup</span>{% endif %}
           </div>
           {% if not public %}
+            {# Preselect: in the lineup from the start, before anything is drawn #}
+            <button type="button" hx-post="{% url 'preselect_movie' room.code m.pk %}" hx-target="#movie-list"
+                    aria-pressed="{% if m.pk in chosen.ids %}true{% else %}false{% endif %}"
+                    title="{% if m.pk in chosen.ids %}In the lineup from the start: click to take it out{% else %}Put it in the lineup from the start{% endif %}"
+                    class="shrink-0 whitespace-nowrap px-1 font-ui text-xs tracking-[0.1em] {% if m.pk in chosen.ids %}text-gold-light hover:text-rose{% else %}text-paper/50 hover:text-gold-light{% endif %}">{% if m.pk in chosen.ids %}in lineup{% else %}+ lineup{% endif %}</button>
             <button type="button" hx-post="{% url 'remove_movie' room.code m.pk %}" hx-target="#movie-list"
                     hx-confirm="Take {{ m.title }} off the list? Quick add can put it back."
                     aria-label="Take {{ m.title }} off the list" title="Take off the list (quick add can put it back)"

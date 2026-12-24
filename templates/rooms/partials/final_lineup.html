@@ -31,6 +31,12 @@
           <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Reset the room? Tonight\'s draws are cleared (the movie list, people and ratings stay), so download them first.')">
             {% csrf_token %}<button class="underline hover:text-gold-light">reset room</button>
           </form>
+          {% if lineup %}
+            {# Reset, but start the next show with this lineup already in it #}
+            <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Reset the room and start over with these {{ lineup|length }} movie{{ lineup|length|pluralize }} already in the lineup? The rest of tonight\'s draws are cleared.')">
+              {% csrf_token %}<input type="hidden" name="keep_lineup" value="1"><button class="underline hover:text-gold-light">reset, keeping this lineup</button>
+            </form>
+          {% endif %}
           <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
             {% csrf_token %}<button class="underline hover:text-gold-light">close the room</button>
           </form>

@@ -74,7 +74,8 @@ Scrollable movie list with each movie's current rank, centered in the 4:3 middle
 
 - **Take off the list:** the × on a movie row, after a confirmation. The movie keeps its ratings and can be put back from quick add.
 - **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
-- Both are lobby-only: the list is locked once the draw starts.
+- **Preselect:** "+ lineup" on a movie row puts it in the lineup before the show starts (no draw, no vote), if it fits in the time available; it then reads "in lineup" in gold, and clicking it again takes it back out. The list's heading adds "2 in the lineup already (3h 15m)"; joiners' lists mark those movies "in the lineup". Preselected movies count against the time like any other and are never drawn. Taking a movie off the list takes it out of the lineup too.
+- All three are lobby-only: the list is locked once the draw starts.
 
 ### Settings
 
@@ -140,9 +141,9 @@ Mobile-first: their name, who's in the room, and a scrollable list of all loaded
 
 ## End of the night
 
-When no eligible movies remain (none left, or none fit in the remaining time), the final lineup is shown to the stream and every joiner as a scrollable list. Watch order is pick order (or the host's, if they dragged the lineup), except that with "watch picked films in series order" each series' films are put in order within the slots they hold. The host can download two CSV files as a memento: the lineup (position, movie, runtime, when it starts counting from the start of the marathon, franchise) and the session history (every draw, its result, whether the host decided it, yes/no counts, and who voted what unless it was a secret ballot).
+When no eligible movies remain (none left, all skipped or set aside, none that fit in the remaining time, or the rest ruled out by franchise limits), the night ends by itself, even if time is left: on the main screen, once the last verdict has landed and the movie has joined the lineup, the next arrow presses itself a few seconds later and the end screen comes up. (If preselected movies leave nothing drawable, "start the show" goes straight there.) The final lineup is shown to the stream and every joiner as a scrollable list. Watch order is pick order (or the host's, if they dragged the lineup), except that with "watch picked films in series order" each series' films are put in order within the slots they hold. The host can download two CSV files as a memento: the lineup (position, movie, runtime, when it starts counting from the start of the marathon, franchise) and the session history (every draw, its result, whether the host decided it, yes/no counts, and who voted what unless it was a secret ballot).
 
-Afterwards the host can **reset the room** (tonight's draws are cleared; people and ratings stay) or **close the room** (everyone is sent out and the code can be reused). Open rooms can also be closed from the room list.
+Afterwards the host can **reset the room** (tonight's draws are cleared; people and ratings stay), **reset, keeping this lineup** (the same, but tonight's lineup comes back preselected in the lobby, in its watch order, ready for another show) or **close the room** (everyone is sent out and the code can be reused). Open rooms can also be closed from the room list.
 
 ## Still open
 

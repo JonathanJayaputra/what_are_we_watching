@@ -368,6 +368,19 @@ document.addEventListener("alpine:init", () => {
     destroy() { this.cancel?.(); },
   }));
 
+  // The main screen's next arrow when nothing is left to draw: a few seconds after the verdict
+  // has landed (time to read it), it presses itself, and the server ends the night.
+  const AUTO_END_MS = 4500;
+  Alpine.data("autoEnd", () => ({
+    init() {
+      this.cancel = whenJoined(0, () => (this.wait = setTimeout(() => this.$el.click(), AUTO_END_MS)));
+    },
+    destroy() {
+      this.cancel?.();
+      clearTimeout(this.wait);
+    },
+  }));
+
   Alpine.data("afterReveal", () => ({
     ready: false,
     init() {

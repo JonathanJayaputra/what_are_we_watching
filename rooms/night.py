@@ -313,10 +313,8 @@ def pitch(pick, member, now=None):
 @transaction.atomic
 def add_to_lineup(room, movie, now=None):
     """The host puts a movie straight into the lineup (no draw, no vote), as long as it fits.
-    Works during the draw and after the night ends."""
+    Works in the lobby (preselecting, before the show starts), during the draw and after it."""
     room = Room.objects.select_for_update().get(pk=room.pk)
-    if room.phase == Room.LOBBY:
-        raise NotNow("The draw hasn't started yet.")
     if Pick.objects.filter(room=room, movie=movie, status=Pick.PASSED).exists():
         raise NotNow("Already in the lineup.")
     if Pick.objects.filter(room=room, movie=movie, status=Pick.VOTING).exists():
@@ -328,6 +326,30 @@ def add_to_lineup(room, movie, now=None):
     return Pick.objects.create(
         room=room, movie=movie, number=_next_number(room), status=Pick.PASSED, added=True,
         reveal_at=now, vote_ends_at=now, decided_at=now, decided_by_host=True)
+
+
+@transaction.atomic
+def toggle_preselect(room, movie):
+    """In the lobby: put a movie in the lineup before the show starts, or take it back out.
+    Returns True if it's now in."""
+    room = Room.objects.select_for_update().get(pk=room.pk)
+    if room.phase != Room.LOBBY:
+        raise NotNow("The show has started.")
+    pick = Pick.objects.filter(room=room, movie=movie, status=Pick.PASSED).first()
+    if pick:
+        pick.delete()
+        return False
+    add_to_lineup(room, movie)
+    return True
+
+
+def nothing_left(room):
+    """True when the draw is on, the latest movie has been decided and no movie could be drawn
+    next (all used up, skipped, too long for the time left or ruled out by franchise limits)."""
+    if room.phase != Room.DRAWING:
+        return False
+    pick = current_pick(room)
+    return bool(pick and pick.status != Pick.VOTING and not candidates(room))
 
 
 @transaction.atomic
@@ -445,9 +467,16 @@ def history_rows(room):
 
 
 @transaction.atomic
-def new_night(room):
-    """Back to the lobby with the same movie list and people; tonight's draws are cleared."""
+def new_night(room, keep_lineup=False):
+    """Back to the lobby with the same movie list and people; tonight's draws are cleared. With
+    keep_lineup, tonight's lineup stays, preselected for the next show, in its watch order."""
     room = Room.objects.select_for_update().get(pk=room.pk)
+    keep = lineup(room) if keep_lineup else []
     Pick.objects.filter(room=room).delete()
+    now = timezone.now()
+    Pick.objects.bulk_create([
+        Pick(room=room, movie=m, number=i, status=Pick.PASSED, added=True,
+             reveal_at=now, vote_ends_at=now, decided_at=now, decided_by_host=True)
+        for i, m in enumerate(keep, 1)])
     room.phase = Room.LOBBY
     room.save(update_fields=["phase"])

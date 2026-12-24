@@ -327,6 +327,7 @@ def _stage(request, room, member=None, is_host=False):
             # the cycle is still to play: the real title starts hidden (Alpine shows it at the reveal)
             "hide_title": pick.status == Pick.VOTING and opts["cycle_animation"] and bool(pick.reel)
                           and pick.reveal_at > real_now,
+            "nothing_left": is_host and night.nothing_left(room),
             "can_pitch": bool(member and pick.status == Pick.VOTING and opts["pitch_seconds"]
                               and night.can_vote(pick, member) and member.pk not in pick.pitchers),
         })
@@ -534,7 +535,7 @@ def host_download(request, code, kind):
 @require_POST
 def host_new_night(request, code):
     room = _host_room(request, code)
-    night.new_night(room)
+    night.new_night(room, keep_lineup=request.POST.get("keep_lineup") == "1")
     notify(room, "phase")
     return redirect("host_room", code=room.code)
 
@@ -673,11 +674,29 @@ def reorder_lineup(request, code):
 
 @login_required
 @require_POST
+def preselect_movie(request, code, movie_id):
+    """In the lobby: put a movie in the lineup before the show starts, or take it back out."""
+    room = _lobby_room(request, code)
+    movie = get_object_or_404(room.movies, pk=movie_id)
+    error = ""
+    try:
+        night.toggle_preselect(room, movie)
+    except night.NotNow as exc:
+        error = str(exc)
+    notify(room, "movies")
+    return render(request, "rooms/partials/movie_list.html",
+                  {"room": room, "movies": ranked_movies(room), "error": error})
+
+
+@login_required
+@require_POST
 def remove_movie(request, code, movie_id):
-    """Take a movie off the list. Its ratings are kept, so quick add can put it back."""
+    """Take a movie off the list. Its ratings are kept, so quick add can put it back. If it was
+    preselected for the lineup, it comes out of that too."""
     room = _lobby_room(request, code)
     movie = get_object_or_404(room.movies, pk=movie_id)
     movie.removed = True
     movie.save(update_fields=["removed"])
+    Pick.objects.filter(room=room, movie=movie).delete()
     notify(room, "movies")
     return render(request, "rooms/partials/movie_list.html", {"room": room, "movies": ranked_movies(room)})

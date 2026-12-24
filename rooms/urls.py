@@ -19,6 +19,7 @@ urlpatterns = [
     path("room/<str:code>/stage/", views.host_stage, name="host_stage"),
     path("room/<str:code>/vote/", views.host_vote, name="host_vote"),
     path("room/<str:code>/pause/", views.host_pause, name="host_pause"),
+    path("room/<str:code>/movies/<int:movie_id>/preselect/", views.preselect_movie, name="preselect_movie"),
     path("room/<str:code>/pitch/pause/", views.host_pitch_pause, name="host_pitch_pause"),
     path("room/<str:code>/quick-add/", views.quick_add, name="quick_add"),
     path("room/<str:code>/quick-add/add/", views.quick_add_movie, name="quick_add_movie"),

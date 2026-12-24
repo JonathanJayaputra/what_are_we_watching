@@ -314,3 +314,46 @@ def test_a_paused_pitch_ended_early_clears_its_pause(room):
     night.pause_pitch(pick, now=t0 + timedelta(seconds=12))
     pick = night.end_pitch(pick, alice, now=t0 + timedelta(seconds=20))
     assert pick.pitch_paused_at is None and pick.paused_at is None
+
+
+@pytest.mark.django_db
+def test_nothing_left_once_every_movie_is_used_or_ruled_out(room):
+    room.settings = {**room.settings, "time_hours": 3, "franchise_limits": {"Shrek": 1}}
+    room.save()
+    night.start(room)
+    room.refresh_from_db()
+    pick = night.current_pick(room)
+    assert pick.movie.title == "Coco" and not night.nothing_left(room)  # still voting
+    night.override(pick, "accept")  # 80 minutes left: nothing is that short
+    assert night.nothing_left(room)
+    assert night.draw_next(room) is None
+    room.refresh_from_db()
+    assert room.phase == Room.DONE and not night.nothing_left(room)
+
+
+@pytest.mark.django_db
+def test_preselected_movies_start_in_the_lineup_and_are_not_drawn(room):
+    up = room.movies.get(title="Up")
+    assert night.toggle_preselect(room, up) is True
+    assert night.toggle_preselect(room, up) is False
+    night.toggle_preselect(room, up)
+    with pytest.raises(night.NotNow):  # 300 minutes: doesn't fit with Up in
+        night.toggle_preselect(room, room.movies.get(title="Long"))
+    night.start(room)
+    assert night.current_pick(room).movie.title != "Up"
+    assert [m.title for m in night.lineup(room)] == ["Up"]
+    with pytest.raises(night.NotNow):
+        night.toggle_preselect(room, up)
+
+
+@pytest.mark.django_db
+def test_reset_keeping_the_lineup_keeps_its_order(room):
+    night.start(room)
+    for title in ("Shrek 2", "Up"):
+        night.add_to_lineup(room, room.movies.get(title=title))
+    night.reorder_lineup(room, [room.movies.get(title=t).pk for t in ("Up", "Shrek 2")])
+    night.end_night(room)
+    night.new_night(room, keep_lineup=True)
+    room.refresh_from_db()
+    assert room.phase == Room.LOBBY and [m.title for m in night.lineup(room)] == ["Up", "Shrek 2"]
+    assert not Pick.objects.filter(room=room).exclude(status=Pick.PASSED).exists()

@@ -58,3 +58,13 @@ def verdict(pick):
     if pick.status == "rejected" and pick.returned:
         tail += ", back in the pool"
     return {"lead": lead, "word": word, "tail": tail}
+
+
+@register.simple_tag
+def preselected(room):
+    """The lineup as it stands before the show (movies the host preselected in the lobby):
+    {"ids": set of movie ids, "count": n, "minutes": total}. Used by the lobby's movie list."""
+    from rooms.models import Pick
+    picks = Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")
+    movies = [p.movie for p in picks]
+    return {"ids": {m.pk for m in movies}, "count": len(movies), "minutes": sum(m.runtime_minutes or 0 for m in movies)}

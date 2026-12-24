@@ -4,6 +4,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from rooms import night
 from rooms.importer import parse
 from rooms.models import SERVER_BOOT, Member, Pick, Room
 from rooms.services import load_movies
@@ -193,7 +194,9 @@ def test_main_screen_verdict_and_short_names(setup):
     host.post(reverse("host_vote", args=[room.code]), {"yes": "1"})
     Pick.objects.update(lockin_ends_at=timezone.now() - timedelta(seconds=1))
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
-    assert "Has been voted IN" in html and 'aria-label="Draw next"' in html
+    # 80 minutes left and nothing that short: the arrow ends the night by itself once IN has shown
+    assert "Has been voted IN" in html and 'aria-label="Nothing left to draw: to the lineup"' in html
+    assert 'x-data="autoEnd"' in html
     movie = Pick.objects.get().movie
     assert f"{movie.runtime_minutes} minutes" in html
     room.members.update(name="Samantha")
@@ -240,3 +243,27 @@ def test_title_hidden_until_the_cycle_has_played(setup):
         assert 'style="display: none"' in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     Pick.objects.update(reveal_at=timezone.now() - timedelta(seconds=1))
     assert 'style="display: none"' not in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+
+
+@pytest.mark.django_db
+def test_preselect_in_the_lobby_and_reset_keeping_the_lineup(setup):
+    room, host, phone = setup
+    up = room.movies.get(title="Up")
+    html = host.post(reverse("preselect_movie", args=[room.code, up.pk])).content.decode()
+    assert "1 in the lineup already (1h 30m)" in html and 'aria-pressed="true"' in html
+    assert "in the lineup" in phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
+    host.post(reverse("host_start", args=[room.code]))
+    pick = night.current_pick(room)
+    assert pick.movie.title == "Shrek" and [m.title for m in night.lineup(room)] == ["Up"]  # Coco no longer fits
+    host.post(reverse("host_end", args=[room.code]))
+    html = host.get(reverse("host_room", args=[room.code])).content.decode()
+    assert "reset, keeping this lineup" in html
+    host.post(reverse("host_new_night", args=[room.code]), {"keep_lineup": "1"})
+    room.refresh_from_db()
+    assert room.phase == Room.LOBBY and [m.title for m in night.lineup(room)] == ["Up"]
+    host.post(reverse("host_new_night", args=[room.code]))
+    assert night.lineup(room) == []
+    # Taking a preselected movie off the list takes it out of the lineup too
+    host.post(reverse("preselect_movie", args=[room.code, up.pk]))
+    host.post(reverse("remove_movie", args=[room.code, up.pk]))
+    assert night.lineup(room) == []
