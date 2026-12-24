@@ -420,6 +420,19 @@ def host_pause(request, code):
 
 @login_required
 @require_POST
+def host_release(request, code):
+    """The night's first draw, cycling on the main screen, lands (the host pressed space)."""
+    def act(room):
+        pick = night.current_pick(room)
+        if pick is None:
+            raise night.NotNow("Nothing has been drawn yet.")
+        night.release(pick)
+        notify(room, "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
 def host_pitch_pause(request, code):
     """Pause the pitch's countdown (the popup on the main screen), or carry it on."""
     def act(room):

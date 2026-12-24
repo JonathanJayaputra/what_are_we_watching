@@ -9,81 +9,7 @@
 {% include "rooms/partials/sound_files.html" %}
 <script src="{% asset 'js/sound.js' %}" defer></script>
 <script src="{% asset 'js/stage.js' %}" defer></script>
-<script>
-  // "Start the show" without leaving the page. Browsers only let a page play sound after it has
-  // been clicked, and a new page doesn't always count the click that opened it, so the first
-  // draw's ticks and "aah" could go silent. Instead: post the start here (the click has already
-  // started the audio), fetch the draw page and swap it in. Anything odd: load it the usual way.
-  //
-  // On screen: the left bar's colour comes in from the left over the movie list and settings
-  // (the room code, the people and the speaker stay on top), the draw page is swapped in under
-  // it, and it exits to the right as the first cycle starts (the server holds that draw back a
-  // moment for it: night.START_LEAD_SECONDS), while the lineup's controls slide up. The cover
-  // hangs off <html>, outside what's swapped, so it isn't redrawn (and doesn't flicker).
-  const CYCLE_S = 3.5;  // night.CYCLE_SECONDS
-  async function startShow(form) {
-    if (!confirm("Start the show? The movie list and settings are locked in from here.")) return;
-    window.roomStarting = true;  // room.js: our own "phase" message doesn't reload this page
-    form.querySelector("button").disabled = true;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cover = document.createElement("div");
-    cover.className = "show-cover";
-    cover.style.setProperty("--from", (document.querySelector(".frame-left")?.offsetWidth || 0) + "px");
-    if (!still) document.documentElement.append(cover);
-    const coveredIn = new Promise((r) => setTimeout(r, still ? 0 : 600));
-    try {
-      const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
-      const page = new DOMParser().parseFromString(await response.text(), "text/html");
-      if (!response.ok || !page.getElementById("stage")) throw new Error("not the draw page");
-      await coveredIn;
-      document.title = page.title;
-      for (const { name } of [...document.body.attributes]) document.body.removeAttribute(name);
-      for (const { name, value } of page.body.attributes) document.body.setAttribute(name, value);
-      document.body.replaceChildren(...[...page.body.childNodes].map((n) => document.adoptNode(n)));
-      htmx.process(document.body);
-      history.replaceState(null, "", response.url);
-      if (still) return;
-      // When the cycle starts, from the stage's own countdown (seconds until the reveal)
-      const revealIn = Number((document.getElementById("stage").dataset.volatile || "0").split(" ")[0]);
-      const cycleIn = Math.max(0, revealIn - CYCLE_S) * 1000;
-      setTimeout(() => {
-        cover.classList.add("show-cover-out");
-        document.getElementById("lineup-controls")?.classList.add("slide-up-in");
-        cover.addEventListener("animationend", () => cover.remove(), { once: true });
-      }, cycleIn);
-    } catch {
-      cover.remove();
-      location.reload();
-    } finally {
-      window.roomStarting = false;
-    }
-  }
-</script>
-<script>
-  // Settings changes re-render the movie list; keep it scrolled where it was.
-  let movieListScroll = 0;
-  document.addEventListener("htmx:beforeSwap", (e) => {
-    const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
-    if (list) movieListScroll = list.scrollTop;
-  });
-  document.addEventListener("htmx:afterSwap", (e) => {
-    const list = e.detail.target.id === "movie-list" && e.detail.target.querySelector("ol");
-    if (list) list.scrollTop = movieListScroll;
-  });
-  // New ratings from phones change the ranking; quick add / remove change the list.
-  document.addEventListener("room-movies", () => {
-    htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
-  });
-  document.addEventListener("room-ratings", () => {
-    htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
-  });
-  // Who's here changes the ranking only when "Only people in the room" is on.
-  document.addEventListener("room-people", () => {
-    if (document.querySelector("select[name=count_whom]")?.value === "present") {
-      htmx.ajax("GET", "{% url 'host_movie_list' room.code %}", { target: "#movie-list" });
-    }
-  });
-</script>
+<script src="{% asset 'js/host.js' %}" defer></script>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block frame_class %}frame-host{% endblock %}
@@ -91,7 +17,7 @@
 {% block right_bar %}{% include "rooms/partials/room_bar.html" with with_settings=True with_sound=True %}{% endblock %}
 {% block content %}
   {# The movie list in the middle (it scrolls), start the show under it; settings are in the right bar #}
-  <section id="movie-panel" class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
+  <section id="movie-panel" data-list-url="{% url 'host_movie_list' room.code %}" class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
     {% include "rooms/partials/movie_panel.html" %}
   </section>
 

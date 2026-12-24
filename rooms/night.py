@@ -15,9 +15,9 @@ from .models import Member, Pick, Room, Vote
 from .services import franchise_limits, franchise_starts, ranked_movies
 
 CYCLE_SECONDS = 3.5  # length of the cycle animation; voting opens when it lands
-# The first draw of the night starts this much later: the main screen covers over and pulls the
-# cover off to the right as the cycle starts (startShow in host.html)
-START_LEAD_SECONDS = 1.2
+# The night's first draw cycles on the main screen until the host presses space (release)
+HOLD_FIRST_DRAW = True
+HELD_FOR = timedelta(days=1)  # where a held draw's reveal waits meanwhile
 
 
 class NotNow(Exception):
@@ -71,13 +71,13 @@ def start(room):
         raise NotNow("Load some movies first.")
     room.phase = Room.DRAWING
     room.save(update_fields=["phase"])
-    return draw_next(room, lead=START_LEAD_SECONDS)
+    return draw_next(room, hold=HOLD_FIRST_DRAW)
 
 
 @transaction.atomic
-def draw_next(room, rng=None, lead=0):
+def draw_next(room, rng=None, hold=False):
     """Draw the next movie, or end the night if nothing is left. Returns the Pick or None.
-    lead: seconds before the cycle animation starts (the reveal moves later by that much)."""
+    hold: with the cycle animation on, it cycles until release() (the host pressing space)."""
     room = Room.objects.select_for_update().get(pk=room.pk)
     if room.phase != Room.DRAWING:
         raise NotNow("The room isn't drawing.")
@@ -94,7 +94,8 @@ def draw_next(room, rng=None, lead=0):
         room.save(update_fields=["phase"])
         return None
     now = timezone.now()
-    reveal = now + timedelta(seconds=lead + (CYCLE_SECONDS if opts["cycle_animation"] else 0))
+    hold = hold and opts["cycle_animation"]
+    reveal = now + (HELD_FOR if hold else timedelta(seconds=CYCLE_SECONDS if opts["cycle_animation"] else 0))
     return Pick.objects.create(
         room=room,
         movie=movie,
@@ -104,7 +105,24 @@ def draw_next(room, rng=None, lead=0):
         reveal_at=reveal,
         vote_ends_at=reveal + timedelta(seconds=opts["vote_seconds"]),
         reel=_reel(pool, movie, rng) if opts["cycle_animation"] else [],
+        held=hold,
     )
+
+
+@transaction.atomic
+def release(pick, now=None):
+    """A held draw stops cycling: it slows down and lands CYCLE_SECONDS from now, and the vote
+    runs from there. Returns the pick."""
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().select_related("room").get(pk=pick.pk)
+    if not pick.held:
+        raise NotNow("This draw isn't waiting.")
+    pick.held = False
+    pick.reveal_at = now + timedelta(seconds=CYCLE_SECONDS)
+    pick.vote_ends_at = pick.reveal_at + timedelta(seconds=pick.room.options["vote_seconds"])
+    pick.paused_at = None
+    pick.save(update_fields=["held", "reveal_at", "vote_ends_at", "paused_at"])
+    return pick
 
 
 REEL_LENGTH = 14

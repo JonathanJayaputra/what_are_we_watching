@@ -360,15 +360,20 @@ def test_reset_keeping_the_lineup_keeps_its_order(room):
 
 
 @pytest.mark.django_db
-def test_the_first_draw_waits_for_the_countdown(room, monkeypatch):
-    monkeypatch.setattr("rooms.night.START_LEAD_SECONDS", 4.0)
+def test_the_first_draw_cycles_until_released(room, monkeypatch):
+    monkeypatch.setattr("rooms.night.HOLD_FIRST_DRAW", True)
     room.settings = {**room.settings, "cycle_animation": True}
     room.save()
     pick = night.start(room)
-    assert abs((pick.reveal_at - pick.created_at).total_seconds() - (4.0 + night.CYCLE_SECONDS)) < 0.5
+    assert pick.held and pick.reveal_at - pick.created_at > timedelta(hours=1)
+    assert not night.resolve_due(pick, pick.created_at + timedelta(minutes=10))  # nothing closes meanwhile
+    pick = night.release(pick)
+    assert not pick.held
+    assert abs((pick.reveal_at - timezone.now()).total_seconds() - night.CYCLE_SECONDS) < 0.5
+    with pytest.raises(night.NotNow):
+        night.release(pick)
     night.override(pick, "accept")
-    nxt = night.draw_next(room)  # later draws don't wait
-    assert abs((nxt.reveal_at - nxt.created_at).total_seconds() - night.CYCLE_SECONDS) < 0.5
+    assert not night.draw_next(room).held  # later draws don't wait
 
 
 @pytest.mark.django_db

@@ -6,6 +6,9 @@
 {% include "rooms/partials/sound_files.html" %}
 <script src="{% asset 'js/sound.js' %}" defer></script>
 <script src="{% asset 'js/stage.js' %}" defer></script>
+{# The lobby's scripts too: "reset room" swaps the lobby into this page (resetRoom in host.js) #}
+<script src="{% asset 'js/movie_sort.js' %}" defer></script>
+<script src="{% asset 'js/host.js' %}" defer></script>
 <link rel="preload" href="{% static 'fonts/crimson-pro-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-loaded-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}

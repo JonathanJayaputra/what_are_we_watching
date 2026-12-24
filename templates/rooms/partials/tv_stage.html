@@ -10,7 +10,7 @@ the same on any TV.{% endcomment %}
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
-     data-paused="{% if pick.paused_at %}1{% endif %}" data-pitch-paused="{% if pitch_paused %}1{% endif %}"{% endif %}
+     data-paused="{% if pick.paused_at %}1{% endif %}" data-held="{% if pick.held %}1{% endif %}" data-pitch-paused="{% if pitch_paused %}1{% endif %}"{% endif %}
      class="frame frame-host">
 
   {% comment %}The lineup so far, newest at the bottom; scrolls (without a bar) when the night runs
@@ -69,7 +69,7 @@ the same on any TV.{% endcomment %}
     {% include "rooms/partials/room_bar.html" with with_sound=True %}
       {# Next movie: an arrow on the right once this one is decided. When no movie is left that could be drawn (all used, skipped, too long or ruled out by franchise limits), it's hidden and presses itself to go to the end screen once the verdict has shown (autoEnd). #}
       {% if pick and pick.status != "voting" and room.phase != "done" %}
-        <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+        <button data-space hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
                 {% if nothing_left %}x-data="autoEnd"{% endif %}
                 class="{% if nothing_left %}hidden {% endif %}absolute right-[min(1.2vw,1.5rem)] top-1/2 -translate-y-1/2 px-2 font-mono text-[3.4vh] text-tv-white hover:text-tv-straw disabled:opacity-40"
                 aria-label="{% if nothing_left %}Nothing left to draw: to the lineup{% else %}Draw next{% endif %}" title="{% if nothing_left %}Nothing left to draw: to the lineup{% else %}Draw next{% endif %}">→</button>
@@ -84,7 +84,7 @@ the same on any TV.{% endcomment %}
            class="pitch-pop flex flex-col items-center gap-[2vh] text-center font-mono text-tv-white">
         <p class="text-[6vh] uppercase tracking-[0.3em]"><span class="sr-only">{{ pitch_name }} is pitching</span><span aria-hidden="true">{{ pitch_name|short }} is pitching</span></p>
         <p class="text-[6vh] tabular-nums tracking-[0.3em] {% if pitch_paused %}text-tv-straw/60{% endif %}" x-text="clock(pitchLeft)"></p>
-        <button hx-post="{% url 'host_pitch_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+        <button data-space hx-post="{% url 'host_pitch_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
                 class="pointer-events-auto mt-[1vh] font-mono text-[2.1vh] uppercase tracking-[0.3em] text-tv-straw/70 hover:text-tv-straw disabled:opacity-40">{% if pitch_paused %}resume timer{% else %}pause timer{% endif %}</button>
       </div>
     </div>

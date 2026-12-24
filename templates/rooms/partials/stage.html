@@ -7,7 +7,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
-     data-paused="{% if pick.paused_at %}1{% endif %}" data-pitch-paused="{% if pitch_paused %}1{% endif %}"{% endif %}
+     data-paused="{% if pick.paused_at %}1{% endif %}" data-held="{% if pick.held %}1{% endif %}" data-pitch-paused="{% if pitch_paused %}1{% endif %}"{% endif %}
      class="flex min-h-0 flex-1 flex-col gap-4">
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">

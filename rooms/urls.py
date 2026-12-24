@@ -14,6 +14,7 @@ urlpatterns = [
     path("room/<str:code>/people/<int:member_id>/remove/", views.remove_member, name="remove_member"),
     path("room/<str:code>/start/", views.host_start, name="host_start"),
     path("room/<str:code>/next/", views.host_next, name="host_next"),
+    path("room/<str:code>/release/", views.host_release, name="host_release"),
     path("room/<str:code>/end/", views.host_end, name="host_end"),
     path("room/<str:code>/override/<str:action>/", views.host_override, name="host_override"),
     path("room/<str:code>/stage/", views.host_stage, name="host_stage"),

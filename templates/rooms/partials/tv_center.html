@@ -48,6 +48,11 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
           </div>
         </div>
 
+        {# The night's first draw cycles until the host presses space (or this) #}
+        {% if pick.held %}
+          <button data-space hx-post="{% url 'host_release' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+                  class="absolute inset-x-0 top-[67%] font-mono text-[length:calc(var(--u)*1.4)] font-light uppercase tracking-[0.25em] text-tv-white/40 hover:text-tv-white disabled:opacity-0">space to stop</button>
+        {% endif %}
         {# The vote: status, clock (the host can pause it), how many have voted #}
         {% if pick.status == "voting" %}
           <div x-show="revealed" x-cloak x-transition.opacity.duration.600ms class="absolute inset-x-0 top-[67%] flex flex-col items-center gap-[calc(var(--u)*0.6)] font-mono text-[length:calc(var(--u)*2.1)] tracking-[0.3em]" aria-live="polite">
@@ -62,7 +67,7 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
                         class="px-2 hover:text-rose-light disabled:opacity-40 {% if my_vote is False %}text-rose-light underline underline-offset-8{% elif my_vote is True %}opacity-50{% endif %}">no</button>
               </div>
             {% endif %}
-            <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
+            <button {% if not pitching %}data-space {% endif %}hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
                     class="mt-[calc(var(--u)*1)] text-[length:calc(var(--u)*1.4)] font-light uppercase tracking-[0.25em] text-tv-white/50 hover:text-tv-white">
               {% if pick.paused_at %}{% if pitching %}end the pitch{% else %}resume timer{% endif %}{% else %}pause timer{% endif %}
             </button>

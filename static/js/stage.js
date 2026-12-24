@@ -30,6 +30,7 @@ document.addEventListener("alpine:init", () => {
   const typed = (ch, name = "type") => ch && ch.trim() && sfx(name);
   const tadaFor = new Set();
   const CYCLE_MS = 3500;  // night.CYCLE_SECONDS
+  const HOLD_AT = 0.3;     // a held cycle cuts at the pace it has this far into a normal one
   Alpine.data("stage", () => ({
     revealed: true,
     frame: null,
@@ -46,13 +47,25 @@ document.addEventListener("alpine:init", () => {
       this.left = Math.ceil(endsIn);
 
       // Until the reveal the pick stays hidden, however often the stage is refetched.
-      if (reel.length && revealIn > 0) {
+      if (reel.length && (d.held || revealIn > 0)) {
         this.revealed = false;
         const c = (cycles[d.pickId] ||= { i: 0 });
-        c.end = Date.now() + revealIn * 1000;
-        // The cuts take the last CYCLE_MS before the reveal (the night's first draw waits for the
-        // main screen's 3, 2, 1 before that); opened mid-cycle, they run in the time left
-        c.start ??= Math.max(Date.now(), c.end - CYCLE_MS);
+        if (d.held) {
+          // The night's first draw cuts at a steady pace until the host presses space; on the main
+          // screen it starts as the start cover goes (startShow, host.js)
+          c.holding = true;
+          c.end = Infinity;
+          c.start ??= Math.max(Date.now(), window.cycleNotBefore || 0);
+        } else {
+          c.end = Date.now() + revealIn * 1000;
+          if (c.holding) {
+            // Released: carry on from the hold's pace, slow down and land on time
+            c.holding = false;
+            c.start = Date.now() - (HOLD_AT / (1 - HOLD_AT)) * (c.end - Date.now());
+          }
+          // The cuts take the last CYCLE_MS before the reveal; opened mid-cycle, they run in the time left
+          c.start ??= Math.max(Date.now(), c.end - CYCLE_MS);
+        }
         this.wait = setTimeout(() => this.cycle(reel, c), Math.max(0, c.start - Date.now()));
       }
       if (!d.voting) return;
@@ -106,7 +119,7 @@ document.addEventListener("alpine:init", () => {
     // Smash cuts: hard cuts between other movies that slow down, then land on the pick.
     cycle(frames, c) {
       const step = () => {
-        const progress = (Date.now() - c.start) / (c.end - c.start);
+        const progress = c.holding ? HOLD_AT : (Date.now() - c.start) / (c.end - c.start);
         if (progress >= 1) {
           this.frame = null;
           this.revealed = true;

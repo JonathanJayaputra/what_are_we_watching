@@ -28,12 +28,12 @@
           <a href="{% url 'host_download' room.code 'history' %}" class="btn btn-board">download history</a>
         </div>
         <div class="flex shrink-0 flex-wrap justify-center gap-6 pt-2 font-ui text-xs tracking-[0.15em] text-paper/70">
-          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="if (!confirm('Reset the room? Tonight\'s draws are cleared (the movie list, people and ratings stay), so download them first.')) return false; sessionStorage.setItem('waww:rise', '1')">
+          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="event.preventDefault(); resetRoom(this, 'Reset the room? Tonight\'s draws are cleared (the movie list, people and ratings stay), so download them first.')">
             {% csrf_token %}<button class="underline hover:text-gold-light">reset room</button>
           </form>
           {% if lineup %}
             {# Reset, importing this lineup: the next show starts with these movies selected #}
-            <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="if (!confirm('Reset the room and start over with these {{ lineup|length }} movie{{ lineup|length|pluralize }} selected? The rest of tonight\'s draws are cleared.')) return false; sessionStorage.setItem('waww:rise', '1')">
+            <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="event.preventDefault(); resetRoom(this, 'Reset the room and start over with these {{ lineup|length }} movie{{ lineup|length|pluralize }} selected? The rest of tonight\'s draws are cleared.')">
               {% csrf_token %}<input type="hidden" name="keep_lineup" value="1"><button class="underline hover:text-gold-light">reset, import</button>
             </form>
           {% endif %}
