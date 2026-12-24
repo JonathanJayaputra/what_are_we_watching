@@ -1,8 +1,8 @@
 {% load room_extras %}{% selection room movies as chosen %}
 {% if error %}<p class="mt-3 bg-rose/20 p-3 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 {% if movies %}
-  {# Sorts by rank (#, host only), title (AZ) or sheet order, either way up (movieSort, movie_sort.js) #}
-  <div x-data="movieSort({% if public %}['sheet', 'title']{% endif %})" class="contents">
+  {# Sorts by rank (#, host only), title (AZ), sheet order or runtime (clock), either way up (movieSort, movie_sort.js) #}
+  <div x-data="movieSort({% if public %}['sheet', 'title', 'runtime']{% endif %})" class="contents">
   <div class="mt-5 flex items-center gap-3">
     <p class="label min-w-0 flex-1 text-paper/80">
       {% if chosen.available|length != movies|length %}{{ chosen.available|length }} movie{{ chosen.available|length|pluralize }} available (from {{ movies|length }}){% else %}{{ movies|length }} movies{% endif %}{% if chosen.count %} · <span class="text-gold-light">{{ chosen.count }} selected ({{ chosen.minutes|runtime }})</span>{% if not public %} <button type="button" hx-post="{% url 'deselect_all' room.code %}" hx-target="#movie-list" hx-confirm="Unselect all {{ chosen.count }}?" class="ml-1 whitespace-nowrap normal-case tracking-[0.1em] text-paper/60 underline hover:text-gold-light">deselect all</button>{% endif %}{% endif %}
@@ -14,6 +14,8 @@
           <span x-show="mode === 'rank'">#</span><span x-show="mode === 'title'" x-cloak>AZ</span>
           {# Sheet order: a little spreadsheet #}
           <svg x-show="mode === 'sheet'" x-cloak viewBox="0 0 14 12" class="h-3 w-[14px]" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="0.6" y="0.6" width="12.8" height="10.8"/><path d="M0.6 4.2h12.8M0.6 7.8h12.8M5 0.6v10.8"/></svg>
+          {# Runtime: a little clock #}
+          <svg x-show="mode === 'runtime'" x-cloak viewBox="0 0 14 14" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="6.2"/><path d="M7 3.6V7l2.4 1.6"/></svg>
         </button>
         {# Which way up: three bars, short to long (ascending) or long to short (descending) #}
         <button type="button" @click="flip()" :title="up ? 'Ascending: click for descending' : 'Descending: click for ascending'" :aria-label="up ? 'Ascending. Reverse' : 'Descending. Reverse'"
@@ -29,7 +31,7 @@
     {% for m in movies %}
       {# Same rows as the end-of-night list (final_lineup.html). Click (or Enter/Space) for the full blurb. #}
       <li x-data="{ get open() { return $store.open.is('movie-{{ m.pk }}') }, toggle() { $store.open.toggle('movie-{{ m.pk }}') } }"
-          data-rank="{{ m.rank|default:'' }}" data-title="{{ m.title|lower }}" data-pos="{{ m.position }}"
+          data-rank="{{ m.rank|default:'' }}" data-title="{{ m.title|lower }}" data-pos="{{ m.position }}" data-runtime="{{ m.runtime_minutes }}"
           class="ticket transition-colors hover:bg-paper/5">
         <div class="flex items-center gap-4 px-2 py-3">
           <div role="button" tabindex="0" :aria-expanded="open" @click="toggle()"
@@ -47,7 +49,7 @@
               <p class="truncate text-xs tracking-[0.1em] {% if m.pk not in chosen.available and m.pk not in chosen.ids %}text-paper/30{% else %}text-paper/60{% endif %}">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
             </div>
             {% if not public %}<div class="shrink-0 text-right">
-              <p class="font-ui text-base tabular-nums">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
+              {% if m.below_min and m.raw_score is not None %}<p class="font-ui text-base tabular-nums text-paper/40" title="Fewer ratings than the minimum: not ranked">{{ m.raw_score|floatformat:2 }}</p>{% else %}<p class="font-ui text-base tabular-nums">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>{% endif %}
               <p class="text-xs tracking-[0.1em] text-paper/60">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
             </div>{% endif %}
             {% if public and m.pk in chosen.ids %}<span class="shrink-0 font-ui text-xs tracking-[0.1em] text-gold-light">selected</span>{% endif %}

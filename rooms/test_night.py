@@ -369,3 +369,19 @@ def test_the_first_draw_waits_for_the_countdown(room, monkeypatch):
     night.override(pick, "accept")
     nxt = night.draw_next(room)  # later draws don't wait
     assert abs((nxt.reveal_at - nxt.created_at).total_seconds() - night.CYCLE_SECONDS) < 0.5
+
+
+@pytest.mark.django_db
+def test_movies_under_the_minimum_ratings_are_not_ranked(room):
+    from rooms.models import Rater, Rating
+    from rooms.services import ranked_movies
+    # Long has the best scores; take one of its two ratings away and ask for two
+    Rating.objects.filter(movie__title="Long", rater__name="Bob").delete()
+    room.settings = {**room.settings, "min_votes": 2}
+    room.save()
+    movies = {m.title: m for m in ranked_movies(room)}
+    assert movies["Long"].rank is None and movies["Long"].score is None and movies["Long"].raw_score == 10
+    assert movies["Coco"].rank == 1
+    room.settings = {**room.settings, "min_votes": 0}
+    room.save()
+    assert {m.title: m for m in ranked_movies(room)}["Long"].rank == 1

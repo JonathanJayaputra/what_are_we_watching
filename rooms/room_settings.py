@@ -39,6 +39,7 @@ NUMBERS = {
     "vote_seconds": (30, 5, 600),
     "lockin_seconds": (5, 0, 60),
     "pitch_seconds": (30, 0, 120),  # a pitch stops the clock this long; 0 turns pitches off
+    "min_votes": (0, 0, 99),  # fewer real ratings than this: the movie isn't ranked (drawn as if unrated)
 }
 BOOLEANS = {
     "series_in_order": True,

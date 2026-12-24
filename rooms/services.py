@@ -105,7 +105,8 @@ def ranked_movies(room: Room):
 
     Score is the mean of real ratings, plus predicted ones when the room's "missing ratings"
     setting predicts them. Tied scores share a rank (1, 2, 2, 4), like the sheet. Movies
-    with no score go last, unranked.
+    with no score go last, unranked. So do movies with fewer real ratings than the room's
+    minimum (min_votes): their score is None (drawn as if unrated) and .raw_score keeps it to show.
     """
     movies = list(room.movies.all())
     ratings = defaultdict(dict)  # rater -> movie -> value
@@ -140,7 +141,9 @@ def ranked_movies(room: Room):
         m.votes = counts[m.id]
         m.predicted = guessed[m.id]
         n = counts[m.id] + guessed[m.id]
-        m.score = round(sums[m.id] / n, 2) if n else None
+        m.raw_score = round(sums[m.id] / n, 2) if n else None
+        m.below_min = m.votes < room.options["min_votes"]
+        m.score = None if m.below_min else m.raw_score
     movies.sort(key=lambda m: (m.score is None, -(m.score or 0), m.position))
     previous, rank = None, 0
     for i, m in enumerate(movies, start=1):

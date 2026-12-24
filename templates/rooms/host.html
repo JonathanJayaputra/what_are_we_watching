@@ -15,11 +15,11 @@
   // draw's ticks and "aah" could go silent. Instead: post the start here (the click has already
   // started the audio), fetch the draw page and swap it in. Anything odd: load it the usual way.
   //
-  // On screen: the left bar's colour sweeps across over the movie list and settings (the room
-  // code, the people and the speaker stay on top), the draw page is swapped in under it, 3, 2, 1
-  // counts down in the middle, and the cover pulls back to the right as the first cycle starts
-  // (the server holds that draw back for it: night.START_LEAD_SECONDS), while the lineup's
-  // controls slide up.
+  // On screen: the left bar's colour comes in from the left over the movie list and settings
+  // (the room code, the people and the speaker stay on top), the draw page is swapped in under
+  // it, and it exits to the right as the first cycle starts (the server holds that draw back a
+  // moment for it: night.START_LEAD_SECONDS), while the lineup's controls slide up. The cover
+  // hangs off <html>, outside what's swapped, so it isn't redrawn (and doesn't flicker).
   const CYCLE_S = 3.5;  // night.CYCLE_SECONDS
   async function startShow(form) {
     if (!confirm("Start the show? The movie list and settings are locked in from here.")) return;
@@ -29,11 +29,7 @@
     const cover = document.createElement("div");
     cover.className = "show-cover";
     cover.style.setProperty("--from", (document.querySelector(".frame-left")?.offsetWidth || 0) + "px");
-    const count = document.createElement("p");
-    count.className = "show-count";
-    count.setAttribute("aria-live", "assertive");
-    cover.append(count);
-    if (!still) document.body.append(cover);
+    if (!still) document.documentElement.append(cover);
     const coveredIn = new Promise((r) => setTimeout(r, still ? 0 : 600));
     try {
       const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
@@ -47,23 +43,16 @@
       htmx.process(document.body);
       history.replaceState(null, "", response.url);
       if (still) return;
-      document.body.append(cover);
       // When the cycle starts, from the stage's own countdown (seconds until the reveal)
       const revealIn = Number((document.getElementById("stage").dataset.volatile || "0").split(" ")[0]);
       const cycleIn = Math.max(0, revealIn - CYCLE_S) * 1000;
-      [3, 2, 1].forEach((n) => setTimeout(() => {
-        count.textContent = n;
-        count.classList.remove("show-count-in");
-        void count.offsetWidth;  // restart its animation
-        count.classList.add("show-count-in");
-      }, Math.max(0, cycleIn - n * 1000)));
       setTimeout(() => {
-        count.textContent = "";
         cover.classList.add("show-cover-out");
         document.getElementById("lineup-controls")?.classList.add("slide-up-in");
         cover.addEventListener("animationend", () => cover.remove(), { once: true });
       }, cycleIn);
     } catch {
+      cover.remove();
       location.reload();
     } finally {
       window.roomStarting = false;

@@ -254,7 +254,7 @@ def test_preselect_in_the_lobby_and_reset_keeping_the_lineup(setup):
     assert "1 selected (1h 30m)" in html and 'aria-pressed="true"' in html
     assert "1 movie available (from 3)" in html and html.count("text-paper/35") == 1
     voter = phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
-    assert "selected" in voter and "movieSort(['sheet', 'title'])" in voter
+    assert "selected" in voter and "movieSort(['sheet', 'title', 'runtime'])" in voter and 'data-runtime="90"' in voter
     host.post(reverse("host_start", args=[room.code]))
     pick = night.current_pick(room)
     assert pick.movie.title == "Shrek" and [m.title for m in night.lineup(room)] == ["Up"]  # Coco no longer fits

@@ -15,9 +15,9 @@ from .models import Member, Pick, Room, Vote
 from .services import franchise_limits, franchise_starts, ranked_movies
 
 CYCLE_SECONDS = 3.5  # length of the cycle animation; voting opens when it lands
-# The first draw of the night starts this much later: the main screen covers over, counts 3, 2, 1
-# and pulls the cover back as the cycle starts (startShow in host.html)
-START_LEAD_SECONDS = 3.5
+# The first draw of the night starts this much later: the main screen covers over and pulls the
+# cover off to the right as the cycle starts (startShow in host.html)
+START_LEAD_SECONDS = 1.2
 
 
 class NotNow(Exception):

@@ -1,10 +1,10 @@
-// The movie list before the show: sort by rank (#), title (AZ) or sheet order, either way up.
+// The movie list before the show: sort by rank (#), title (AZ), sheet order or runtime, either way up.
 // Remembered on this device, and kept when the list is redrawn. Voters' lists pass the modes
 // without rank (they don't see ranks): movieSort(['sheet', 'title']).
 //   <div x-data="movieSort"> ... <ol x-ref="list"><li data-rank="3" data-title="up" data-pos="2">
 document.addEventListener("alpine:init", () => {
   const KEY = "waww:movie-sort";
-  const MODES = ["rank", "title", "sheet"];
+  const MODES = ["rank", "title", "sheet", "runtime"];
   const load = (key) => {
     try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
   };
@@ -13,13 +13,14 @@ document.addEventListener("alpine:init", () => {
     rank: (li) => (li.dataset.rank ? Number(li.dataset.rank) : null),
     title: (li) => li.dataset.title,
     sheet: (li) => Number(li.dataset.pos),
+    runtime: (li) => Number(li.dataset.runtime),
   };
   Alpine.data("movieSort", (modes = MODES) => ({
     key: KEY + ":" + modes.join(","),
     modes,
     mode: modes[0],
     up: true,
-    labels: { rank: "by rank", title: "A to Z", sheet: "in sheet order" },
+    labels: { rank: "by rank", title: "A to Z", sheet: "in sheet order", runtime: "by runtime" },
     init() {
       const saved = load(this.key);
       if (modes.includes(saved.mode)) this.mode = saved.mode;

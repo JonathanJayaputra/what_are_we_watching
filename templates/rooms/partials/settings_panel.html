@@ -17,6 +17,10 @@
         {% for value, label in choices.count_whom %}<option value="{{ value }}" {% if value == opts.count_whom %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
+    {# Movies with fewer real ratings aren't ranked: they go last and are drawn as if unrated #}
+    <label class="block">Min. ratings to be ranked
+      <input type="number" name="min_votes" value="{{ opts.min_votes }}" min="0" max="99" step="1" class="setting-input">
+    </label>
     </div>
   </fieldset>
 
