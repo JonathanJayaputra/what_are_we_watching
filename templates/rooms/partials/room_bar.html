@@ -1,7 +1,7 @@
 {% comment %}The host's right bar (lobby and main screen): the room code at the top, who's in the room at
 the foot, and in the lobby (with_settings) the settings between them, scrolling on their own.
 Sizes follow the bar's width (--bar), so the code always fits. On the main screen (with_sound) the
-sound on/off button sits under who's in the room, in the corner (see sound.js).{% endcomment %}
+sound on/off button sits to the left of "in room" (see sound.js).{% endcomment %}
 <div class="flex h-full flex-col items-end justify-between px-[min(1.2vw,1.5rem)] pb-[2.5vh] pt-[1.2vh]">
   <p class="font-ui text-[length:min(5.6vh,calc(var(--bar)*0.17))] leading-none tracking-[0.25em] text-tv-mauve">
     <span class="sr-only">room code</span>{{ room.code }}
@@ -11,7 +11,7 @@ sound on/off button sits under who's in the room, in the corner (see sound.js).{
       {% include "rooms/partials/settings_panel.html" %}
     </div>
   {% endif %}
-  <div class="flex flex-col items-end">
+  <div class="relative flex flex-col items-end">
   <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body">
     {% include "rooms/partials/people_tv.html" %}
   </section>
@@ -19,7 +19,7 @@ sound on/off button sits under who's in the room, in the corner (see sound.js).{
     <button type="button" x-data @click="$store.sound.toggle()" :aria-pressed="$store.sound.muted"
             :title="$store.sound.muted ? 'Sound off: click to turn it on' : $store.sound.blocked ? 'Click anywhere to let the sound play' : 'Sound on: click to mute'"
             :class="!$store.sound.muted && $store.sound.blocked && 'opacity-50'"
-            class="-mb-[0.5vh] mt-[1.2vh] text-tv-mauve hover:text-tv-straw" aria-label="Sound effects">
+            class="absolute right-full top-0 mr-[0.9vw] flex h-[1.48em] items-center font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] text-tv-mauve hover:text-tv-straw" aria-label="Sound effects">
       <svg viewBox="0 0 24 24" class="h-[min(2.6vh,calc(var(--bar)*0.12))] w-[min(2.6vh,calc(var(--bar)*0.12))]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/>
         <g x-show="!$store.sound.muted"><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g>

@@ -68,7 +68,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% if pitching and not is_host and my_pitch %}
             {# Your pitch: the slot is one button, the same size as "stop the clock", to end it early #}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                    class="btn btn-board h-10 py-0 text-xs ring-gold hover:ring-gold-light">done pitching <span class="flap" x-text="pitchLeft"></span></button>
+                    class="btn btn-board h-10 py-0 text-xs normal-case ring-gold hover:ring-gold-light">Period. <span class="flap" x-text="pitchLeft"></span></button>
           {% elif pitching and not is_host %}
             <div class="flex h-10 items-center gap-2 px-3 ring-1 ring-inset ring-gold font-ui text-xs uppercase tracking-[0.2em]" role="status">
               <span>{{ pitch_name }} is pitching</span><span class="flap" x-text="pitchLeft"></span>

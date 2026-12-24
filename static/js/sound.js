@@ -1,6 +1,6 @@
 // Sound effects for the main screen, made with Web Audio (no files): a ratchet tick per cut of
 // the cycle animation, a "ta-da" when it lands on the pick, a bright chime when a movie is voted
-// IN and a sad trombone when it's voted OUT. Loaded on the host's draw page only, so phones stay
+// IN and a soft, falling minor phrase when it's voted OUT. Loaded on the host's draw page only, so phones stay
 // quiet. stage.js calls window.sfx.play("tick" | "tada" | "in" | "out").
 //
 // Browsers only let a page make sound after someone has clicked or pressed a key on it, so the
@@ -8,11 +8,18 @@
 // localStorage.
 (() => {
   let ctx = null;
+  let master = null;  // everything plays through this: 20% quieter, with the harsh top end rolled off
   const audio = () => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      const soften = ctx.createBiquadFilter();
+      soften.type = "lowpass";
+      soften.frequency.value = 4500;
+      master = ctx.createGain();
+      master.gain.value = 0.8;
+      master.connect(soften).connect(ctx.destination);
       ctx.onstatechange = () => window.Alpine && (Alpine.store("sound").blocked = ctx.state !== "running");
       // A context the browser lets run from the start never changes state, so read it now too
       if (window.Alpine && Alpine.store("sound")) Alpine.store("sound").blocked = ctx.state !== "running";
@@ -35,7 +42,7 @@
     env.gain.setValueAtTime(0.0001, t);
     env.gain.exponentialRampToValueAtTime(gain, t + attack);
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(env).connect(ac.destination);
+    osc.connect(env).connect(master);
     osc.start(t);
     osc.stop(t + dur + 0.05);
     return osc;
@@ -63,7 +70,7 @@
     band.Q.value = 1.2;
     const env = ac.createGain();
     env.gain.value = gain;
-    src.connect(band).connect(env).connect(ac.destination);
+    src.connect(band).connect(env).connect(master);
     src.start(t);
   }
 
@@ -86,40 +93,16 @@
       bell(ac, 0, 1318.5, 0.7, 0.22);      // E6
       bell(ac, 0.13, 1975.5, 1.1, 0.2);    // B6
     },
-    // Voted OUT: three falling "wah"s and a long wobbling one.
+    // Voted OUT: a quiet "aww", three soft notes falling down a minor chord (A, F, D), the last
+    // one left to ring. Sad, not a joke.
     out(ac) {
-      const filter = ac.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 900;
-      filter.connect(ac.destination);
-      const wah = (at, from, to, dur, wobble) => {
-        const t = ac.currentTime + at;
-        const osc = ac.createOscillator();
-        const env = ac.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(from, t);
-        osc.frequency.linearRampToValueAtTime(to, t + dur);
-        if (wobble) {
-          const lfo = ac.createOscillator();
-          const depth = ac.createGain();
-          lfo.frequency.value = 6;
-          depth.gain.value = 6;
-          lfo.connect(depth).connect(osc.frequency);
-          lfo.start(t);
-          lfo.stop(t + dur + 0.05);
-        }
-        env.gain.setValueAtTime(0.0001, t);
-        env.gain.exponentialRampToValueAtTime(0.16, t + 0.04);
-        env.gain.setValueAtTime(0.16, t + dur * 0.7);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        osc.connect(env).connect(filter);
-        osc.start(t);
-        osc.stop(t + dur + 0.05);
+      const soft = (at, freq, dur, gain) => {
+        note(ac, { at, freq, dur, gain, attack: 0.04 });
+        note(ac, { at, freq: freq / 2, dur, gain: gain * 0.35, attack: 0.06 });
       };
-      wah(0, 311, 293, 0.38);      // E♭4 → D4
-      wah(0.42, 293, 277, 0.38);   // D4 → D♭4
-      wah(0.84, 277, 262, 0.38);   // D♭4 → C4
-      wah(1.26, 262, 246, 1.1, true);
+      soft(0, 440, 0.7, 0.16);       // A4
+      soft(0.32, 349.23, 0.7, 0.15); // F4
+      soft(0.64, 293.66, 1.6, 0.15); // D4
     },
   };
 
