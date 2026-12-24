@@ -7,7 +7,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
-     data-paused="{% if pick.paused_at %}1{% endif %}"{% endif %}
+     data-paused="{% if pick.paused_at %}1{% endif %}" data-pitch-paused="{% if pitch_paused %}1{% endif %}"{% endif %}
      class="flex min-h-0 flex-1 flex-col gap-4">
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
@@ -71,7 +71,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
                     class="btn btn-board h-10 py-0 text-xs normal-case ring-gold hover:ring-gold-light">Period. <span class="flap" x-text="pitchLeft"></span></button>
           {% elif pitching and not is_host %}
             <div class="flex h-10 items-center gap-2 px-3 ring-1 ring-inset ring-gold font-ui text-xs uppercase tracking-[0.2em]" role="status">
-              <span>{{ pitch_name }} is pitching</span><span class="flap" x-text="pitchLeft"></span>
+              <span>{{ pitch_name }} is pitching</span>{% if pitch_paused %}<span class="text-smoke">paused</span>{% endif %}<span class="flap" x-text="pitchLeft"></span>
             </div>
           {% elif can_pitch and not pick.paused_at %}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
@@ -102,7 +102,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   {% endif %}
   </div>
 
-  {# The lineup so far (the final lineup is in the main section). Collapsible on phones. #}
+  {# The lineup so far (the final lineup is in the main section). Collapsible on phones. Opens at the newest, then keeps its place on redraws. #}
   {% if room.phase != "done" %}
   <aside class="dock-left flex shrink-0 flex-col">
     <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
@@ -112,10 +112,10 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
     </button>
     <ol x-show="$store.open.is('lineup', matchMedia('(min-aspect-ratio: 4/3)').matches)" x-cloak
-        x-init="$el.scrollTop = $el.scrollHeight" aria-label="Tonight's lineup"
+        x-init="$el.scrollTop = window.lineupTop ?? $el.scrollHeight" @scroll.passive="window.lineupTop = $el.scrollTop" aria-label="Tonight's lineup"
         class="tv-scroll max-h-[40vh] min-h-0 space-y-[1.2em] overflow-y-auto px-4 pb-4 pt-2 text-right font-mono text-sm font-light leading-snug tracking-[0.22em] text-tv-straw">
       {% for m in lineup %}
-        {% if m.pk == hold_id and hold_for %}
+        {% if m.pk == hold_id %}
           <li title="{{ m.title }} · {{ m.runtime_display }}" x-data="lineupEntry" data-volatile="{{ hold_for|stringformat:'.2f' }}" data-text="{{ m.title }}" x-show="ready" x-cloak><span x-text="shown" aria-hidden="true"></span><span class="sr-only">{{ m.title }}</span></li>
         {% else %}
           <li title="{{ m.title }} · {{ m.runtime_display }}">{{ m.title }}</li>

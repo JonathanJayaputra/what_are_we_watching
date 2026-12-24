@@ -1,6 +1,7 @@
 // The draw stage: cycle animation, vote countdown.
 //   <div x-data="stage" data-pick-id="7" data-voting="1" data-reel='[{"title", "image"}]'
-//        data-volatile="<until voting opens> <until it closes> <pitch time left>" data-paused="1"?>
+//        data-volatile="<until voting opens> <until it closes> <pitch time left>" data-paused="1"?
+//        data-pitch-paused="1"?>
 // When the countdown runs out the element fires "deadline", which refetches the stage (htmx),
 // and the server decides the vote. Times are "seconds from now" so phone clocks don't matter.
 // data-volatile is ignored when deciding whether a refetched stage changed (see room.js).
@@ -10,6 +11,18 @@ document.addEventListener("alpine:init", () => {
   const cycles = {};
   // The lineup movie whose grip had focus when the arrow keys moved it (focus it again once redrawn)
   let refocus = null;
+  // The presenter's lineup is redrawn with the stage on every change; where it was scrolled to and
+  // which movies it had are kept here, so it stays put and only moves for a movie that joins.
+  let lineupScroll = null;
+  let lineupHad = null;
+  // Scroll a lineup row into view inside its list (and not the page)
+  const showRow = (li) => {
+    const list = li.closest(".tv-scroll");
+    if (!list) return;
+    const r = li.getBoundingClientRect(), box = list.getBoundingClientRect();
+    if (r.bottom > box.bottom) list.scrollTop += r.bottom - box.bottom;
+    else if (r.top < box.top) list.scrollTop -= box.top - r.top;
+  };
   // Sound effects (sound.js, main screen only): the ta-da plays once per pick
   const sfx = (name, arg) => window.sfx?.play(name, arg);
   const tadaFor = new Set();
@@ -38,8 +51,8 @@ document.addEventListener("alpine:init", () => {
       if (!d.voting) return;
       if (d.paused) {
         // Paused: the vote clock shows where it stopped. A pitch counts down and then
-        // refetches, and the server restarts the clock.
-        if (pitchLeft > 0) this.countdown(pitchLeft, (s) => (this.pitchLeft = s));
+        // refetches, and the server restarts the clock (unless the pitch itself is paused).
+        if (pitchLeft > 0 && !d.pitchPaused) this.countdown(pitchLeft, (s) => (this.pitchLeft = s));
         return;
       }
       const start = Date.now();
@@ -110,6 +123,37 @@ document.addEventListener("alpine:init", () => {
   const LAND_MS = 420;     // .tv-impact, before the rest types on
   const headAt = {};
   const typedFor = new Set();
+  // True while the main screen's verdict is still to land; tvHead fires "verdict-landed" on
+  // window when IN or OUT lands, and the lineup entry (lineupEntry) waits for it.
+  let verdictPending = false;
+  const landed = () => {
+    verdictPending = false;
+    dispatchEvent(new CustomEvent("verdict-landed"));
+  };
+  // Run fn once a movie that just passed has joined the lineup. On the main screen, while its
+  // verdict is still to land, that's a moment after IN lands there; otherwise (phones, or the
+  // verdict already shown) after the server's estimate of when IN lands. Returns a canceller.
+  const whenJoined = (seconds, fn) => {
+    let timer = null, onLanded = null;
+    // Checked a tick later: the title block that sets verdictPending starts in the same redraw
+    timer = setTimeout(() => {
+      if (!verdictPending) {
+        timer = setTimeout(fn, Math.max(seconds || 0, 0) * 1000);
+        return;
+      }
+      onLanded = () => {
+        removeEventListener("verdict-landed", onLanded);
+        onLanded = null;
+        timer = setTimeout(fn, LAND_MS);
+      };
+      addEventListener("verdict-landed", onLanded);
+    });
+    return () => {
+      clearTimeout(timer);
+      if (onLanded) removeEventListener("verdict-landed", onLanded);
+    };
+  };
+  const joined = new Set();  // titles that have typed into the lineup here (they don't type again)
   Alpine.data("tvHead", () => ({
     pos: "center",
     animate: false,
@@ -120,6 +164,9 @@ document.addEventListener("alpine:init", () => {
     typingDone: false,
     init() {
       const { pickId, decided } = this.$el.dataset;
+      // Set now, before the lineup entry's timer can fire (both start in the same redraw)
+      if (decided && this.$refs.verdict && !typedFor.has(pickId)
+          && !matchMedia("(prefers-reduced-motion: reduce)").matches) this.pending = verdictPending = true;
       const want = () => (!decided && this.revealed ? "top" : "center");
       const from = headAt[pickId] || want();
       this.pos = from;
@@ -152,13 +199,18 @@ document.addEventListener("alpine:init", () => {
         this.timer = setTimeout(() => {
           this.word = word;
           this.thud = true;
+          this.pending = false;
+          landed();
           if (word === "IN") sfx("in");
           else if (word === "OUT") sfx("out");
           this.timer = setTimeout(() => type(tail, "tail", () => (this.typingDone = true)), LAND_MS);
         }, BEAT_MS);
       }), wait);
     },
-    destroy() { clearTimeout(this.timer); },
+    destroy() {
+      clearTimeout(this.timer);
+      if (this.pending) landed();  // redrawn before it landed: the new block shows it at once
+    },
   }));
 
   // Text that types itself out once per key on this device (the phone's "thank you for voting").
@@ -184,8 +236,9 @@ document.addEventListener("alpine:init", () => {
   }));
 
   // Hidden until the pick is revealed (after the cycle animation).
-  // A movie that just passed, joining a lineup list once IN has landed on the main screen: it
-  // appears and types in. The lists are right-aligned, so it grows leftwards from the right end.
+  // A movie that just passed, joining a lineup list once IN has landed on the main screen
+  // (whenJoined): it appears and types in, once. The lists are right-aligned, so it grows
+  // leftwards from the right end.
   //   <li x-data="lineupEntry" data-volatile="<seconds until it joins>" data-text="Title">
   //     <span x-text="shown"></span></li>
   Alpine.data("lineupEntry", () => ({
@@ -193,18 +246,33 @@ document.addEventListener("alpine:init", () => {
     shown: "",
     init() {
       const text = this.$el.dataset.text || "";
+      // Keep it in view as it appears and grows (the list scrolls once the night runs long)
+      const inView = () => this.$nextTick(() => showRow(this.$el));
+      if (joined.has(text)) {  // already typed in on this page: a redraw shows it as it was
+        this.ready = true;
+        this.shown = text;
+        return;
+      }
       const go = () => {
         this.ready = true;
-        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return (this.shown = text);
+        joined.add(text);
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          this.shown = text;
+          return inView();
+        }
         const tick = () => {
           this.shown = text.slice(0, this.shown.length + 1);
+          inView();
           if (this.shown.length < text.length) this.wait = setTimeout(tick, 70);
         };
         tick();
       };
-      this.wait = setTimeout(go, Math.max(Number(this.$el.dataset.volatile || 0), 0) * 1000);
+      this.cancel = whenJoined(Number(this.$el.dataset.volatile), go);
     },
-    destroy() { clearTimeout(this.wait); },
+    destroy() {
+      this.cancel?.();
+      clearTimeout(this.wait);
+    },
   }));
 
   // The presenter's lineup, reordered by dragging a row's grip (mouse or touch), or with the
@@ -213,8 +281,20 @@ document.addEventListener("alpine:init", () => {
   //     <li data-movie="7"><button @pointerdown="grab" @keydown.up.prevent="nudge(-1)" ...>
   Alpine.data("lineupSort", () => ({
     init() {
-      this.$el.scrollTop = this.$el.scrollHeight;
-      if (refocus) this.$el.querySelector(`li[data-movie="${refocus}"] button`)?.focus();
+      const list = this.$el;
+      const rows = this.rows(list);
+      // Opening the page: the newest at the bottom. After that the list stays where it was.
+      list.scrollTop = lineupScroll ?? list.scrollHeight;
+      // A movie added by hand (quick add) comes into view. One that passed the vote types in once
+      // IN has landed (lineupEntry) and scrolls itself into view then.
+      if (lineupHad) {
+        const added = rows.filter((li) => !lineupHad.has(li.dataset.movie) && !li.hasAttribute("x-data"));
+        if (added.length) showRow(added[added.length - 1]);
+      }
+      lineupHad = new Set(rows.map((li) => li.dataset.movie));
+      lineupScroll = list.scrollTop;
+      list.addEventListener("scroll", () => (lineupScroll = list.scrollTop), { passive: true });
+      if (refocus) list.querySelector(`li[data-movie="${refocus}"] button`)?.focus();
       refocus = null;
     },
     rows(list) { return [...list.querySelectorAll(":scope > li[data-movie]")]; },
@@ -270,6 +350,14 @@ document.addEventListener("alpine:init", () => {
       list.insertBefore(row, step < 0 ? to : to.nextElementSibling);
       this.save(list, before);
     },
+  }));
+
+  // The lineup's totals while a movie is joining: the old ones until it has joined (whenJoined)
+  //   <span x-data="afterJoin" data-volatile="<seconds>"><span x-show="!ready">…</span>…</span>
+  Alpine.data("afterJoin", () => ({
+    ready: false,
+    init() { this.cancel = whenJoined(Number(this.$el.dataset.volatile), () => (this.ready = true)); },
+    destroy() { this.cancel?.(); },
   }));
 
   Alpine.data("afterReveal", () => ({

@@ -171,6 +171,13 @@ def test_joiner_pitch(setup):
     assert "Period." in html and "stop the clock" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "end the pitch" in html and "Sam is pitching" in html and "Voting is paused" in html
+    assert "pause timer" in html
+    host.post(reverse("host_pitch_pause", args=[room.code]))
+    html = host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert "resume timer" in html and 'data-pitch-paused="1"' in html
+    assert "text-smoke\">paused</span>" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    host.post(reverse("host_pitch_pause", args=[room.code]))
+    assert 'data-pitch-paused=""' in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()  # finished early
     assert "Period." not in html and "text-smoke\">paused</span>" not in html
@@ -211,7 +218,12 @@ def test_phone_thanks_after_the_vote_and_lineup_waits_for_the_reveal(setup):
     # the phone's lineup total switches from 0 to 1 movie as it joins, then just says 1
     html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "0 movies" in html and "1 movie" in html
+    # past the estimate it's still sent as joining (a main screen that heard late waits for its
+    # own IN), with nothing left to wait for; after a minute it's an ordinary row
     Pick.objects.update(decided_at=timezone.now() - timedelta(seconds=10))
+    html = host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert 'x-data="lineupEntry" data-volatile="0.00"' in lineup(html)
+    Pick.objects.update(decided_at=timezone.now() - timedelta(seconds=61))
     html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "0 movies" not in html and "1 movie · " in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()

@@ -286,3 +286,31 @@ def test_only_the_pitcher_ends_their_pitch(room):
         night.end_pitch(pick, bob, now=t0 + timedelta(seconds=12))
     pick = night.end_pitch(pick, alice, now=t0 + timedelta(seconds=14))
     assert pick.paused_at is None and abs((pick.vote_ends_at - t0).total_seconds() - 34) < 1
+
+
+@pytest.mark.django_db
+def test_host_pauses_a_pitch_and_it_carries_on_with_the_time_left(room):
+    alice, bob = here(room, "Alice"), here(room, "Bob")
+    pick = night.start(room)
+    t0 = pick.created_at
+    at = lambda s: t0 + timedelta(seconds=s)
+    night.pitch(pick, alice, now=at(10))  # 30 s pitch: would end at 40
+    pick = night.pause_pitch(pick, now=at(20))  # 20 s left
+    assert not night.resolve_due(pick, at(60))  # paused: it doesn't run out
+    pick = night.pause_pitch(pick, now=at(70))
+    assert pick.pitch_paused_at is None and abs((pick.pitch_ends_at - at(90)).total_seconds()) < 0.1
+    assert not night.resolve_due(pick, at(85))
+    assert night.resolve_due(pick, at(91)) and pick.pitch_ends_at is None and pick.status == Pick.VOTING
+    with pytest.raises(night.NotNow, match="No one is pitching"):
+        night.pause_pitch(pick, now=at(92))
+
+
+@pytest.mark.django_db
+def test_a_paused_pitch_ended_early_clears_its_pause(room):
+    alice = here(room, "Alice")
+    pick = night.start(room)
+    t0 = pick.created_at
+    night.pitch(pick, alice, now=t0 + timedelta(seconds=10))
+    night.pause_pitch(pick, now=t0 + timedelta(seconds=12))
+    pick = night.end_pitch(pick, alice, now=t0 + timedelta(seconds=20))
+    assert pick.pitch_paused_at is None and pick.paused_at is None

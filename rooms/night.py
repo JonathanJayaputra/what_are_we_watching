@@ -167,7 +167,7 @@ def resolve_due(pick, now=None):
     Returns True if anything changed."""
     now = now or timezone.now()
     ended = False
-    if pick.status == Pick.VOTING and pick.pitch_ends_at and now >= pick.pitch_ends_at:
+    if pick.status == Pick.VOTING and pick.pitch_ends_at and not pick.pitch_paused_at and now >= pick.pitch_ends_at:
         _restart_clock(pick, pick.pitch_ends_at)
         ended = True
     if pick.status != Pick.VOTING or pick.paused_at or now < deadline(pick):
@@ -201,8 +201,9 @@ def _decide(pick, now, status=None, by_host=False):
     pick.decided_at = now
     pick.decided_by_host = by_host
     # A pitch still going ends with the vote (the night ending, the host deciding)
-    pick.pitch_ends_at = pick.pitch_member = None
-    pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host", "pitch_ends_at", "pitch_member"])
+    pick.pitch_ends_at = pick.pitch_member = pick.pitch_paused_at = None
+    pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host", "pitch_ends_at", "pitch_member",
+                             "pitch_paused_at"])
 
 
 # --- pausing ----------------------------------------------------------------
@@ -242,8 +243,27 @@ def _restart_clock(pick, now):
             pick.lockin_ends_at = now + timedelta(seconds=pick.room.options["lockin_seconds"])
         else:
             pick.lockin_ends_at += gap
-    pick.paused_at = pick.pitch_ends_at = pick.pitch_member = None
-    pick.save(update_fields=["vote_ends_at", "reveal_at", "lockin_ends_at", "paused_at", "pitch_ends_at", "pitch_member"])
+    pick.paused_at = pick.pitch_ends_at = pick.pitch_member = pick.pitch_paused_at = None
+    pick.save(update_fields=["vote_ends_at", "reveal_at", "lockin_ends_at", "paused_at", "pitch_ends_at", "pitch_member",
+                             "pitch_paused_at"])
+
+
+@transaction.atomic
+def pause_pitch(pick, now=None):
+    """The host stops (or restarts) the pitch's own countdown. The vote clock stays stopped
+    either way; a restarted pitch gets the time it had left."""
+    now = now or timezone.now()
+    pick = Pick.objects.select_for_update().select_related("room").get(pk=pick.pk)
+    resolve_due(pick, now)
+    if pick.status != Pick.VOTING or pick.pitch_ends_at is None:
+        raise NotNow("No one is pitching.")
+    if pick.pitch_paused_at:
+        pick.pitch_ends_at += now - pick.pitch_paused_at
+        pick.pitch_paused_at = None
+    else:
+        pick.pitch_paused_at = now
+    pick.save(update_fields=["pitch_ends_at", "pitch_paused_at"])
+    return pick
 
 
 @transaction.atomic

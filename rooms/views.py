@@ -270,14 +270,22 @@ def joiner_rate(request, code, movie_id):
 # When IN lands on the main screen after a decision (see tvHead in stage.js): the title slides
 # down, "Has been voted " types out, a beat. Until then the new movie stays out of the lineup lists.
 VERDICT_SLIDE_S, VERDICT_TYPE_S, VERDICT_BEAT_S = 1.08, 0.095, 0.75  # + 0.4s for IN to settle
+# For this long after the decision the movie is still sent as joining, even once the estimate has
+# passed: a main screen that hears of the result late still waits for its own IN to land.
+JOINING_S = 60
 
 
 def _lineup_hold(pick, now):
-    """(movie id, seconds) to keep a just-passed pick out of the lineup lists, or (None, 0)."""
+    """(movie id, seconds) for a just-passed pick joining the lineup lists, or (None, 0). The
+    seconds are the estimate of when IN lands (0 once it should have); the page waits that long,
+    and on the main screen also until IN has actually landed there."""
     if not pick or pick.status != Pick.PASSED or pick.added or not pick.decided_at:
         return None, 0
+    since = (now - pick.decided_at).total_seconds()
+    if since > JOINING_S:
+        return None, 0
     lands = VERDICT_SLIDE_S + len(room_extras.verdict(pick)["lead"]) * VERDICT_TYPE_S + VERDICT_BEAT_S + 0.4
-    return pick.movie_id, max(lands - (now - pick.decided_at).total_seconds(), 0)
+    return pick.movie_id, max(lands - since, 0)
 
 
 def _stage(request, room, member=None, is_host=False):
@@ -313,7 +321,9 @@ def _stage(request, room, member=None, is_host=False):
             "pitch_name": pick.pitch_member.name if pick.pitch_member else "Someone",
             "my_pitch": bool(member and pick.pitch_member_id == member.pk),
             "pitch_key": f"pitch-{pick.pk}-{len(pick.pitchers)}",  # animates each pitch once
-            "pitch_left": max((pick.pitch_ends_at - real_now).total_seconds(), 0) if pick.pitch_ends_at else 0,
+            "pitch_left": max((pick.pitch_ends_at - (pick.pitch_paused_at or real_now)).total_seconds(), 0)
+                          if pick.pitch_ends_at else 0,
+            "pitch_paused": bool(pick.pitch_ends_at and pick.pitch_paused_at),
             # the cycle is still to play: the real title starts hidden (Alpine shows it at the reveal)
             "hide_title": pick.status == Pick.VOTING and opts["cycle_animation"] and bool(pick.reel)
                           and pick.reveal_at > real_now,
@@ -324,7 +334,7 @@ def _stage(request, room, member=None, is_host=False):
     # The lineup's totals, and (while a movie waits to join) what they are until it does
     ctx["lineup_count"] = len(ctx["lineup"])
     ctx["lineup_minutes"] = sum(m.runtime_minutes or 0 for m in ctx["lineup"])
-    held = next((m for m in ctx["lineup"] if ctx["hold_for"] and m.pk == ctx["hold_id"]), None)
+    held = next((m for m in ctx["lineup"] if m.pk == ctx["hold_id"]), None)
     if held:
         ctx["before"] = {"count": ctx["lineup_count"] - 1,
                          "minutes": ctx["lineup_minutes"] - (held.runtime_minutes or 0),
@@ -407,6 +417,19 @@ def host_pause(request, code):
         if pick is None:
             raise night.NotNow("Nothing has been drawn yet.")
         night.resume(pick) if pick.paused_at else night.pause(pick)
+        notify(room, "draw")
+    return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
+def host_pitch_pause(request, code):
+    """Pause the pitch's countdown (the popup on the main screen), or carry it on."""
+    def act(room):
+        pick = night.current_pick(room)
+        if pick is None:
+            raise night.NotNow("No one is pitching.")
+        night.pause_pitch(pick)
         notify(room, "draw")
     return _host_action(request, code, act)
 
