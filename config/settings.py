@@ -24,6 +24,23 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# The public hostname the Cloudflare tunnel serves (e.g. waww.example.com): allowed as a host,
+# trusted for CSRF over https, and (through ALLOWED_HOSTS) for websocket origins.
+PUBLIC_HOSTNAME = os.environ.get("PUBLIC_HOSTNAME", "").strip()
+if PUBLIC_HOSTNAME:
+    ALLOWED_HOSTS.append(PUBLIC_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{PUBLIC_HOSTNAME}")
+
+# Behind the tunnel: Cloudflare terminates HTTPS and says so in X-Forwarded-Proto. Cookies only
+# go over https. On by default when DEBUG is off; DJANGO_HTTPS=0 turns it off (plain-http setups).
+if os.environ.get("DJANGO_HTTPS", "0" if DEBUG else "1") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+
 INSTALLED_APPS = [
     "daphne",  # must come first: makes runserver serve ASGI (websockets)
     "django.contrib.admin",
@@ -45,6 +62,10 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if not DEBUG:
+    # Serves the collected static files (in development, runserver serves static/ itself)
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "config.urls"
 
@@ -114,5 +135,22 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Off DEBUG, static files come from collectstatic (run in the Dockerfile) with hashed names, so
+# browsers can cache them for good. In development they're served straight from static/.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+
+# Errors go to the container log (docker compose logs web).
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

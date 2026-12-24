@@ -1,0 +1,67 @@
+# The live site, served to the internet through a Cloudflare tunnel. Separate from the dev stack
+# (its own project name, so its own containers and database): both can run at once.
+#
+#   docker compose -f docker-compose.tunnel.yml --env-file .env.tunnel up -d --build
+#
+# Its settings are in .env.tunnel (not .env, which the dev stack reads): DJANGO_SECRET_KEY,
+# POSTGRES_PASSWORD, PUBLIC_HOSTNAME and TUNNEL_TOKEN
+# (see .env.tunnel.example and the README). Nothing is published on a local port: the tunnel
+# is the only way in.
+name: waww-tunnel
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: waww
+      POSTGRES_USER: waww
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.tunnel}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U waww -d waww"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    command: sh -c "python manage.py migrate --noinput && daphne -b 0.0.0.0 -p 8000 --proxy-headers config.asgi:application"
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env.tunnel}
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:?set PUBLIC_HOSTNAME in .env.tunnel}
+      POSTGRES_HOST: db
+      POSTGRES_DB: waww
+      POSTGRES_USER: waww
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # In the Cloudflare dashboard, point the tunnel's public hostname at http://web:8000
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env.tunnel}
+    depends_on:
+      - web
+
+volumes:
+  pgdata:

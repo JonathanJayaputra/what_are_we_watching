@@ -16,7 +16,7 @@ Create the one host account (there is no sign-up page):
 docker compose exec web python manage.py createsuperuser
 ```
 
-Optional: copy `.env.example` to `.env` to change passwords or add the tunnel hostname.
+Optional: copy `.env.example` to `.env` to change the dev passwords or add hosts.
 
 To try joining from a phone on the same Wi-Fi before the tunnel exists, add this PC's LAN address
 (e.g. `192.168.1.20`) to `DJANGO_ALLOWED_HOSTS` in `.env`, restart `web`, and open
@@ -27,6 +27,49 @@ To refill trailers that stopped playing (deleted, private, embedding off):
 ```sh
 .venv/Scripts/python tools/enrich_sheet.py ranks.csv --recheck-trailers
 ```
+
+## Put it online (Cloudflare tunnel)
+
+`docker-compose.tunnel.yml` runs the site for real: debug off, Daphne, its own Postgres and Redis,
+and `cloudflared`, which connects out to Cloudflare. No port is opened on this PC or the router; the
+tunnel is the only way in. It's a separate stack from the dev one (its own containers and
+database), so both can run at once.
+
+You need a Cloudflare account and a domain whose DNS is on Cloudflare.
+
+1. **Make the tunnel.** Cloudflare dashboard → Zero Trust → Networks → Tunnels → Create a tunnel →
+   Cloudflared. Name it, pick Docker as the environment, and copy the token from the install
+   command it shows (the long string after `--token`). Don't run that command; the compose file
+   runs cloudflared for you.
+2. **Give it a hostname.** In the tunnel's Public Hostname step, pick a subdomain and your domain
+   (e.g. `waww.example.com`). Service type **HTTP**, URL **`web:8000`**.
+3. **Fill in the settings.** Copy `.env.tunnel.example` to `.env.tunnel` (gitignored) and fill in
+   the secret key, a database password, the hostname from step 2 and the token. Keep these out of
+   `.env`: the dev stack reads that one.
+4. **Start it.**
+
+   ```sh
+   docker compose -f docker-compose.tunnel.yml --env-file .env.tunnel up -d --build
+   ```
+
+5. **Make your host account.** This is a fresh database, so the dev account isn't in it:
+
+   ```sh
+   docker compose -f docker-compose.tunnel.yml --env-file .env.tunnel exec web python manage.py createsuperuser
+   ```
+
+Open `https://waww.example.com`, log in, create a room and upload the movie list as usual.
+
+To update after pulling new code, run the `up -d --build` command again. Logs:
+`docker compose -f docker-compose.tunnel.yml logs -f web`. To stop it: the same file with `down`
+(the database is kept in a volume, so it survives).
+
+Worth turning on in Cloudflare:
+
+- **SSL/TLS → Edge Certificates → Always Use HTTPS**, so nobody ends up on plain http.
+- **Zero Trust → Access**: an application covering `waww.example.com/accounts` and
+  `waww.example.com/admin` that only lets your email in. Only you ever log in; guests join rooms
+  without an account, so this hides the login page from everyone else without getting in their way.
 
 ## Convert the old sheet
 

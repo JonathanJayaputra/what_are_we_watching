@@ -15,5 +15,7 @@ COPY requirements.txt requirements-dev.txt ./
 RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY . .
 COPY --from=css /app/static/css/app.css static/css/app.css
+# Hashed, compressed copies for WhiteNoise (used when DEBUG is off). The key is only for this step.
+RUN DJANGO_DEBUG=0 DJANGO_SECRET_KEY=collectstatic-only python manage.py collectstatic --noinput
 EXPOSE 8000
 CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
