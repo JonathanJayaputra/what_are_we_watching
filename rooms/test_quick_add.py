@@ -173,7 +173,7 @@ def test_lineup_edit_after_the_night(host):
     client.post(reverse("host_start", args=["ABCD"]))
     client.post(reverse("host_end", args=["ABCD"]))
     html = client.get(reverse("host_room", args=["ABCD"])).content.decode()
-    assert "+ add" in html and "Add to the lineup" in html
+    assert "+ quick add" in html and "Add to the lineup" in html
     shrek = room.movies.get(title="Shrek")
     client.post(reverse("quick_add_movie", args=["ABCD"]), {"movie_id": shrek.pk})
     assert [m.title for m in night.lineup(room)] == ["Shrek"]

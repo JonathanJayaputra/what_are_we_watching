@@ -22,7 +22,7 @@
         <p class="text-smoke">Nothing made it in.</p>
       {% endif %}
       {% if is_host %}
-        <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ add</button>
+        <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ quick add</button>
         <div class="flex flex-wrap justify-center gap-3 pt-2">
           <a href="{% url 'host_download' room.code 'lineup' %}" class="btn btn-tan">download lineup</a>
           <a href="{% url 'host_download' room.code 'history' %}" class="btn btn-board">download history</a>

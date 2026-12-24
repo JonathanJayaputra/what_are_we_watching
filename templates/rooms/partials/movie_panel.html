@@ -10,7 +10,8 @@
              @change="picked = $event.target.files.length ? $event.target.files[0].name : ''">
     </label>
     <span class="min-w-0 flex-1 truncate font-ui text-xs text-paper/70" x-text="picked || 'no file chosen'">no file chosen</span>
-    <button type="submit" class="btn btn-tan shrink-0 disabled:opacity-50">
+    {# Only offered once there's something to load: a picked file, or the paste box open #}
+    <button type="submit" x-show="picked || paste" x-cloak class="btn btn-board shrink-0">
       {% if movies %}replace list{% else %}load movies{% endif %}
     </button>
   </div>
