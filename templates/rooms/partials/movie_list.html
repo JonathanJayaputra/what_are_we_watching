@@ -1,8 +1,8 @@
-{% load room_extras %}{% preselected room as chosen %}
+{% load room_extras %}{% selection room movies as chosen %}
 {% if error %}<p class="mt-3 bg-rose/20 p-3 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 {% if movies %}
   <p class="label mt-5 text-paper/80">
-    {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{{ movies|length }} movies{% if chosen.count %} · <span class="text-gold-light">{{ chosen.count }} in the lineup already ({{ chosen.minutes|runtime }})</span>{% endif %}
+    {% if room.source_name and not public %}From {{ room.source_name }} · {% endif %}{% if chosen.available|length != movies|length %}{{ chosen.available|length }} movie{{ chosen.available|length|pluralize }} available (from {{ movies|length }}){% else %}{{ movies|length }} movies{% endif %}{% if chosen.count %} · <span class="text-gold-light">{{ chosen.count }} selected ({{ chosen.minutes|runtime }})</span>{% endif %}
   </p>
   <ol class="tv-scroll mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto">
     {% for m in movies %}
@@ -20,21 +20,23 @@
               <div class="h-16 w-11 shrink-0 border border-paper/15"></div>
             {% endif %}
             <div class="min-w-0 flex-1">
-              <p class="truncate font-title text-lg">{{ m.title }}</p>
-              <p class="truncate text-xs tracking-[0.1em] text-paper/60">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
+              {# Greyed: can't be drawn, given what's selected and the rules (too long for the time left, franchise limit reached) #}
+              <p class="truncate font-title text-lg{% if m.pk not in chosen.available and m.pk not in chosen.ids %} text-paper/35{% endif %}"{% if m.pk not in chosen.available and m.pk not in chosen.ids %} title="Can't be drawn: too long for the time left, or its franchise limit is reached"{% endif %}>{{ m.title }}</p>
+              <p class="truncate text-xs tracking-[0.1em] {% if m.pk not in chosen.available and m.pk not in chosen.ids %}text-paper/30{% else %}text-paper/60{% endif %}">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
             </div>
             {% if not public %}<div class="shrink-0 text-right">
               <p class="font-ui text-base tabular-nums">{% if m.score is not None %}{{ m.score|floatformat:2 }}{% else %}–{% endif %}</p>
               <p class="text-xs tracking-[0.1em] text-paper/60">{{ m.votes }} rating{{ m.votes|pluralize }}{% if m.predicted %} + {{ m.predicted }} predicted{% endif %}</p>
             </div>{% endif %}
-            {% if public and m.pk in chosen.ids %}<span class="shrink-0 font-ui text-xs tracking-[0.1em] text-gold-light">in the lineup</span>{% endif %}
+            {% if public and m.pk in chosen.ids %}<span class="shrink-0 font-ui text-xs tracking-[0.1em] text-gold-light">selected</span>{% endif %}
           </div>
           {% if not public %}
-            {# Preselect: in the lineup from the start, before anything is drawn #}
+            {# Select: in the lineup from the start, before anything is drawn (a gold check once selected) #}
             <button type="button" hx-post="{% url 'preselect_movie' room.code m.pk %}" hx-target="#movie-list"
                     aria-pressed="{% if m.pk in chosen.ids %}true{% else %}false{% endif %}"
-                    title="{% if m.pk in chosen.ids %}In the lineup from the start: click to take it out{% else %}Put it in the lineup from the start{% endif %}"
-                    class="shrink-0 whitespace-nowrap px-1 font-ui text-xs tracking-[0.1em] {% if m.pk in chosen.ids %}text-gold-light hover:text-rose{% else %}text-paper/50 hover:text-gold-light{% endif %}">{% if m.pk in chosen.ids %}in lineup{% else %}+ lineup{% endif %}</button>
+                    aria-label="{% if m.pk in chosen.ids %}Unselect {{ m.title }}{% else %}Select {{ m.title }}{% endif %}"
+                    title="{% if m.pk in chosen.ids %}Selected: click to unselect{% else %}Select (in from the start, no vote){% endif %}"
+                    class="icon-btn px-2 font-ui text-base {% if m.pk in chosen.ids %}text-gold-light hover:text-rose{% else %}text-paper/60 hover:text-gold-light{% endif %}">{% if m.pk in chosen.ids %}✓{% else %}+{% endif %}</button>
             <button type="button" hx-post="{% url 'remove_movie' room.code m.pk %}" hx-target="#movie-list"
                     hx-confirm="Take {{ m.title }} off the list? Quick add can put it back."
                     aria-label="Take {{ m.title }} off the list" title="Take off the list (quick add can put it back)"

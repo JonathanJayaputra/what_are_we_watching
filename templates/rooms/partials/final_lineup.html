@@ -32,13 +32,13 @@
             {% csrf_token %}<button class="underline hover:text-gold-light">reset room</button>
           </form>
           {% if lineup %}
-            {# Reset, but start the next show with this lineup already in it #}
-            <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Reset the room and start over with these {{ lineup|length }} movie{{ lineup|length|pluralize }} already in the lineup? The rest of tonight\'s draws are cleared.')">
-              {% csrf_token %}<input type="hidden" name="keep_lineup" value="1"><button class="underline hover:text-gold-light">reset, keeping this lineup</button>
+            {# Reset, importing this lineup: the next show starts with these movies selected #}
+            <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Reset the room and start over with these {{ lineup|length }} movie{{ lineup|length|pluralize }} selected? The rest of tonight\'s draws are cleared.')">
+              {% csrf_token %}<input type="hidden" name="keep_lineup" value="1"><button class="underline hover:text-gold-light">reset, import</button>
             </form>
           {% endif %}
           <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
-            {% csrf_token %}<button class="underline hover:text-gold-light">close the room</button>
+            {% csrf_token %}<button class="underline hover:text-gold-light">close room</button>
           </form>
         </div>
       {% endif %}

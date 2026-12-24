@@ -34,7 +34,6 @@ urlpatterns = [
     path("join/<str:code>/", views.join_name, name="join_name"),
     path("r/<str:code>/", views.joiner_room, name="joiner_room"),
     path("r/<str:code>/movies/", views.joiner_movie_list, name="joiner_movie_list"),
-    path("r/<str:code>/people/", views.joiner_people, name="joiner_people"),
     path("r/<str:code>/leave/", views.leave_room, name="leave_room"),
     path("r/<str:code>/rate/", views.joiner_rate_section, name="joiner_rate_section"),
     path("r/<str:code>/stage/", views.joiner_stage, name="joiner_stage"),

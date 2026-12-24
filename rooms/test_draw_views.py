@@ -250,14 +250,16 @@ def test_preselect_in_the_lobby_and_reset_keeping_the_lineup(setup):
     room, host, phone = setup
     up = room.movies.get(title="Up")
     html = host.post(reverse("preselect_movie", args=[room.code, up.pk])).content.decode()
-    assert "1 in the lineup already (1h 30m)" in html and 'aria-pressed="true"' in html
-    assert "in the lineup" in phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
+    # Up selected: 90 minutes left, so Coco (100) can't be drawn and is greyed
+    assert "1 selected (1h 30m)" in html and 'aria-pressed="true"' in html
+    assert "1 movie available (from 3)" in html and html.count("text-paper/35") == 1
+    assert "selected" in phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
     host.post(reverse("host_start", args=[room.code]))
     pick = night.current_pick(room)
     assert pick.movie.title == "Shrek" and [m.title for m in night.lineup(room)] == ["Up"]  # Coco no longer fits
     host.post(reverse("host_end", args=[room.code]))
     html = host.get(reverse("host_room", args=[room.code])).content.decode()
-    assert "reset, keeping this lineup" in html
+    assert "reset, import" in html and "close room" in html
     host.post(reverse("host_new_night", args=[room.code]), {"keep_lineup": "1"})
     room.refresh_from_db()
     assert room.phase == Room.LOBBY and [m.title for m in night.lineup(room)] == ["Up"]

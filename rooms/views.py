@@ -219,14 +219,6 @@ def joiner_movie_list(request, code):
                   {"room": room, "movies": _joiner_movies(room), "public": True})
 
 
-@require_GET
-def joiner_people(request, code):
-    room = _open_room(code)
-    member = _member(request, room)
-    return render(request, "rooms/partials/joiner_people.html",
-                  {"room": room, "member": member, "members": room.members.all() if member else []})
-
-
 @require_POST
 def leave_room(request, code):
     room = _open_room(code)

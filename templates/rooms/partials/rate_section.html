@@ -2,7 +2,7 @@
 <div id="rate-section" hx-get="{% url 'joiner_rate_section' room.code %}" hx-swap="outerHTML"
      hx-trigger="room-settings from:body, room-movies from:body">
   {% if cards is not None %}
-    <section x-data="section('rate')" class="panel p-4">
+    <section x-data="section('rate')" class="py-2">
       <button type="button" @click="open = !open" :aria-expanded="open" class="section-toggle text-2xl text-paper">
         rate what you haven't <span x-text="open ? '−' : '+'" aria-hidden="true">−</span>
       </button>

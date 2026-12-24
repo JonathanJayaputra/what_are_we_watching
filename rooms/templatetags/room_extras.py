@@ -61,10 +61,18 @@ def verdict(pick):
 
 
 @register.simple_tag
-def preselected(room):
-    """The lineup as it stands before the show (movies the host preselected in the lobby):
-    {"ids": set of movie ids, "count": n, "minutes": total}. Used by the lobby's movie list."""
+def selection(room, movies):
+    """Before the show: the movies the host selected (put in the lineup ahead of the draw) and
+    which of `movies` could still be drawn given that selection and the rules (time left,
+    franchise limits). {"ids", "count", "minutes", "available"}. Used by the lobby's movie list."""
+    from rooms import night
+    from rooms.draw import eligible, fits
     from rooms.models import Pick
-    picks = Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")
-    movies = [p.movie for p in picks]
-    return {"ids": {m.pk for m in movies}, "count": len(movies), "minutes": sum(m.runtime_minutes or 0 for m in movies)}
+    from rooms.services import franchise_limits
+    picked = [p.movie for p in Pick.objects.filter(room=room, status=Pick.PASSED).select_related("movie")]
+    ids = {m.pk for m in picked}
+    # Order within a series ("from #1") only decides which comes first, so it doesn't grey anything
+    pool = [m for m in movies if m.pk not in ids]
+    available = {m.pk for m in fits(eligible(pool, picked, franchise_limits(room)), night.minutes_left(room))}
+    return {"ids": ids, "count": len(picked), "minutes": sum(m.runtime_minutes or 0 for m in picked),
+            "available": available}
