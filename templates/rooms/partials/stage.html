@@ -65,13 +65,13 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
             <p class="text-sm text-smoke">You'll vote on the next one.</p>
           {% endif %}
           {# Pitch slot: the button, then (same place, same size) who's pitching #}
-          {% if pitching and not is_host %}
-            <div class="flex h-10 items-center gap-2 ring-1 ring-inset ring-gold pl-3 font-ui text-xs uppercase tracking-[0.2em] {% if not my_pitch %}pr-3{% else %}pr-1{% endif %}" role="status">
-              <span>{% if my_pitch %}you're pitching{% else %}{{ pitch_name }} is pitching{% endif %}</span><span class="flap" x-text="pitchLeft"></span>
-              {% if my_pitch %}
-                <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
-                        class="btn btn-tan px-2 py-0.5 text-xs">done</button>
-              {% endif %}
+          {% if pitching and not is_host and my_pitch %}
+            {# Your pitch: the slot is one button, the same size as "stop the clock", to end it early #}
+            <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
+                    class="btn btn-board h-10 py-0 text-xs ring-gold hover:ring-gold-light">done pitching <span class="flap" x-text="pitchLeft"></span></button>
+          {% elif pitching and not is_host %}
+            <div class="flex h-10 items-center gap-2 px-3 ring-1 ring-inset ring-gold font-ui text-xs uppercase tracking-[0.2em]" role="status">
+              <span>{{ pitch_name }} is pitching</span><span class="flap" x-text="pitchLeft"></span>
             </div>
           {% elif can_pitch and not pick.paused_at %}
             <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"

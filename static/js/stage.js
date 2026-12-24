@@ -10,6 +10,9 @@ document.addEventListener("alpine:init", () => {
   const cycles = {};
   // The lineup movie whose grip had focus when the arrow keys moved it (focus it again once redrawn)
   let refocus = null;
+  // Sound effects (sound.js, main screen only): the ta-da plays once per pick
+  const sfx = (name) => window.sfx?.play(name);
+  const tadaFor = new Set();
   Alpine.data("stage", () => ({
     revealed: true,
     frame: null,
@@ -83,9 +86,12 @@ document.addEventListener("alpine:init", () => {
         if (progress >= 1) {
           this.frame = null;
           this.revealed = true;
+          if (!tadaFor.has(this.$el.dataset.pickId)) sfx("tada");
+          tadaFor.add(this.$el.dataset.pickId);
           return;
         }
         this.frame = frames[c.i++ % frames.length];
+        sfx("tick");
         this.cut = setTimeout(step, Math.min(70 + 380 * progress * progress, c.end - Date.now()));
       };
       step();
@@ -146,6 +152,8 @@ document.addEventListener("alpine:init", () => {
         this.timer = setTimeout(() => {
           this.word = word;
           this.thud = true;
+          if (word === "IN") sfx("in");
+          else if (word === "OUT") sfx("out");
           this.timer = setTimeout(() => type(tail, "tail", () => (this.typingDone = true)), LAND_MS);
         }, BEAT_MS);
       }), wait);

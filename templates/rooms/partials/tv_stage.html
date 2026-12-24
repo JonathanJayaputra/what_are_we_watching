@@ -66,7 +66,7 @@ the same on any TV.{% endcomment %}
   </section>
 
   <aside class="frame-bar frame-right relative">
-    {% include "rooms/partials/room_bar.html" %}
+    {% include "rooms/partials/room_bar.html" with with_sound=True %}
       {# Next movie: an arrow on the right once this one is decided #}
       {% if pick and pick.status != "voting" and room.phase != "done" %}
         <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
