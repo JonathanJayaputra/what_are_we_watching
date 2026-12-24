@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% load static room_extras %}
 {% block title %}{{ room.code }} · what are we watching?{% endblock %}
-{% block head %}<script src="{% asset 'js/room.js' %}" defer></script>{% endblock %}
+{% block head %}<script src="{% asset 'js/room.js' %}" defer></script>
+<script src="{% asset 'js/movie_sort.js' %}" defer></script>{% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
-{% block main_class %}relative z-10 mx-auto flex min-h-dvh w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex h-[100dvh] w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
 {% block left_bar %}{% include "rooms/partials/joiner_bars.html" with which="left" %}{% endblock %}
 {% block right_bar %}{% include "rooms/partials/joiner_bars.html" with which="right" %}{% endblock %}
 {% block content %}
-  <header class="no-bars flex items-center justify-between gap-3">
+  <header class="no-bars flex shrink-0 items-center justify-between gap-3">
     <p class="font-ui text-2xl leading-none tracking-[0.25em] text-paper"><span class="sr-only">room </span>{{ room.code }}</p>
     <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
       {% csrf_token %}
@@ -16,12 +17,15 @@
   </header>
 
   {# Like the main screen before the show: everything sits on the wash, no panels #}
-  <p class="pt-2 text-center font-ui text-sm font-light tracking-[0.25em] text-paper">waiting for the host to start the show</p>
+  {# Stays at the top; what's under it scrolls (bars hidden) #}
+  <p class="shrink-0 pt-2 text-center font-ui text-sm font-light tracking-[0.25em] text-paper">waiting for the host to start the show</p>
 
-  {% include "rooms/partials/rate_section.html" %}
-
-  <section id="movie-list" hx-get="{% url 'joiner_movie_list' room.code %}" hx-trigger="room-movies from:body"
-           class="flex min-h-0 flex-col">
-    {% include "rooms/partials/movie_list.html" with public=True %}
-  </section>
+  <div class="tv-scroll flex min-h-0 flex-1 flex-col overflow-y-auto">
+    {% include "rooms/partials/rate_section.html" %}
+    {# On its own the list fills the rest and scrolls inside (heading and sort stay put); under a long rating section the whole area scrolls #}
+    <section id="movie-list" hx-get="{% url 'joiner_movie_list' room.code %}" hx-trigger="room-movies from:body"
+             class="flex min-h-[60dvh] flex-1 flex-col">
+      {% include "rooms/partials/movie_list.html" with public=True %}
+    </section>
+  </div>
 {% endblock %}

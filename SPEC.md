@@ -12,6 +12,7 @@ Python 3.12 + Django 6.1.2, Channels 4.3 + Daphne 4.2, channels-redis, psycopg 3
 ## Look
 
 - Landing page follows `whatarewewatching.png`: dark brown background, logo (`wawwlogo.png`, white on transparent), two buttons.
+- Scrolling: pages stay one screen tall with their headings and buttons locked in place; only lists scroll, and no scroll bar is ever shown (the movie lists, the end screen, the settings bar, quick add, the people popup, "about the movie").
 - Look: from the waww1/waww2 mockups. A wash from tan through mauve to near black behind every page, dark plum panels, straw and off-white type, mauve for quiet details. DM Mono (spaced out) for the interface, Instrument Serif for movie titles, Crimson Pro for blurbs (all free, self-hosted). Primary buttons are straw with dark text; yes and no are faded green and faded red.
 - Frame: on a computer every page has a 4:3 middle (all the information) between two bars, plum on the left and dark on the right. Host screens fill the bars (back arrow or lineup on the left; room code and who's in the room on the right); a phone's pages opened on a computer put leave and the lineup on the left, the room code and your name on the right. On phones the bars go away, and nothing sits in a panel: everything is on the wash. The phone's draw page is exactly one screen tall, so it doesn't scroll (pull-to-refresh still works). Its title is always exactly two lines tall, so cut titles never move the clock and buttons.
 - The main screen's middle scales as one 4:3 picture: on a window too narrow for a full-height 4:3 it shrinks and sits centered top to bottom, instead of squeezing.
@@ -79,7 +80,7 @@ Scrollable movie list with each movie's current rank, centered in the 4:3 middle
 - **File row:** browse and the picked file's name on the left; the list loaded now (its file name) right-justified at the end of that row.
 - **Export:** next to "+ quick add", downloads the list as a sheet (movie, runtime, franchise, order, limit, image, blurb, each person's ratings, and a "selected" column). Browsing it back in restores the list and its selection.
 - **Deselect all:** after "N selected" in the heading, after a confirmation.
-- **Sort:** at the right end of the heading, a button that cycles rank (#), title (AZ) and sheet order (a little spreadsheet icon), and next to it three bars (short to long, or long to short) that flip it ascending or descending. Ties keep sheet order; unrated movies stay last. Remembered on that computer and kept when the list redraws. Host only; joiners' lists stay in sheet order. Rank and score show in every order.
+- **Sort:** at the right end of the heading, a button that cycles rank (#), title (AZ) and sheet order (a little spreadsheet icon), and next to it three bars (short to long, or long to short) that flip it ascending or descending. Titles sort with numbers in order ("2" before "10"). Ties keep sheet order; unrated movies stay last. Remembered on that device and kept when the list redraws. Rank and score show in every order. Joiners get the same buttons without rank (sheet order and AZ), since they don't see ranks.
 - **Greyed movies:** titles that can't be drawn, given what's selected and the rules (too long for the time left, or their franchise limit is reached), are greyed on the host's and joiners' lists, and the heading reads "12 movies available (from 20)" instead of "20 movies". Series order ("from #1") only decides which film comes first, so it greys nothing. A greyed movie can still be selected by hand if it fits.
 - All three are lobby-only: the list is locked once the draw starts.
 
@@ -118,7 +119,7 @@ When joining, "Are you in the ratings sheet?" lists the unclaimed CSV ratings co
 
 ## Joiner view (before the draw)
 
-Mobile-first, and like the main screen before the show (everything on the wash, no panels): "waiting for the host to start the show" and a scrollable list of all loaded movies in sheet order (their name is in the right bar on a computer), without ranks or scores (tap a movie for its blurb). The list refreshes when the host uploads a new one.
+Mobile-first, and like the main screen before the show (everything on the wash, no panels): exactly one screen tall, with the header and "waiting for the host to start the show" locked at the top and a scrollable list of all loaded movies in sheet order (their name is in the right bar on a computer), without ranks or scores (tap a movie for its blurb). The list refreshes when the host uploads a new one.
 
 ## The draw
 

@@ -111,7 +111,7 @@ def test_downloads_new_night_and_close(setup):
     host.post(reverse("host_end", args=[room.code]))
 
     html = host.get(reverse("host_room", args=[room.code])).content.decode()
-    assert "download lineup" in html and "reset room" in html
+    assert "download selected" in html and "reset room" in html
 
     def rows(kind):
         r = host.get(reverse("host_download", args=[room.code, kind]))
@@ -253,7 +253,8 @@ def test_preselect_in_the_lobby_and_reset_keeping_the_lineup(setup):
     # Up selected: 90 minutes left, so Coco (100) can't be drawn and is greyed
     assert "1 selected (1h 30m)" in html and 'aria-pressed="true"' in html
     assert "1 movie available (from 3)" in html and html.count("text-paper/35") == 1
-    assert "selected" in phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
+    voter = phone.get(reverse("joiner_movie_list", args=[room.code])).content.decode()
+    assert "selected" in voter and "movieSort(['sheet', 'title'])" in voter
     host.post(reverse("host_start", args=[room.code]))
     pick = night.current_pick(room)
     assert pick.movie.title == "Shrek" and [m.title for m in night.lineup(room)] == ["Up"]  # Coco no longer fits
@@ -287,7 +288,7 @@ def test_export_the_list_and_load_it_back_with_the_selection(setup):
     assert "Selected 1 from the sheet" in html and "1 selected (1h 30m)" in html
     assert [m.title for m in night.lineup(room)] == ["Up"]
     assert room.raters.get().name == "Alice"  # "selected" isn't taken for a rater column
-    assert 'x-data="movieSort"' in html and 'data-title="up"' in html
+    assert 'x-data="movieSort()"' in html and 'data-title="up"' in html
 
 
 @pytest.mark.django_db

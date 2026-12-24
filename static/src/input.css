@@ -31,7 +31,8 @@
 .frame-right { background: #2a2326; }
 @media (min-aspect-ratio: 4/3) {
   .frame { height: 100vh; overflow: hidden; }
-  .frame-center { width: 133.333vh; height: 100vh; overflow-y: auto; }
+  .frame-center { width: 133.333vh; height: 100vh; overflow-y: auto; scrollbar-width: none; }
+  .frame-center::-webkit-scrollbar { display: none; }
   .frame-bar { display: flex; }
   .no-bars { display: none !important; }
 }
@@ -65,7 +66,8 @@
 .tv-title-2 { font-size: calc(var(--u) * 5.4); }
 .tv-title-3 { font-size: calc(var(--u) * 4.6); }
 .tv-box { position: relative; display: flex; width: 100%; height: calc(var(--u) * 100); margin-block: auto; }
-.frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
+.frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; scrollbar-width: none; }
+.frame-host .frame-center::-webkit-scrollbar { display: none; }
 .frame-host .frame-bar { display: flex; }
 .frame-host .no-bars { display: none !important; }
 

@@ -4,7 +4,7 @@ progress, the join link). Refetched on every "people" event; open or closed is k
 Alpine.store("open"), so refetches don't close it. A click anywhere else closes it.{% endcomment %}
 <div x-data @click.outside="$store.open.is('people') && $store.open.toggle('people')" class="relative flex flex-col items-end gap-[1vh]">
   <div x-show="$store.open.is('people')" x-cloak
-       class="absolute bottom-full right-0 z-40 mb-[1.5vh] max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-2 overflow-y-auto bg-tv-side p-4 font-mono text-sm text-tv-straw shadow-px ring-1 ring-tv-straw/20">
+       class="absolute bottom-full right-0 z-40 mb-[1.5vh] tv-scroll max-h-[60vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-2 overflow-y-auto bg-tv-side p-4 font-mono text-sm text-tv-straw shadow-px ring-1 ring-tv-straw/20">
     <ul class="space-y-1">
       {% for p in members %}
         <li class="flex items-center gap-2">

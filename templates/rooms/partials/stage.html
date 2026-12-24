@@ -12,7 +12,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} overflow-hidden">
     {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -95,7 +95,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
               class="section-toggle px-4 py-3 disabled:cursor-default disabled:opacity-40">
         about the movie <span x-text="ready && $store.open.is('details-{{ pick.pk }}') ? '−' : '+'" aria-hidden="true">+</span>
       </button>
-      <div x-show="ready && $store.open.is('details-{{ pick.pk }}')" x-cloak class="max-h-[45vh] space-y-3 overflow-y-auto px-4 pb-4">
+      <div x-show="ready && $store.open.is('details-{{ pick.pk }}')" x-cloak class="tv-scroll max-h-[45vh] space-y-3 overflow-y-auto px-4 pb-4">
         {% if pick.movie.blurb %}<p class="font-serif text-lg leading-snug text-paper">{{ pick.movie.blurb }}</p>{% endif %}
       </div>
     </section>

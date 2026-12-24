@@ -49,11 +49,11 @@ the same on any TV.{% endcomment %}
     </div>
   </aside>
 
-  <section class="frame-center tv-wash flex {% if room.phase != 'done' %}!overflow-hidden{% endif %}">
+  <section class="frame-center tv-wash flex !overflow-hidden">
     {% if error %}<p class="absolute inset-x-0 top-0 z-20 bg-rose/90 px-4 py-2 text-center font-mono text-sm text-ink" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
-      <div class="mx-auto flex w-full max-w-3xl flex-col items-center gap-3 px-6 py-[6vh] text-center">
+      <div class="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col items-center gap-3 px-6 py-[6vh] text-center">
         {% include "rooms/partials/final_lineup.html" %}
       </div>
 
