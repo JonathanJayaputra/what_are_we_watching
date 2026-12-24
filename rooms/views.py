@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
+from .templatetags import room_extras
 from . import catalog, importer, night, room_settings
 from .consumers import member_key
 from .models import Member, Movie, Pick, Room, new_code
@@ -266,6 +267,19 @@ def joiner_rate(request, code, movie_id):
 
 # --- the draw ---------------------------------------------------------------
 
+# When IN lands on the main screen after a decision (see tvHead in stage.js): the title slides
+# down, "Has been voted " types out, a beat. Until then the new movie stays out of the lineup lists.
+VERDICT_SLIDE_S, VERDICT_TYPE_S, VERDICT_BEAT_S = 1.08, 0.095, 0.75  # + 0.4s for IN to settle
+
+
+def _lineup_hold(pick, now):
+    """(movie id, seconds) to keep a just-passed pick out of the lineup lists, or (None, 0)."""
+    if not pick or pick.status != Pick.PASSED or pick.added or not pick.decided_at:
+        return None, 0
+    lands = VERDICT_SLIDE_S + len(room_extras.verdict(pick)["lead"]) * VERDICT_TYPE_S + VERDICT_BEAT_S + 0.4
+    return pick.movie_id, max(lands - (now - pick.decided_at).total_seconds(), 0)
+
+
 def _stage(request, room, member=None, is_host=False):
     """Everything the stage shows: the current pick and its vote, or the final lineup."""
     pick = night.current_pick(room)
@@ -300,9 +314,13 @@ def _stage(request, room, member=None, is_host=False):
             "my_pitch": bool(member and pick.pitch_member_id == member.pk),
             "pitch_key": f"pitch-{pick.pk}-{len(pick.pitchers)}",  # animates each pitch once
             "pitch_left": max((pick.pitch_ends_at - real_now).total_seconds(), 0) if pick.pitch_ends_at else 0,
+            # the cycle is still to play: the real title starts hidden (Alpine shows it at the reveal)
+            "hide_title": pick.status == Pick.VOTING and opts["cycle_animation"] and bool(pick.reel)
+                          and pick.reveal_at > real_now,
             "can_pitch": bool(member and pick.status == Pick.VOTING and opts["pitch_seconds"]
                               and night.can_vote(pick, member) and member.pk not in pick.pitchers),
         })
+    ctx["hold_id"], ctx["hold_for"] = _lineup_hold(pick, real_now)
     return ctx
 
 

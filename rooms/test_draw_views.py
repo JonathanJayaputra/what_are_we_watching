@@ -192,3 +192,34 @@ def test_main_screen_verdict_and_short_names(setup):
     room.members.update(name="Samantha")
     html = host.get(reverse("host_people", args=[room.code]) + "?tv=1").content.decode()
     assert ">Sama</li>" in html and "in room" in html
+
+
+@pytest.mark.django_db
+def test_phone_thanks_after_the_vote_and_lineup_waits_for_the_reveal(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    html = phone.post(reverse("joiner_vote", args=[room.code]), {"yes": "1"}).content.decode()
+    assert "thank you for voting" not in html  # still voting: buttons stay, no thank-you yet
+    host.post(reverse("host_vote", args=[room.code]), {"yes": "1"})
+    Pick.objects.update(lockin_ends_at=timezone.now() - timedelta(seconds=1))
+    html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert 'data-text="thank you for voting"' in html and "voted IN" not in html and "voted OUT" not in html
+    # just decided: the new movie waits out the main screen's verdict before joining the lineup
+    lineup = lambda html: html.split('aria-label="Tonight')[1].split("</ol>")[0]
+    for html in (html, host.get(reverse("host_stage", args=[room.code])).content.decode()):
+        assert 'x-data="afterReveal" data-volatile=' in lineup(html) and Pick.objects.get().movie.title in lineup(html)
+    Pick.objects.update(decided_at=timezone.now() - timedelta(seconds=10))
+    html = host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert 'x-data="afterReveal" data-volatile' not in lineup(html)
+
+
+@pytest.mark.django_db
+def test_title_hidden_until_the_cycle_has_played(setup):
+    room, host, phone = setup
+    room.settings = {**room.settings, "cycle_animation": True}
+    room.save()
+    host.post(reverse("host_start", args=[room.code]))
+    if Pick.objects.get().reel:  # needs other movies to cut through
+        assert 'style="visibility: hidden"' in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    Pick.objects.update(reveal_at=timezone.now() - timedelta(seconds=1))
+    assert 'style="visibility: hidden"' not in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()

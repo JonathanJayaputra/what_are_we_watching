@@ -11,10 +11,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  {% if pick and room.phase != "done" %}
-    <div class="voter-wide">{% include "rooms/partials/tv_center.html" with variant="-w" %}</div>
-  {% endif %}
-  <section class="web-clear {% if pick and room.phase != 'done' %}voter-narrow{% endif %} relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
     {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -30,7 +27,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-auto max-w-full object-contain object-bottom">
         </template>
         {% if pick.movie.image %}
-          <img x-show="revealed" src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer"
+          <img x-show="revealed" {% if hide_title %}x-cloak{% endif %} src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer"
                class="h-full w-auto max-w-full object-contain object-bottom">
         {% endif %}
       </div>
@@ -40,10 +37,10 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       it), so the poster is the same size before and after the reveal.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
         <h2 class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
-          <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
+          <span class="line-clamp-2" {% if hide_title %}style="visibility: hidden"{% endif %} :style="{ visibility: revealed ? 'visible' : 'hidden' }">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
         </h2>
-        {% if my_vote is not None %}
+        {% if my_vote is not None and pick.status != "voting" %}
           <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}" x-text="shown"
              class="min-h-[1.5em] font-ui text-xs font-light tracking-[0.3em] text-paper" aria-label="thank you for voting"></p>
         {% endif %}
@@ -81,12 +78,6 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% endif %}
         </div>
 
-      {% else %}
-        {% verdict pick as v %}
-        <div class="flex shrink-0 flex-col items-center gap-1 font-ui tracking-[0.3em]" x-show="revealed">
-          <p class="text-sm">{{ v.lead }}<span class="tv-impact">{{ v.word }}</span>{{ v.tail }}</p>
-          {% if pick.status != "skipped" %}<p class="text-xs font-light uppercase text-paper/60">{{ yes|length }} yes</p>{% endif %}
-        </div>
       {% endif %}
     {% endif %}
   </section>
@@ -96,7 +87,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   keeps its size; only opening it makes room.{% endcomment %}
   {% if pick and show_details and room.phase != "done" %}
     <section x-data="afterReveal" data-volatile="{{ reveal_in|stringformat:'.2f' }}"
-             class="voter-narrow shrink-0 panel">
+             class="shrink-0 panel">
       <button type="button" @click="$store.open.toggle('details-{{ pick.pk }}')" :aria-expanded="ready && $store.open.is('details-{{ pick.pk }}')"
               {% if not pick.movie.blurb and not pick.movie.trailer_embed %}disabled{% else %}:disabled="!ready"{% endif %}
               class="section-toggle px-4 py-3 disabled:cursor-default disabled:opacity-40">
@@ -134,7 +125,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         x-init="$el.scrollTop = $el.scrollHeight" aria-label="Tonight's lineup"
         class="tv-scroll max-h-[40vh] min-h-0 space-y-[1.2em] overflow-y-auto px-4 pb-4 pt-2 text-right font-mono text-sm font-light leading-snug tracking-[0.22em] text-tv-straw">
       {% for m in lineup %}
-        <li title="{{ m.title }} · {{ m.runtime_display }}">{{ m.title }}</li>
+        <li title="{{ m.title }} · {{ m.runtime_display }}"{% if m.pk == hold_id and hold_for %} x-data="afterReveal" data-volatile="{{ hold_for|stringformat:'.2f' }}" x-show="ready" x-cloak{% endif %}>{{ m.title }}</li>
       {% empty %}
         <li class="text-tv-straw/50">nothing yet</li>
       {% endfor %}

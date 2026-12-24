@@ -33,26 +33,17 @@
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block frame_class %}frame-host{% endblock %}
 {% block left_bar %}{% include "rooms/partials/back_bar.html" %}{% endblock %}
-{% block right_bar %}{% include "rooms/partials/room_bar.html" %}{% endblock %}
+{% block right_bar %}{% include "rooms/partials/room_bar.html" with with_settings=True %}{% endblock %}
 {% block content %}
-  <div class="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
-    <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col panel p-4">
-      {% include "rooms/partials/movie_panel.html" %}
-    </section>
+  {# The movie list in the middle (it scrolls), start the draw under it; settings are in the right bar #}
+  <section id="movie-panel" class="mx-auto flex min-h-0 w-full max-w-[110vh] flex-1 flex-col panel p-4">
+    {% include "rooms/partials/movie_panel.html" %}
+  </section>
 
-    <aside class="overflow-y-auto panel p-5 lg:w-80">
-      {% include "rooms/partials/settings_panel.html" %}
-    </aside>
-  </div>
-
-  {# Always on screen under the panels #}
-  <form method="post" action="{% url 'host_start' room.code %}"
-        class="flex flex-wrap items-center gap-3"
+  <form method="post" action="{% url 'host_start' room.code %}" class="flex justify-center"
         onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
     {% csrf_token %}
-    <button type="submit" class="btn btn-tan btn-lg ml-auto">
-      start the draw
-    </button>
+    <button type="submit" class="btn btn-tan btn-lg">start the draw</button>
   </form>
 
   {% include "rooms/partials/quick_add_modal.html" %}

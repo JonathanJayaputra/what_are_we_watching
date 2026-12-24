@@ -38,14 +38,7 @@
 /* A phone's stage opened on a computer: the wash shows through, and the lineup moves into the left
    bar (under the leave arrow), like the main screen's. */
 .dock-only { display: none; }
-.voter-wide { display: none; }
 @media (min-aspect-ratio: 4/3) {
-  /* ...and the draw itself takes the main screen's layout (tv_center.html) over the 4:3 middle. */
-  .voter-wide {
-    display: flex; position: fixed; top: 0; bottom: 0; z-index: 10;
-    left: calc((100vw - 133.333vh) / 2); width: 133.333vh;
-  }
-  .voter-narrow { display: none !important; }
   .web-clear { background: transparent; }
   .dock-left {
     position: fixed; left: 0; top: 6vh; bottom: 2vh; z-index: 20;
@@ -57,6 +50,10 @@
   .dock-hide { display: none !important; }
   .dock-only { display: block !important; }
 }
+/* The lobby's settings in the right bar: smaller type to fit the bar's width. */
+.bar-settings form { font-size: 0.75rem; gap: 0.9rem; }
+.bar-settings .setting-input { font-size: 0.75rem; padding-inline: 0.25rem; }
+.bar-settings .section-toggle, .bar-settings .label { font-size: 0.65rem; letter-spacing: 0.18em; }
 .frame-host { height: 100vh; overflow: hidden; }
 .frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
 .frame-host .frame-bar { display: flex; }

@@ -13,13 +13,14 @@ the same on any TV.{% endcomment %}
      data-paused="{% if pick.paused_at %}1{% endif %}"{% endif %}
      class="frame frame-host">
 
-  {# The lineup so far, newest at the bottom; scrolls (without a bar) when the night runs long #}
+  {% comment %}The lineup so far, newest at the bottom; scrolls (without a bar) when the night runs
+  long. A movie that just passed joins it once IN has landed (hold_id / hold_for).{% endcomment %}
   <aside class="frame-bar frame-left text-tv-straw">
     <div class="flex h-full min-h-0 flex-col pb-[2vh] pl-[0.6vw] pr-[min(1.3vw,1.5rem)] pt-[1.5vh]">
       <a href="{% url 'create_room' %}" class="self-start pl-[0.4vw] font-mono text-[3vh] leading-none text-tv-white hover:text-tv-straw" aria-label="Back to your rooms" title="Back to your rooms">←</a>
       <ol x-data x-init="$el.scrollTop = $el.scrollHeight" class="tv-scroll mt-[1.5vh] min-h-0 flex-1 space-y-[3vh] overflow-y-auto text-right" aria-label="Tonight's lineup">
         {% for m in lineup %}
-          <li class="group relative pl-[1.6em] font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] font-light leading-snug tracking-[0.22em]" title="{{ m.title }} · {{ m.runtime_display }}">
+          <li class="group relative pl-[1.6em] font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] font-light leading-snug tracking-[0.22em]" title="{{ m.title }} · {{ m.runtime_display }}"{% if m.pk == hold_id and hold_for %} x-data="afterReveal" data-volatile="{{ hold_for|stringformat:'.2f' }}" x-show="ready" x-cloak{% endif %}>
             {% if room.phase != "done" %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
                     hx-confirm="Take {{ m.title }} out of the lineup?" aria-label="Take {{ m.title }} out of the lineup"
                     class="absolute left-0 top-0 px-[0.3em] text-tv-straw/60 opacity-0 hover:text-rose focus:opacity-100 group-hover:opacity-100">x</button>{% endif %}

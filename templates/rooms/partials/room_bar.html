@@ -1,9 +1,15 @@
 {% comment %}The host's right bar (lobby and main screen): the room code at the top, who's in the room at
-the foot. Sizes follow the bar's width (--bar), so the code always fits.{% endcomment %}
+the foot, and in the lobby (with_settings) the settings between them, scrolling on their own.
+Sizes follow the bar's width (--bar), so the code always fits.{% endcomment %}
 <div class="flex h-full flex-col items-end justify-between px-[min(1.2vw,1.5rem)] pb-[2.5vh] pt-[1.2vh]">
   <p class="font-ui text-[length:min(5.6vh,calc(var(--bar)*0.17))] leading-none tracking-[0.25em] text-tv-mauve">
     <span class="sr-only">room code</span>{{ room.code }}
   </p>
+  {% if with_settings %}
+    <div class="bar-settings tv-scroll my-[2.5vh] min-h-0 w-full flex-1 overflow-y-auto">
+      {% include "rooms/partials/settings_panel.html" %}
+    </div>
+  {% endif %}
   <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body">
     {% include "rooms/partials/people_tv.html" %}
   </section>
