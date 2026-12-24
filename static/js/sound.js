@@ -15,6 +15,24 @@
   let bus = null;     // the sound playing now: its own level (LEVELS), into master
   // Each sound's level, set with the sound mixer (tune them there, not by ear in the app).
   const LEVELS = { tick: 0.098, tada: 0.276, clock: 0, type: 0.072, typeSoft: 0, in: 0.197, out: 1.43 };  // clock and typeSoft off for now (both were 0.025)
+  // The volume slider (0..1, remembered): halfway is the level the sounds were tuned at, the top
+  // four times that. Gain follows the square of the slider, which also feels even to the ear.
+  const TUNED_GAIN = 0.8;
+  const savedVolume = () => {
+    const v = parseFloat(localStorage.getItem("waww:volume"));
+    return Number.isFinite(v) ? Math.min(Math.max(v, 0), 1) : 0.5;
+  };
+  const volume = () => window.Alpine?.store("sound")?.volume ?? savedVolume();
+  const masterGain = () => TUNED_GAIN * (2 * volume()) ** 2;
+  // Sounds on a slower curve: like the rest up to halfway (a quarter as loud at 25%), then a
+  // straight line to three times as loud at the top instead of four. The line starts at the
+  // square's own slope, so there's no kink at halfway. Their bus scales the master's square.
+  const SLOWER = new Set(["tick", "tada"]);
+  const curveAdjust = (name) => {
+    const x = 2 * volume();  // 1 at halfway
+    if (!SLOWER.has(name) || x <= 1) return 1;
+    return (2 * x - 1) / (x * x);  // 2x - 1 instead of x squared: 3 at the top
+  };
   const audio = () => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -24,8 +42,23 @@
       soften.type = "lowpass";
       soften.frequency.value = 4500;
       master = ctx.createGain();
-      master.gain.value = 0.8;
-      master.connect(soften).connect(ctx.destination);
+      master.gain.value = masterGain();
+      // A soft clipper last, so the top of the volume slider gets louder without harsh distortion:
+      // anything under 0.9 passes untouched (everything at the tuned level, bar the very top of the
+      // OUT drum), and peaks above it are rounded off towards 1. The shaper only reads -1..1, so
+      // the signal is scaled down by RANGE first and the curve covers -RANGE..RANGE.
+      const RANGE = 4, KNEE = 0.9;
+      const squeeze = ctx.createGain();
+      squeeze.gain.value = 1 / RANGE;
+      const limit = ctx.createWaveShaper();
+      const curve = new Float32Array(2049);
+      for (let i = 0; i < curve.length; i++) {
+        const x = (i / (curve.length - 1) * 2 - 1) * RANGE, m = Math.abs(x);
+        curve[i] = Math.sign(x) * (m < KNEE ? m : KNEE + (1 - KNEE) * Math.tanh((m - KNEE) / (1 - KNEE)));
+      }
+      limit.curve = curve;
+      limit.oversample = "4x";
+      master.connect(soften).connect(squeeze).connect(limit).connect(ctx.destination);
       loadFiles(ctx);
       ctx.onstatechange = () => window.Alpine && (Alpine.store("sound").blocked = ctx.state !== "running");
       // A context the browser lets run from the start never changes state, so read it now too
@@ -113,7 +146,7 @@
       if (!ac) return;
       const go = () => {
         bus = ac.createGain();
-        bus.gain.value = LEVELS[name] ?? 1;
+        bus.gain.value = (LEVELS[name] ?? 1) * curveAdjust(name);
         bus.connect(master);
         SOUNDS[name](ac, arg);
       };
@@ -129,6 +162,12 @@
     Alpine.store("sound", {
       muted: localStorage.getItem("waww:muted") === "1",
       blocked: true,  // until the browser lets the page play sound
+      volume: savedVolume(),
+      setVolume(v) {
+        this.volume = Math.round(Math.min(Math.max(v, 0), 1) * 100) / 100;
+        localStorage.setItem("waww:volume", String(this.volume));
+        if (master) master.gain.setTargetAtTime(masterGain(), ctx.currentTime, 0.02);
+      },
       toggle() {
         this.muted = !this.muted;
         localStorage.setItem("waww:muted", this.muted ? "1" : "");
@@ -136,5 +175,33 @@
       },
     });
     audio();  // some browsers allow sound straight away (the host just clicked "start the show")
+
+    // The volume slider over the speaker button (room_bar.html): drag the circle, click the line,
+    // or use the arrow keys. A tick plays at the new level when you let go.
+    Alpine.data("volumeSlider", () => ({
+      open: false,
+      dragging: false,
+      at(e) {
+        const box = this.$refs.track.getBoundingClientRect();
+        Alpine.store("sound").setVolume((box.bottom - e.clientY) / box.height);
+      },
+      grab(e) {
+        this.dragging = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.focus();
+        this.at(e);
+      },
+      drag(e) { if (this.dragging) this.at(e); },
+      drop(e) {
+        if (!this.dragging) return;
+        this.dragging = false;
+        window.sfx.play("tick", 0);
+        if (!this.$el.matches(":hover")) this.open = false;
+      },
+      step(by) {
+        Alpine.store("sound").setVolume(Alpine.store("sound").volume + by);
+        window.sfx.play("tick", 0);
+      },
+    }));
   });
 })();

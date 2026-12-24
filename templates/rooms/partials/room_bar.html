@@ -17,16 +17,35 @@ at the foot of the screen however many people join (see sound.js).{% endcomment 
     {% include "rooms/partials/people_tv.html" %}
   </section>
   {% if with_sound %}
-    <button type="button" x-data @click="$store.sound.toggle()" :aria-pressed="$store.sound.muted"
+    {# Hovering the speaker (or focusing it) opens the volume slider above it: a line with an empty circle on it #}
+    <div x-data="volumeSlider" @mouseenter="open = true" @mouseleave="if (!dragging) open = false"
+         @focusin="open = true" @focusout="if (!$el.contains($event.relatedTarget)) open = false"
+         class="absolute bottom-0 right-full mr-[0.9vw] flex flex-col items-center">
+      <div x-show="open" x-cloak class="absolute bottom-full left-1/2 -translate-x-1/2 pb-[1vh]">
+        {# The hit area is wider and taller than what's drawn (an invisible margin round the line); the drawn line, x-ref="track", is what positions are measured against #}
+        <div role="slider" tabindex="0" aria-label="Volume" aria-orientation="vertical"
+             aria-valuemin="0" aria-valuemax="100" :aria-valuenow="Math.round($store.sound.volume * 100)"
+             @pointerdown.prevent="grab($event)" @pointermove="drag($event)" @pointerup="drop($event)" @pointercancel="drop($event)"
+             @keydown.up.prevent="step(0.05)" @keydown.right.prevent="step(0.05)" @keydown.down.prevent="step(-0.05)" @keydown.left.prevent="step(-0.05)"
+             class="group -mb-[1vh] -mt-[1.5vh] cursor-pointer touch-none px-[1.8vh] pb-[1vh] pt-[1.5vh] focus:outline-none">
+          <div x-ref="track" class="relative h-[14vh] w-[2.4vh]">
+            <span class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-tv-mauve" aria-hidden="true"></span>
+            <span :style="`bottom: calc(${$store.sound.volume} * (100% - 1.4vh))`"
+                  class="absolute left-1/2 h-[1.4vh] w-[1.4vh] -translate-x-1/2 rounded-full border border-tv-straw bg-house group-focus-visible:ring-1 group-focus-visible:ring-tv-straw" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    <button type="button" @click="$store.sound.toggle()" :aria-pressed="$store.sound.muted"
             :title="$store.sound.muted ? 'Sound off: click to turn it on' : $store.sound.blocked ? 'Click anywhere to let the sound play' : 'Sound on: click to mute'"
             :class="!$store.sound.muted && $store.sound.blocked && 'opacity-50'"
-            class="absolute bottom-0 right-full mr-[0.9vw] flex h-[1.25em] items-center font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] text-tv-mauve hover:text-tv-straw" aria-label="Sound effects">
+            class="flex h-[1.25em] items-center font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] text-tv-mauve hover:text-tv-straw" aria-label="Sound effects">
       <svg viewBox="0 0 24 24" class="h-[min(2.6vh,calc(var(--bar)*0.12))] w-[min(2.6vh,calc(var(--bar)*0.12))]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 9h3l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/>
         <g x-show="!$store.sound.muted"><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18 7a7 7 0 0 1 0 10"/></g>
         <g x-show="$store.sound.muted" x-cloak><path d="M16 9.5l5 5M21 9.5l-5 5"/></g>
       </svg>
     </button>
+    </div>
   {% endif %}
   </div>
 </div>
