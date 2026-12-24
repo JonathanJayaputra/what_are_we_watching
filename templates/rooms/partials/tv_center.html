@@ -1,0 +1,99 @@
+{% load room_extras %}{% comment %}The middle of the draw screen, shared by the main screen (tv_stage.html) and a phone's vote
+page opened on a computer (stage.html), so everything sits in the same place on both: the poster
+frame on the left, the title block beside it, the vote at the foot of the title column.
+variant keeps the vote page's animations apart from its phone layout's ("-w").{% endcomment %}
+      {# Poster: a fixed 2:3 frame, so the cycle's posters (any shape) don't shift the title #}
+      <div class="flex h-full w-[calc(92vh*2/3_+_4.7vh)] shrink-0 items-center py-[4vh] pl-[4.7vh]" aria-hidden="true">
+        <template x-if="!revealed && frame">
+          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-full border border-white/25 object-cover">
+        </template>
+        {% if pick.movie.image and show_details %}
+          <img x-show="revealed" src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer" class="h-full w-full border border-white/25 object-cover">
+        {% else %}
+          <div x-show="revealed" class="h-full w-full border border-white/25"></div>
+        {% endif %}
+      </div>
+
+      <div class="relative my-[4vh] ml-[2.3vh] mr-[4.7vh] min-w-0 max-w-[52vh] flex-1 text-tv-white">
+        <div x-data="tvHead" data-pick-id="{{ pick.pk }}{{ variant }}" {% if pick.status != "voting" %}data-decided="1"{% endif %}
+             data-pos="{% if pick.status == 'voting' %}top{% else %}center{% endif %}" :data-pos="pos"
+             :class="animate && 'tv-head-animate'" class="tv-head">
+          <h2 class="font-display text-[6.4vh] leading-[1.05]">
+            <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
+            <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-0 top-0 line-clamp-2"></span>
+          </h2>
+          <div class="grid">
+            {# While the vote is on: (voters who've voted: a thank-you) runtime, then the blurb (cut off before the vote clock) #}
+            <div class="tv-details tv-fade col-start-1 row-start-1 opacity-0">
+              {% if not is_host and my_vote is not None %}
+                <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}{{ variant }}" x-text="shown"
+                   class="mt-[0.6vh] min-h-[1.5em] font-mono text-[2.1vh] font-light tracking-[0.3em]" aria-label="thank you for voting"></p>
+              {% endif %}
+              {% if show_details %}
+              <p class="mt-[0.4vh] font-display text-[2.3vh] leading-tight">
+                {{ pick.movie.runtime_minutes }} minutes
+              </p>
+              {% endif %}
+              {% if pick.movie.blurb and show_details %}
+                <p class="mt-[1vh] line-clamp-[13] hyphens-auto text-justify font-serif text-[2.6vh] leading-[1.2]">{{ pick.movie.blurb }}</p>
+              {% endif %}
+            </div>
+            {# After the vote: the verdict (the lead types out, a pause, then IN or OUT lands), and how many said yes #}
+            {% if pick.status != "voting" %}
+              {% verdict pick as v %}
+              <div class="tv-verdict tv-fade col-start-1 row-start-1 opacity-0">
+                <p class="mt-[1vh] min-h-[1.5em] pl-[6vh] font-mono text-[2.1vh] tracking-[0.3em]" x-ref="verdict"
+                   data-lead="{{ v.lead }}" data-word="{{ v.word }}" data-tail="{{ v.tail }}" :class="thud && 'tv-thud'">
+                  <span class="sr-only">{{ v.lead }}{{ v.word }}{{ v.tail }}</span><span aria-hidden="true"><span x-text="lead"></span><span x-show="word" x-cloak x-text="word" class="tv-impact"></span><span x-text="tail"></span></span>
+                </p>
+                {% if pick.status != "skipped" %}
+                  <p :class="typingDone || 'opacity-0'" class="mt-[1.5vh] pl-[6vh] font-mono text-[1.6vh] font-light uppercase tracking-[0.25em] text-tv-white/60 transition-opacity duration-500">{{ yes|length }} yes</p>
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        </div>
+
+        {# The vote: status, clock, how many have voted; then the host's pause, or the voter's buttons and pitch #}
+        {% if pick.status == "voting" %}
+          <div x-show="revealed" x-cloak x-transition.opacity.duration.600ms class="absolute inset-x-0 top-[67%] flex flex-col items-center gap-[0.6vh] font-mono text-[2.1vh] tracking-[0.3em]" aria-live="polite">
+            <p>{% if pick.paused_at %}Voting is paused{% elif locking_in %}Locking in{% else %}Voting has begun{% endif %}</p>
+            <p class="tabular-nums" x-text="clock(left)"></p>
+            <p class="mt-[3vh] tabular-nums">{{ voted }}/{{ expected }}<span class="sr-only"> voted</span></p>
+            {% if can_vote and not is_host %}
+              <div class="mt-[1.5vh] grid w-full max-w-[40vh] grid-cols-2 gap-[1.5vh]">
+                <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                        class="btn btn-yes btn-lg {% if my_vote is True %}ring-2 ring-paper ring-offset-2 ring-offset-transparent{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
+                <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                        class="btn btn-no btn-lg {% if my_vote is False %}ring-2 ring-paper ring-offset-2 ring-offset-transparent{% elif my_vote is True %}opacity-50{% endif %}">no</button>
+              </div>
+            {% elif can_vote %}
+              <div class="mt-[1.5vh] flex gap-[2vw] uppercase">
+                <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                        class="px-2 hover:text-sage-light disabled:opacity-40 {% if my_vote is True %}text-sage-light underline underline-offset-8{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
+                <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                        class="px-2 hover:text-rose-light disabled:opacity-40 {% if my_vote is False %}text-rose-light underline underline-offset-8{% elif my_vote is True %}opacity-50{% endif %}">no</button>
+              </div>
+            {% endif %}
+            {% if is_host %}
+              <button hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
+                      class="mt-[1vh] text-[1.4vh] font-light uppercase tracking-[0.25em] text-tv-white/50 hover:text-tv-white">
+                {% if pick.paused_at %}{% if pitching %}end the pitch{% else %}resume timer{% endif %}{% else %}pause timer{% endif %}
+              </button>
+            {% else %}
+              {% if member and not can_vote %}<p class="mt-[1.5vh] text-[1.6vh] font-light tracking-[0.2em] text-tv-white/70">You'll vote on the next one.</p>{% endif %}
+              {# Pitch slot: the button, then (same place) who's pitching #}
+              {% if pitching %}
+                <div class="mt-[1.5vh] flex items-center gap-[1vh] px-[1.5vh] py-[0.6vh] text-[1.5vh] uppercase tracking-[0.2em] ring-1 ring-inset ring-tv-straw" role="status">
+                  <span>{% if my_pitch %}you're pitching{% else %}{{ pitch_name|short }} is pitching{% endif %}</span><span class="tabular-nums" x-text="pitchLeft"></span>
+                  {% if my_pitch %}<button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML" class="btn btn-tan px-2 py-0.5 text-xs">done</button>{% endif %}
+                </div>
+              {% elif can_pitch and not pick.paused_at %}
+                <button hx-post="{% url 'joiner_pitch' room.code %}" hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
+                        class="btn btn-board mt-[1.5vh] text-[1.4vh]">stop the clock {{ opts.pitch_seconds }}s</button>
+              {% endif %}
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+

@@ -38,13 +38,20 @@
 /* A phone's stage opened on a computer: the wash shows through, and the lineup moves into the left
    bar (under the leave arrow), like the main screen's. */
 .dock-only { display: none; }
+.voter-wide { display: none; }
 @media (min-aspect-ratio: 4/3) {
+  /* ...and the draw itself takes the main screen's layout (tv_center.html) over the 4:3 middle. */
+  .voter-wide {
+    display: flex; position: fixed; top: 0; bottom: 0; z-index: 10;
+    left: calc((100vw - 133.333vh) / 2); width: 133.333vh;
+  }
+  .voter-narrow { display: none !important; }
   .web-clear { background: transparent; }
   .dock-left {
-    position: fixed; left: 0; top: 7vh; bottom: 2vh; z-index: 20;
+    position: fixed; left: 0; top: 6vh; bottom: 2vh; z-index: 20;
     width: calc((100vw - 133.333vh) / 2); background: transparent;
   }
-  .dock-left > ol { max-height: none; flex: 1 1 auto; padding-right: min(1.3vw, 1.5rem);
+  .dock-left > ol { max-height: none; flex: 1 1 auto; padding: 0 min(1.3vw, 1.5rem) 0 0.6vw;
     font-size: min(2.1vh, calc(var(--bar) * 0.1)); }
   .dock-left > ol > li + li { margin-top: 3vh !important; }
   .dock-hide { display: none !important; }
