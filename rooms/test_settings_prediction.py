@@ -81,7 +81,7 @@ def test_settings_save_and_rerank(client, django_user_model):
     )
     client.post(reverse("upload_movies", args=[room.code]), {"pasted": sheet})
     html = client.get(reverse("host_room", args=[room.code])).content.decode()
-    assert "Missing ratings" in html and "start the draw" in html
+    assert "Missing ratings" in html and "start the show" in html
 
     html = client.post(reverse("save_settings", args=[room.code]),
                        {"missing": "predict", "pass_percent": "75"}).content.decode()

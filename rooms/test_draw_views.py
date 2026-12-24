@@ -32,7 +32,7 @@ def test_a_whole_night(setup, monkeypatch):
     monkeypatch.setattr("rooms.views.notify", lambda r, event: sent.append(event))
 
     html = host.get(reverse("host_room", args=[room.code])).content.decode()
-    assert "start the draw" in html
+    assert "start the show" in html
     host.post(reverse("host_start", args=[room.code]))
     room.refresh_from_db()
     assert room.phase == Room.DRAWING and sent == ["phase"]

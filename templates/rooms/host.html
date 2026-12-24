@@ -35,15 +35,15 @@
 {% block left_bar %}{% include "rooms/partials/back_bar.html" %}{% endblock %}
 {% block right_bar %}{% include "rooms/partials/room_bar.html" with with_settings=True %}{% endblock %}
 {% block content %}
-  {# The movie list in the middle (it scrolls), start the draw under it; settings are in the right bar #}
+  {# The movie list in the middle (it scrolls), start the show under it; settings are in the right bar #}
   <section id="movie-panel" class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
     {% include "rooms/partials/movie_panel.html" %}
   </section>
 
   <form method="post" action="{% url 'host_start' room.code %}" class="flex justify-center"
-        onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
+        onsubmit="return confirm('Start the show? The movie list and settings are locked in from here.')">
     {% csrf_token %}
-    <button type="submit" class="btn btn-tan btn-lg">start the draw</button>
+    <button type="submit" class="btn btn-tan btn-lg">start the show</button>
   </form>
 
   {% include "rooms/partials/quick_add_modal.html" %}

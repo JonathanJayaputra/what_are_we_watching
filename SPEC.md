@@ -69,7 +69,7 @@ A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runti
 
 ## Host view (before the draw)
 
-Scrollable movie list with each movie's current rank, centered in the 4:3 middle, with "Start the draw" centered under it, always on screen. The settings sit in the right bar between the room code and "in room", scrolling on their own. Rankings update live as settings change.
+Scrollable movie list with each movie's current rank, centered in the 4:3 middle, with "Start the show" centered under it, always on screen. The settings sit in the right bar between the room code and "in room", scrolling on their own. Rankings update live as settings change.
 
 - **Take off the list:** the × on a movie row, after a confirmation. The movie keeps its ratings and can be put back from quick add.
 - **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
@@ -102,7 +102,7 @@ Scrollable movie list with each movie's current rank, centered in the 4:3 middle
 - **Show picks on:** The host screen only (stream mode, the default) / Everyone's phone (individual mode). In stream mode phones show just the title, runtime, clock and vote buttons, centered.
 - **Cycle animation before reveal:** rapid hard cuts (smash cuts) between remaining movies that slow down and land on the pick, including the first pick
 
-**Start the draw** is the main button, not a setting. Once the draw starts, the movie list and settings are locked.
+**Start the show** is the main button, not a setting. Once the draw starts, the movie list and settings are locked.
 
 ### Claiming names
 
