@@ -36,9 +36,13 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% comment %}The real title holds its space during the cycle (the cut titles are laid over
       it), so the poster is the same size before and after the reveal.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
-        <h2 class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
-          <span class="line-clamp-2" {% if hide_title %}style="visibility: hidden"{% endif %} :style="{ visibility: revealed ? 'visible' : 'hidden' }">{{ pick.movie.title }}</span>
+        <h2 x-data="typeTitle" class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
+          <span x-ref="title" class="line-clamp-2" {% if hide_title %}style="visibility: hidden"{% endif %} :style="{ visibility: revealed && !typing ? 'visible' : 'hidden' }">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
+          {# Typed in after the reveal (typeTitle): each line right-aligned in its final width, so it grows leftwards #}
+          <span x-show="revealed && typing" x-cloak aria-hidden="true" class="pointer-events-none absolute inset-0">
+            <template x-for="line in lines"><span class="absolute whitespace-nowrap text-right" :style="`left:${line.x}px;top:${line.y}px;width:${line.w}px`" x-text="line.shown"></span></template>
+          </span>
         </h2>
         {% if my_vote is not None and pick.status != "voting" %}
           <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}" x-text="shown"

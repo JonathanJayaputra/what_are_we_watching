@@ -5,6 +5,9 @@
 // and the server decides the vote. Times are "seconds from now" so phone clocks don't matter.
 // data-volatile is ignored when deciding whether a refetched stage changed (see room.js).
 document.addEventListener("alpine:init", () => {
+  // Where each pick's cycle is up to, so a stage refetched mid-cycle (a vote, someone joining)
+  // carries on cutting from there and lands on time, instead of starting over or showing the pick.
+  const cycles = {};
   Alpine.data("stage", () => ({
     revealed: true,
     frame: null,
@@ -20,13 +23,12 @@ document.addEventListener("alpine:init", () => {
       this.open = revealIn <= 0;
       this.left = Math.ceil(endsIn);
 
-      const seenKey = "waww:seen-pick";
-      const seen = localStorage.getItem(seenKey) === d.pickId;
-      localStorage.setItem(seenKey, d.pickId);
-      // The animation plays once per pick per device: refetching the stage doesn't replay it.
-      if (reel.length && revealIn > 0 && !seen) {
+      // Until the reveal the pick stays hidden, however often the stage is refetched.
+      if (reel.length && revealIn > 0) {
         this.revealed = false;
-        this.cycle(reel, revealIn * 1000);
+        const c = (cycles[d.pickId] ||= { start: Date.now(), i: 0 });
+        c.end = Date.now() + revealIn * 1000;
+        this.cycle(reel, c);
       }
       if (!d.voting) return;
       if (d.paused) {
@@ -67,21 +69,61 @@ document.addEventListener("alpine:init", () => {
     },
 
     // Smash cuts: hard cuts between other movies that slow down, then land on the pick.
-    cycle(frames, ms) {
-      const t0 = Date.now();
-      let i = 0;
+    cycle(frames, c) {
       const step = () => {
-        const progress = (Date.now() - t0) / ms;
+        const progress = (Date.now() - c.start) / (c.end - c.start);
         if (progress >= 1) {
           this.frame = null;
           this.revealed = true;
           return;
         }
-        this.frame = frames[i++ % frames.length];
-        this.cut = setTimeout(step, 70 + 380 * progress * progress);
+        this.frame = frames[c.i++ % frames.length];
+        this.cut = setTimeout(step, Math.min(70 + 380 * progress * progress, c.end - Date.now()));
       };
       step();
     },
+  }));
+
+  // The vote page's title once the cycle lands: typed in a line at a time, each line growing
+  // leftwards from its right end until it sits where the title does (centered or not).
+  //   <h2 x-data="typeTitle"> <span x-ref="title">Title</span> ... (inside x-data="stage")
+  // Only when the cycle played on this page; otherwise (or with reduced motion) it's just there.
+  const TITLE_MS = 70;  // per letter
+  Alpine.data("typeTitle", () => ({
+    typing: false,
+    lines: [],
+    init() {
+      if (this.revealed || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      this.typing = true;  // keeps the real title hidden from the reveal until the typing is done
+      this.$watch("revealed", (v) => v && this.$nextTick(() => this.play()));
+    },
+    play() {
+      const span = this.$refs.title, node = span.firstChild;
+      if (!node) return (this.typing = false);
+      const box = span.getBoundingClientRect(), text = node.textContent;
+      const lh = parseFloat(getComputedStyle(span).lineHeight) || box.height;
+      const range = document.createRange(), lines = [];
+      for (let i = 0; i < text.length; i++) {
+        range.setStart(node, i); range.setEnd(node, i + 1);
+        const r = range.getClientRects()[0];
+        if (!r || r.top >= box.bottom - 1) continue;  // past line-clamp
+        let line = lines[lines.length - 1];
+        if (!line || r.top - line.top > lh / 2) lines.push((line = { top: r.top, left: Infinity, right: -Infinity, full: "" }));
+        line.full += text[i];
+        if (text[i].trim()) { line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right); }
+      }
+      this.lines = lines.map((l, n) => ({ x: l.left - box.left, y: n * lh, w: l.right - l.left + 1, full: l.full.trim(), shown: "" }));
+      let n = 0, k = 0;
+      const tick = () => {
+        const line = this.lines[n];
+        if (!line) return (this.typing = false);
+        line.shown = line.full.slice(0, ++k);
+        if (k >= line.full.length) { n++; k = 0; }
+        this.typeTimer = setTimeout(tick, TITLE_MS);
+      };
+      tick();
+    },
+    destroy() { clearTimeout(this.typeTimer); },
   }));
 
   // The main screen's title block (see .tv-head in input.css): in the middle while the movies
