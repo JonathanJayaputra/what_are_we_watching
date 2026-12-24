@@ -22,10 +22,10 @@ To try joining from a phone on the same Wi-Fi before the tunnel exists, add this
 (e.g. `192.168.1.20`) to `DJANGO_ALLOWED_HOSTS` in `.env`, restart `web`, and open
 `http://192.168.1.20:8000/join/` on the phone. The host page shows the join link for the room.
 
-To refill trailers that stopped playing (deleted, private, embedding off):
+To fill in posters and blurbs from Wikipedia (only blank cells are filled):
 
 ```sh
-.venv/Scripts/python tools/enrich_sheet.py ranks.csv --recheck-trailers
+.venv/Scripts/python tools/enrich_sheet.py ranks.csv
 ```
 
 ## Put it online (Cloudflare tunnel)
@@ -77,7 +77,7 @@ Worth turning on in Cloudflare:
 .venv/Scripts/python tools/format_sheet.py ranks.csv movies.csv
 ```
 
-Drops the bookkeeping columns (Column 1/2, Name, Total, Rank, ID), guesses franchise and franchise order from titles, and leaves image, blurb and trailer blank for you to fill in. Check the guessed franchises before uploading.
+Drops the bookkeeping columns (Column 1/2, Name, Total, Rank, ID), guesses franchise and franchise order from titles, and leaves image and blurb blank for you to fill in (`enrich_sheet.py` does it from Wikipedia). An old trailer column is dropped. Check the guessed franchises before uploading.
 
 ## Tests (venv)
 

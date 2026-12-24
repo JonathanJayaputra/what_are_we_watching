@@ -1,4 +1,4 @@
-// The draw stage: cycle animation, vote countdown, trailer state.
+// The draw stage: cycle animation, vote countdown.
 //   <div x-data="stage" data-pick-id="7" data-voting="1" data-reel='[{"title", "image"}]'
 //        data-volatile="<until voting opens> <until it closes> <pitch time left>" data-paused="1"?>
 // When the countdown runs out the element fires "deadline", which refetches the stage (htmx),
@@ -50,6 +50,12 @@ document.addEventListener("alpine:init", () => {
     },
 
     clock(s) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; },
+
+    // The main screen's title size for a title's length (the same steps as title_size in room_extras.py)
+    titleSize(t) {
+      const n = (t || "").length;
+      return n <= 24 ? "tv-title-1" : n <= 40 ? "tv-title-2" : "tv-title-3";
+    },
 
     countdown(total, show) {
       const start = Date.now();

@@ -49,7 +49,6 @@ The host uploads a CSV, TSV, .xlsx, or rows pasted straight from a spreadsheet.
 | franchise_limit | no | most films to draw from that franchise; put it on any of its rows (the smallest wins); blank = no limit |
 | image | no | image URL |
 | blurb | no | short description |
-| trailer | no | YouTube link |
 | *anything else* | no | a person's ratings, one column per person |
 
 Ratings are 1–10 inclusive. Never error on a bad value:
@@ -64,7 +63,7 @@ Rows without a title or a readable runtime are skipped and listed back to the ho
 A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runtime, Column 1, person columns, Name, Column 2, Total, Rank, ID) to the layout above:
 - drops the bookkeeping columns
 - guesses franchise and franchise_order from titles (Shrek, Shrek 2, Shrek the Third…) for the host to check
-- leaves image, blurb and trailer blank
+- leaves image and blurb blank
 - reports rows missing a runtime or ratings
 - when rebuilding into an existing file, keeps that file's franchise, franchise_order and franchise_limit for titles it already has (hand fixes survive); `--fresh` guesses again
 
@@ -73,7 +72,7 @@ A standalone script converts the current sheet (`ranks.csv` layout: Movie, Runti
 Scrollable movie list with each movie's current rank, centered in the 4:3 middle, with "Start the draw" centered under it, always on screen. The settings sit in the right bar between the room code and "in room", scrolling on their own. Rankings update live as settings change.
 
 - **Take off the list:** the × on a movie row, after a confirmation. The movie keeps its ratings and can be put back from quick add.
-- **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime and trailer from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
+- **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
 - Both are lobby-only: the list is locked once the draw starts.
 
 ### Settings
@@ -111,12 +110,12 @@ When joining, "Are you in the ratings sheet?" lists the unclaimed CSV ratings co
 
 ## Joiner view (before the draw)
 
-Mobile-first: their name, who's in the room, and a scrollable list of all loaded movies in sheet order, without ranks or scores (tap a movie for its blurb and trailer). The list refreshes when the host uploads a new one.
+Mobile-first: their name, who's in the room, and a scrollable list of all loaded movies in sheet order, without ranks or scores (tap a movie for its blurb). The list refreshes when the host uploads a new one.
 
 ## The draw
 
 1. The host starts a draw. One movie is drawn from the movies still available, by the chosen method. Only movies that fit in the remaining time are eligible, so the lineup never runs over.
-2. The pick's main panel shows poster, title, runtime, the clock and the vote count, and never scrolls: the poster shrinks to make room. Blurb and trailer are in their own "about the movie" panel, collapsed for each new pick and on screen through the cycle animation (it can be opened once the pick is revealed), so the poster keeps its size from the cycle to the reveal: on every phone (individual mode) or on the host screen only (stream mode). Browsers only allow muted autoplay.
+2. The pick's main panel shows poster, title, runtime, the clock and the vote count, and never scrolls: the poster shrinks to make room. The blurb is in its own "about the movie" section, collapsed for each new pick and on screen through the cycle animation (it can be opened once the pick is revealed), so the poster keeps its size from the cycle to the reveal: on every phone (individual mode) or on the host screen only (stream mode). Browsers only allow muted autoplay.
 3. Whatever is expanded (that panel, movie rows, the phone lineup) stays expanded when the page refreshes itself or a button is pressed.
 
 ## Voting

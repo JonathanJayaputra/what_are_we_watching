@@ -112,21 +112,8 @@ def test_reupload_resets_host_limits(client, room):
 
 # --- movie rows -------------------------------------------------------------
 
-@pytest.mark.parametrize("url, embed", [
-    ("https://www.youtube.com/watch?v=xDbnHoyyNWA", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
-    ("https://youtu.be/xDbnHoyyNWA?t=3", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
-    ("https://www.youtube.com/watch?feature=x&v=xDbnHoyyNWA", "https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"),
-    ("https://www.youtube.com/playlist?list=PL123_abc", "https://www.youtube-nocookie.com/embed/videoseries?list=PL123_abc"),
-    ("https://vimeo.com/123", ""),
-    ("", ""),
-])
-def test_youtube_embed(url, embed):
-    from rooms.models import youtube_embed
-    assert youtube_embed(url) == embed
-
-
 @pytest.mark.django_db
-def test_rows_show_blurb_and_trailer(client, django_user_model):
+def test_rows_show_blurb_and_ignore_trailers(client, django_user_model):
     user = django_user_model.objects.create_user("host", password="pw-for-tests-only")
     client.force_login(user)
     room = Room.objects.create(code="ABCD", host=user)
@@ -134,4 +121,4 @@ def test_rows_show_blurb_and_trailer(client, django_user_model):
     upload = SimpleUploadedFile("m.csv", sheet.encode(), content_type="text/csv")
     html = client.post(reverse("upload_movies", args=[room.code]), {"file": upload}).content.decode()
     assert html.count("A boy and a guitar.") == 1  # full text when expanded (no preview line)
-    assert 'src="https://www.youtube-nocookie.com/embed/xDbnHoyyNWA"' in html
+    assert "youtube" not in html and "Ignored columns: trailer" in html  # trailers aren't supported

@@ -29,7 +29,7 @@
     <p class="text-sm text-smoke">Couldn't reach Wikipedia just now. Try again in a moment.</p>
   {% elif wiki %}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-      {% for w in wiki %}{% include "rooms/partials/quick_add_card.html" with title=w.title image=w.image blurb=w.blurb trailer=w.trailer runtime=w.runtime note=w.note meta=w.meta %}{% endfor %}
+      {% for w in wiki %}{% include "rooms/partials/quick_add_card.html" with title=w.title image=w.image blurb=w.blurb runtime=w.runtime note=w.note meta=w.meta %}{% endfor %}
     </div>
   {% else %}
     <p class="text-sm text-smoke">No films called that on Wikipedia.</p>

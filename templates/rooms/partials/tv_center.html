@@ -17,10 +17,10 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
         <div x-data="tvHead" data-pick-id="{{ pick.pk }}" {% if pick.status != "voting" %}data-decided="1"{% endif %}
              data-pos="{% if pick.status == 'voting' %}top{% else %}center{% endif %}" :data-pos="pos"
              :class="animate && 'tv-head-animate'" class="tv-head">
-          <h2 class="font-display text-[length:calc(var(--u)*6.4)] leading-[1.05]">
+          <h2 class="font-display leading-[1.05]">
             {# During the cycle the cut titles take the real one's place, each sizing the block #}
-            <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-2">{{ pick.movie.title }}</span>
-            <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="line-clamp-2"></span>
+            <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-3 {{ pick.movie.title|title_size }}">{{ pick.movie.title }}</span>
+            <span x-show="!revealed" x-cloak x-text="frame && frame.title" :class="titleSize(frame && frame.title)" class="line-clamp-3"></span>
           </h2>
           <div class="grid">
             {# While the vote is on: runtime, then the blurb (cut off before the vote clock) #}

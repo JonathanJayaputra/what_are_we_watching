@@ -1,4 +1,3 @@
-import re
 import secrets
 import string
 import uuid
@@ -24,21 +23,6 @@ def new_code():
         code = "".join(secrets.choice(CODE_LETTERS) for _ in range(4))
         if code not in BLOCKED_CODES and not Room.objects.filter(code=code, closed_at__isnull=True).exists():
             return code
-
-
-_YOUTUBE_ID = re.compile(
-    r"(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([\w-]{11})")
-_YOUTUBE_LIST = re.compile(r"youtube\.com/(?:playlist|watch)\?(?:.*&)?list=([\w-]+)")
-
-
-def youtube_embed(url):
-    """YouTube watch/short/playlist link -> embed URL; anything else -> ''."""
-    url = url or ""
-    if m := _YOUTUBE_ID.search(url):
-        return f"https://www.youtube-nocookie.com/embed/{m[1]}"
-    if m := _YOUTUBE_LIST.search(url):
-        return f"https://www.youtube-nocookie.com/embed/videoseries?list={m[1]}"
-    return ""
 
 
 class Room(models.Model):
@@ -107,7 +91,6 @@ class Movie(models.Model):
     franchise_limit = models.PositiveIntegerField(null=True, blank=True)
     image = models.URLField(max_length=1000, blank=True)
     blurb = models.TextField(blank=True)
-    trailer = models.URLField(max_length=1000, blank=True)
     removed = models.BooleanField(default=False)  # taken off the list by the host
 
     objects = ListedMovies()  # the default, so room.movies is the list as it stands
@@ -118,11 +101,6 @@ class Movie(models.Model):
 
     def __str__(self):
         return self.title
-
-    @property
-    def trailer_embed(self):
-        """A youtube-nocookie embed URL for a YouTube trailer link, else ''."""
-        return youtube_embed(self.trailer)
 
     @property
     def runtime_display(self):

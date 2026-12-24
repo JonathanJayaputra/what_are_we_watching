@@ -309,7 +309,7 @@ def _stage(request, room, member=None, is_host=False):
             "reveal_in": max((pick.reveal_at - now).total_seconds(), 0),
             "ends_in": max((night.deadline(pick) - now).total_seconds(), 0),
             "locking_in": pick.lockin_ends_at is not None,
-            "pitching": pick.pitch_ends_at is not None,
+            "pitching": pick.status == Pick.VOTING and pick.pitch_ends_at is not None,
             "pitch_name": pick.pitch_member.name if pick.pitch_member else "Someone",
             "my_pitch": bool(member and pick.pitch_member_id == member.pk),
             "pitch_key": f"pitch-{pick.pk}-{len(pick.pitchers)}",  # animates each pitch once
@@ -588,8 +588,7 @@ def _quick_add_source(request, room, position):
         return Movie.objects.create(
             room=room, position=position, title=source.title, runtime_minutes=source.runtime_minutes,
             franchise=source.franchise, franchise_order=source.franchise_order,
-            franchise_limit=source.franchise_limit, image=source.image, blurb=source.blurb,
-            trailer=source.trailer)
+            franchise_limit=source.franchise_limit, image=source.image, blurb=source.blurb)
     title = request.POST.get("title", "").strip()[:255]
     try:
         runtime = int(request.POST.get("runtime", ""))
@@ -599,8 +598,7 @@ def _quick_add_source(request, room, position):
         raise _Refused("Give it a runtime in minutes first.")
     return Movie.objects.create(
         room=room, position=position, title=title, runtime_minutes=runtime,
-        image=safe_url(request.POST.get("image")), blurb=request.POST.get("blurb", "")[:2000],
-        trailer=safe_url(request.POST.get("trailer")))
+        image=safe_url(request.POST.get("image")), blurb=request.POST.get("blurb", "")[:2000])
 
 
 @login_required

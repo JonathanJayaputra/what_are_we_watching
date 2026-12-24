@@ -2,16 +2,17 @@
       hx-target="#movie-panel" hx-disabled-elt="find button"
       {% if movies %}hx-confirm="Replace the current {{ movies|length }} movies with this upload?"{% endif %}
       x-data="{ paste: false }" class="space-y-3">
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex items-center gap-3">
     <input type="file" name="file" accept=".csv,.tsv,.txt,.xlsx"
-           class="text-sm text-smoke file:mr-3 file:border-0 file:bg-tan file:px-3 file:py-2 file:font-ui file:text-xs file:uppercase file:text-ink hover:file:bg-edge">
-    <button type="button" @click="paste = !paste" class="text-sm text-smoke underline hover:text-gold-light"
-            x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
-    <button type="button" @click="$dispatch('quick-add')"
-            class="btn btn-board">+ quick add</button>
-    <button type="submit" class="btn btn-tan ml-auto disabled:opacity-50">
+           class="min-w-0 flex-1 truncate text-sm text-paper/70 file:mr-3 file:border-0 file:bg-tan file:px-3 file:py-2 file:font-ui file:text-xs file:uppercase file:text-ink hover:file:bg-tan-dark">
+    <button type="submit" class="btn btn-tan shrink-0 disabled:opacity-50">
       {% if movies %}replace list{% else %}load movies{% endif %}
     </button>
+  </div>
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+    <button type="button" @click="paste = !paste" class="text-sm text-paper/70 underline hover:text-gold-light"
+            x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
+    <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ quick add</button>
   </div>
   <textarea x-show="paste" x-cloak name="pasted" rows="5" placeholder="Paste rows here, header row first"
             class="w-full border-0 border-b border-paper/30 bg-black/20 p-3 font-ui text-sm text-paper"></textarea>

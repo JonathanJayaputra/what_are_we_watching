@@ -5,7 +5,7 @@ Usage:
 
 Old layout: Movie, Runtime, Column 1, <person columns>, Name, Column 2, Total, Rank, ID
 New layout: movie, runtime, franchise, franchise_order, franchise_limit, <person columns>,
-            image, blurb, trailer
+            image, blurb
 
 Bookkeeping columns are dropped. Franchise and franchise_order are guessed from
 titles (Shrek, Shrek 2, Shrek the Third...) and should be checked by hand.
@@ -15,7 +15,7 @@ its rows; blank = no limit). It starts blank unless the old sheet has the column
 If the destination already exists, its franchise, franchise_order and franchise_limit
 are kept for every title it already has (so hand fixes survive a rebuild); only new
 titles get guesses. Pass --fresh to guess everything again.
-Image, blurb and trailer are copied if present (fill them with enrich_sheet.py),
+Image and blurb are copied if present (fill them with enrich_sheet.py),
 otherwise left blank. Uses only the standard library.
 """
 import argparse
@@ -26,8 +26,8 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-DROP = {"column 1", "column 2", "name", "total", "rank", "id"}
-CARRY = ("image", "blurb", "trailer")  # kept if the old sheet has them (see enrich_sheet.py)
+DROP = {"column 1", "column 2", "name", "total", "rank", "id", "trailer"}  # trailers aren't supported
+CARRY = ("image", "blurb")  # kept if the old sheet has them (see enrich_sheet.py)
 LIMIT = "franchise_limit"  # also kept if the old sheet has it
 STOPWORDS = {"the", "a", "an", "of", "and", "in", "to", "on", "at", "for", "with"}
 ORDINALS = {
@@ -132,7 +132,7 @@ def convert(rows):
     series = guess_franchises(titles)
 
     out = [["movie", "runtime", "franchise", "franchise_order", LIMIT, *[header[i] for i in people],
-            "image", "blurb", "trailer"]]
+            "image", "blurb"]]
     warnings = []
     for n, (title, r) in enumerate(zip(titles, body)):
         franchise, order = series.get(n, ("", ""))

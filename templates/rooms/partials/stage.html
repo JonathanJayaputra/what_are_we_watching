@@ -1,7 +1,7 @@
 {% load static room_extras %}{% if is_host %}{% include "rooms/partials/tv_stage.html" %}{% else %}{% comment %}The draw on phones (the main screen is tv_stage.html). Refetched on every "draw" event and when a
 countdown ends. No panels: everything sits on the wash, like the main screen. The page never
-scrolls: the poster shrinks to leave room for the title, the clock and the votes. Blurb and
-trailer have their own section, collapsed at first. What's open is
+scrolls: the poster shrinks to leave room for the title, the clock and the votes. The blurb has
+its own section, collapsed at first. What's open is
 kept in Alpine.store("open"), so refetches and button presses don't collapse anything.{% endcomment %}
 <div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
@@ -34,9 +34,11 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       </div>
       {% endif %}
 
-      {# During the cycle the cut titles take the real one's place, each sizing the title #}
+      {% comment %}During the cycle the cut titles take the real one's place. The title always holds
+      two lines, sitting at the bottom, so one that wraps grows up into the space instead of moving
+      everything else.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
-        <h2 class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
+        <h2 class="letterboard relative flex min-h-[2.5em] max-w-full flex-col justify-end text-3xl leading-tight sm:text-4xl">
           <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-2">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="line-clamp-2"></span>
         </h2>
@@ -82,31 +84,19 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% endif %}
   </section>
 
-  {% comment %}Blurb and trailer: their own section, collapsed for each new pick. It's on screen for
+  {% comment %}The blurb: its own section, collapsed for each new pick. It's on screen for
   every pick, cycle animation included (it opens only after the reveal), so the poster above
   keeps its size; only opening it makes room.{% endcomment %}
   {% if pick and show_details and room.phase != "done" %}
     <section x-data="afterReveal" data-volatile="{{ reveal_in|stringformat:'.2f' }}"
              class="shrink-0">
       <button type="button" @click="$store.open.toggle('details-{{ pick.pk }}')" :aria-expanded="ready && $store.open.is('details-{{ pick.pk }}')"
-              {% if not pick.movie.blurb and not pick.movie.trailer_embed %}disabled{% else %}:disabled="!ready"{% endif %}
+              {% if not pick.movie.blurb %}disabled{% else %}:disabled="!ready"{% endif %}
               class="section-toggle px-4 py-3 disabled:cursor-default disabled:opacity-40">
         about the movie <span x-text="ready && $store.open.is('details-{{ pick.pk }}') ? '−' : '+'" aria-hidden="true">+</span>
       </button>
       <div x-show="ready && $store.open.is('details-{{ pick.pk }}')" x-cloak class="max-h-[45vh] space-y-3 overflow-y-auto px-4 pb-4">
         {% if pick.movie.blurb %}<p class="font-serif text-lg leading-snug text-paper">{{ pick.movie.blurb }}</p>{% endif %}
-        {% if pick.movie.trailer_embed %}
-          {# Kept as is when the stage refreshes, so votes coming in don't restart the trailer #}
-          <div id="trailer-{{ pick.pk }}" hx-preserve="true" class="w-full max-w-2xl">
-            <template x-if="ready && $store.open.is('details-{{ pick.pk }}')">
-              <div class="aspect-video w-full overflow-hidden bg-black">
-                <iframe src="{{ pick.movie.trailer_embed }}?autoplay=1&mute=1" title="{{ pick.movie.title }} trailer" class="h-full w-full"
-                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
-                        referrerpolicy="strict-origin-when-cross-origin"></iframe>
-              </div>
-            </template>
-          </div>
-        {% endif %}
       </div>
     </section>
   {% endif %}

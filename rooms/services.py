@@ -56,7 +56,6 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
             franchise_limit=m.franchise_limit if (m.franchise_limit or 0) > 0 else None,
             image=safe_url(m.image),
             blurb=m.blurb,
-            trailer=safe_url(m.trailer),
         )
         for i, m in enumerate(result.movies)
     )

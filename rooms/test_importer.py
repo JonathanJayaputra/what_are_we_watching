@@ -38,7 +38,8 @@ def test_parse_csv():
     shrek, shrek2, unrated = r.movies
     assert shrek.runtime_minutes == 90 and shrek.franchise_order == 1
     assert shrek.ratings == {"Alice": 8.0, "Bob": 10.0}
-    assert shrek.image == "https://img/shrek.jpg" and shrek.trailer == "https://youtu.be/x"
+    assert shrek.image == "https://img/shrek.jpg"
+    assert "trailer" in r.ignored_columns  # trailers aren't supported
     assert shrek2.runtime_minutes == 93 and shrek2.ratings == {"Alice": 7.5}
     assert unrated.ratings == {}
     assert r.clamped == 1

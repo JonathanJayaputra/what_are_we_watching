@@ -21,7 +21,6 @@ KNOWN_COLUMNS = {
     "max from franchise": "franchise_limit", "franchise max": "franchise_limit",
     "image": "image", "poster": "image", "image url": "image",
     "blurb": "blurb", "description": "blurb", "summary": "blurb",
-    "trailer": "trailer", "trailer link": "trailer", "trailer url": "trailer",
 }
 # Numeric columns that are bookkeeping, not a person's ratings.
 NOT_RATERS = {"total", "rank", "id", "score", "average", "avg", "mean", "sum", "count"}
@@ -36,7 +35,6 @@ class ParsedMovie:
     franchise_limit: int | None = None  # most films to draw from the franchise
     image: str = ""
     blurb: str = ""
-    trailer: str = ""
     ratings: dict[str, float] = field(default_factory=dict)  # rater name -> 1..10
 
 
@@ -190,7 +188,6 @@ def parse(data, filename=""):
             franchise_limit=_to_int(cell(row, "franchise_limit")),
             image=cell(row, "image"),
             blurb=cell(row, "blurb"),
-            trailer=cell(row, "trailer"),
             ratings=ratings,
         ))
 

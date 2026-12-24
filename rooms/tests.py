@@ -96,8 +96,7 @@ def test_create_room_then_upload_ranks_movies(client, host):
     titles = [t for t in ("Up", "Coco", "Shrek")]
     positions = [html.index(f'font-title text-lg">{t}<') for t in titles]
     assert positions == sorted(positions)
-    assert Movie.objects.get(title="Coco").trailer == ""  # javascript: link dropped
-    assert Movie.objects.get(title="Up").trailer == "https://youtu.be/x"
+    assert "Ignored columns: trailer" in html  # trailers aren't supported
 
 
 @pytest.mark.django_db

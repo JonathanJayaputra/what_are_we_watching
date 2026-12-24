@@ -8,9 +8,9 @@ from rooms.services import load_movies, ranked_movies
 
 WIKI = [
     {"title": "Ratatouille", "year": "2007", "runtime": 111, "image": "https://img/r.jpg",
-     "blurb": "A rat cooks.", "trailer": "https://www.youtube.com/watch?v=abcdefghijk"},
-    {"title": "Up", "year": "2009", "runtime": 96, "image": "", "blurb": "", "trailer": ""},
-    {"title": "Obscure Short", "year": "1999", "runtime": None, "image": "", "blurb": "", "trailer": ""},
+     "blurb": "A rat cooks."},
+    {"title": "Up", "year": "2009", "runtime": 96, "image": "", "blurb": ""},
+    {"title": "Obscure Short", "year": "1999", "runtime": None, "image": "", "blurb": ""},
 ]
 
 
@@ -71,7 +71,7 @@ def test_add_from_wikipedia(host):
     add = reverse("quick_add_movie", args=["ABCD"])
     client.post(add, {**WIKI[0], "runtime": "111", "image": "javascript:alert(1)"})
     rat = room.movies.get(title="Ratatouille")
-    assert rat.runtime_minutes == 111 and rat.image == "" and rat.trailer_embed
+    assert rat.runtime_minutes == 111 and rat.image == ""
     assert client.post(add, {"title": "Obscure Short", "runtime": ""}).status_code == 422
 
 
@@ -115,7 +115,7 @@ def test_search_survives_wikidata_being_busy(monkeypatch):
                                       "pageprops": {"wikibase_item": "Q1"}, "extract": "Crime."}]}}
     monkeypatch.setattr(catalog, "_get", fake_get)
     assert catalog.search_wikipedia("heat") == [
-        {"title": "Heat", "year": "1995", "image": "", "blurb": "Crime.", "runtime": None, "trailer": ""}]
+        {"title": "Heat", "year": "1995", "image": "", "blurb": "Crime.", "runtime": None}]
     catalog.search_wikipedia("heat")
     assert len(calls) == 4  # not cached while incomplete
 

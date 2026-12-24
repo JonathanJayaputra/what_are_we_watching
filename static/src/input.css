@@ -59,6 +59,11 @@
      4:3. The main screen's middle (.tv-box, tv_center.html) is sized in it, so it scales down as
      one picture, centered top to bottom, instead of squeezing. */
   --u: min(1vh, calc((100vw - 14rem) / 133.333)); }
+/* Main screen titles: smaller steps for longer titles (title_size in room_extras.py, titleSize in
+   stage.js), three lines at most. */
+.tv-title-1 { font-size: calc(var(--u) * 6.4); }
+.tv-title-2 { font-size: calc(var(--u) * 5.4); }
+.tv-title-3 { font-size: calc(var(--u) * 4.6); }
 .tv-box { position: relative; display: flex; width: 100%; height: calc(var(--u) * 100); margin-block: auto; }
 .frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
 .frame-host .frame-bar { display: flex; }

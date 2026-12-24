@@ -200,7 +200,9 @@ def _decide(pick, now, status=None, by_host=False):
     pick.returned = status == Pick.REJECTED and opts["rejected"] == "return"
     pick.decided_at = now
     pick.decided_by_host = by_host
-    pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host"])
+    # A pitch still going ends with the vote (the night ending, the host deciding)
+    pick.pitch_ends_at = pick.pitch_member = None
+    pick.save(update_fields=["status", "returned", "decided_at", "decided_by_host", "pitch_ends_at", "pitch_member"])
 
 
 # --- pausing ----------------------------------------------------------------

@@ -36,7 +36,7 @@
 {% block right_bar %}{% include "rooms/partials/room_bar.html" with with_settings=True %}{% endblock %}
 {% block content %}
   {# The movie list in the middle (it scrolls), start the draw under it; settings are in the right bar #}
-  <section id="movie-panel" class="mx-auto flex min-h-0 w-full max-w-[110vh] flex-1 flex-col panel p-4">
+  <section id="movie-panel" class="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col">
     {% include "rooms/partials/movie_panel.html" %}
   </section>
 

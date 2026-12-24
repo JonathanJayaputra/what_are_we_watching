@@ -32,6 +32,14 @@ def asset(path):
     return f"{static(path)}?v={int(os.path.getmtime(found))}" if found else static(path)
 
 
+# The main screen's title size by length (see .tv-title-* in input.css and titleSize in stage.js),
+# so long titles fit the title column instead of running out of it.
+@register.filter
+def title_size(title):
+    n = len(title or "")
+    return "tv-title-1" if n <= 24 else "tv-title-2" if n <= 40 else "tv-title-3"
+
+
 @register.filter
 def short(name):
     """A name cut to its first four letters, for the main screen ("Jonathan" -> "Jona")."""

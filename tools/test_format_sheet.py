@@ -36,8 +36,8 @@ def test_convert_drops_bookkeeping_and_warns():
     ]
     out, warnings = convert(rows)
     assert out[0] == ["movie", "runtime", "franchise", "franchise_order", "franchise_limit", "Alice", "Bob",
-                      "image", "blurb", "trailer"]
-    assert out[1] == ["Shrek", "90", "Shrek", 1, "", "8", "7", "", "", ""]
+                      "image", "blurb"]
+    assert out[1] == ["Shrek", "90", "Shrek", 1, "", "8", "7", "", ""]
     assert out[2][:4] == ["Shrek 2", "", "Shrek", 2]
     assert warnings == ["Shrek 2: no runtime", "Shrek 2: no ratings"]
 
@@ -55,14 +55,14 @@ def test_main_round_trips_through_importer(tmp_path):
     assert [m.title for m in result.movies] == ["Coco", "Up"] and result.raters == ["Alice"]
 
 
-def test_convert_carries_image_blurb_trailer():
+def test_convert_carries_image_and_blurb():
     rows = [
         ["Movie", "Runtime", "Alice", "Total", "image", "blurb", "trailer"],
         ["Coco", "105", "9", "9", "https://img/coco.jpg", "A boy, a guitar.", "https://youtu.be/c"],
     ]
     out, _ = convert(rows)
-    assert out[0][-4:] == ["Alice", "image", "blurb", "trailer"]
-    assert out[1][-3:] == ["https://img/coco.jpg", "A boy, a guitar.", "https://youtu.be/c"]
+    assert out[0][-3:] == ["Alice", "image", "blurb"]  # an old trailer column is dropped
+    assert out[1][-2:] == ["https://img/coco.jpg", "A boy, a guitar."]
 
 
 def test_leading_the_joins_series():

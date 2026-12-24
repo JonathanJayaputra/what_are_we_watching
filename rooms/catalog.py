@@ -1,7 +1,7 @@
 """Quick add: movies to put on a room's list without uploading a sheet.
 
 Two sources: the host's own movies (from their other lists, and ones taken off this list),
-and a Wikipedia search, which comes with a poster, a blurb, and the runtime and trailer from
+and a Wikipedia search, which comes with a poster, a blurb, and the runtime from
 Wikidata. Searches are cached for a day; Wikipedia being slow or down never breaks the page.
 """
 import hashlib
@@ -58,7 +58,7 @@ def blurb_from(extract):
 
 
 def _facts(qids):
-    """{QID: {"runtime": minutes or None, "trailer": YouTube URL or ""}} from Wikidata."""
+    """{QID: {"runtime": minutes or None}} from Wikidata."""
     data = _get(WIKIDATA_API, {"action": "wbgetentities", "ids": "|".join(qids), "props": "claims"})
     out = {}
     for qid, entity in data.get("entities", {}).items():
@@ -70,13 +70,7 @@ def _facts(qids):
             if unit in MINUTES and c.get("rank") != "deprecated":
                 runtime = round(float(value["amount"]) * MINUTES[unit]) or None
                 break
-        trailer = ""
-        for c in sorted(claims.get("P1651", []), key=lambda c: c.get("rank") != "preferred"):  # YouTube ID
-            value = c.get("mainsnak", {}).get("datavalue", {}).get("value")
-            if value and c.get("rank") != "deprecated":
-                trailer = f"https://www.youtube.com/watch?v={value}"
-                break
-        out[qid] = {"runtime": runtime, "trailer": trailer}
+        out[qid] = {"runtime": runtime}
     return out
 
 
@@ -109,7 +103,7 @@ def search_wikipedia(query, limit=12):
             "year": year[0] if year else "",
             "image": page.get("thumbnail", {}).get("source", ""),
             "blurb": blurb_from(page.get("extract")),
-            **facts.get(qid, {"runtime": None, "trailer": ""}),
+            **facts.get(qid, {"runtime": None}),
         })
     if results and complete:  # anything less may be a hiccup: ask again next time
         cache.set(key, results, 60 * 60 * 24)
