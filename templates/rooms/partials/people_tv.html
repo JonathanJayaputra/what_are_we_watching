@@ -1,0 +1,27 @@
+{% load room_extras %}{% comment %}Who's in the room on the main screen during the draw: a quiet list in the bottom right, names
+cut to four letters. "in room" opens the full list (remove someone, the join link) above it.
+Open or closed is kept in Alpine.store("open"); a click anywhere else closes it.{% endcomment %}
+<div x-data @click.outside="$store.open.is('people') && $store.open.toggle('people')" class="flex flex-col items-end gap-[1vh]">
+  <div x-show="$store.open.is('people')" x-cloak
+       class="max-h-[50vh] w-80 max-w-[calc(100vw-1.5rem)] space-y-2 overflow-y-auto bg-tv-side p-4 font-mono text-sm text-tv-straw">
+    <ul class="space-y-1">
+      {% for p in members %}
+        <li class="flex items-center gap-2">
+          <span class="h-2 w-2 shrink-0 {% if p.online %}bg-tv-straw{% else %}bg-tv-mauve/50{% endif %}" aria-hidden="true"></span>
+          <span class="min-w-0 flex-1 truncate">{{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-tv-straw/50">({{ p.rater.name }})</span>{% endif %}</span>
+          <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}?tv=1" hx-target="#people"
+                  hx-confirm="Remove {{ p.name }} from the room?" aria-label="Remove {{ p.name }}"
+                  class="px-1.5 text-tv-straw/50 hover:text-rose">x</button>
+        </li>
+      {% empty %}
+        <li class="text-tv-straw/50">No one yet.</li>
+      {% endfor %}
+    </ul>
+    <p class="break-all text-xs text-tv-straw/60">Join at <a class="underline hover:text-tv-straw" href="{{ join_url }}" target="_blank" rel="noopener">{{ join_url }}</a></p>
+  </div>
+  <button type="button" @click="$store.open.toggle('people')" :aria-expanded="$store.open.is('people')"
+          class="font-mono text-[2.1vh] font-light tracking-[0.3em] text-tv-mauve hover:text-tv-straw">in room</button>
+  <ul class="tv-scroll -mt-[0.6vh] max-h-[36vh] overflow-y-auto text-right font-mono text-[2.1vh] uppercase leading-[1.25] tracking-[0.3em] text-tv-mauve">
+    {% for p in members %}<li class="{% if not p.online %}opacity-50{% endif %}" title="{{ p.name }}{% if not p.online %} · away{% endif %}">{{ p.name|short }}</li>{% endfor %}
+  </ul>
+</div>

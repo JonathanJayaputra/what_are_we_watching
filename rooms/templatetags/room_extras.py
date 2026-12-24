@@ -30,3 +30,9 @@ def asset(path):
 
     found = finders.find(path)
     return f"{static(path)}?v={int(os.path.getmtime(found))}" if found else static(path)
+
+
+@register.filter
+def short(name):
+    """A name cut to its first four letters, for the main screen ("Jonathan" -> "Jona")."""
+    return (name or "").strip()[:4]

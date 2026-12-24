@@ -2,99 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Art deco: Josefin Sans for the interface, Federo for movie titles (both SIL Open Font License). */
-@font-face {
-  font-family: "Josefin Sans";
-  src: url("../fonts/josefin-sans-latin-variable.woff2") format("woff2");
-  font-weight: 100 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Federo";
-  src: url("../fonts/federo-latin-400.woff2") format("woff2");
-  font-weight: 400;
-  font-display: swap;
-}
-
-:root {
-  --font-ui: "Josefin Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-title: "Federo", "Josefin Sans", sans-serif;
-}
+/* DM Mono for labels and most text, Instrument Serif for movie titles, Crimson Pro for blurbs
+   (all SIL Open Font License). */
+@font-face { font-family: "DM Mono"; src: url("../fonts/dm-mono-latin-300.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("../fonts/dm-mono-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Instrument Serif"; src: url("../fonts/instrument-serif-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Crimson Pro"; src: url("../fonts/crimson-pro-latin-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 [x-cloak] {
   display: none !important;
 }
 
 @layer base {
+  html { color-scheme: dark; }
   body { @apply bg-house font-ui text-paper; }
 }
 
+/* The wash behind every page: tan on the left through mauve to near black on the right
+   (top to bottom on phones). */
+.tv-wash, .page-wash {
+  background: linear-gradient(90deg, #c8c19f 0%, #b2988a 15%, #9a7377 30%, #7c5259 44%, #5e4148 62%, #3a2d31 78%, #2a2326 92%);
+}
+.page-wash { background-attachment: fixed; }
+@media (max-width: 639px) {
+  .page-wash {
+    background: linear-gradient(180deg, #9a7377 0%, #7c5259 25%, #5e4148 50%, #3a2d31 75%, #2a2326 100%);
+    background-attachment: fixed;
+  }
+}
+
 @layer components {
-  /* Surfaces: solid warm brown panels with square corners. */
+  /* Surfaces: solid plum blocks, square, no borders. */
   .panel { @apply bg-panel; }
 
-  /* Small pixel caps for labels and headings. */
-  .label { @apply font-ui text-xs uppercase tracking-wider text-gold; }
+  /* Small spaced-out mono caps for labels and headings. */
+  .label { @apply font-ui text-xs font-light uppercase tracking-[0.25em] text-gold; }
 
-  /* Buttons: brown on tan (primary), plain board (secondary); yes and no in faded green and red. */
+  /* Buttons: flat. Straw (primary), outlined (secondary), faded green and red for votes. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-black px-4 py-2 font-ui text-sm uppercase
-      tracking-wide shadow-px-sm transition-transform select-none
-      hover:-translate-y-px active:translate-x-px active:translate-y-px active:shadow-none
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 font-ui text-xs uppercase tracking-[0.2em]
+      transition-colors select-none
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light
-      disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0;
+      disabled:cursor-not-allowed disabled:opacity-40;
   }
-  .btn-tan { @apply bg-tan text-cocoa hover:bg-tan-dark; }
+  .btn-tan { @apply bg-tan text-cocoa hover:bg-gold-light; }
   .btn-yes { @apply bg-sage text-ink hover:bg-sage-light; }
   .btn-no { @apply bg-rose text-ink hover:bg-rose-light; }
-  .btn-board { @apply bg-board text-paper hover:bg-edge; }
-  .btn-lg { @apply px-6 py-3 text-base; }
-  /* A bare pixel icon as a button (remove, close). */
+  .btn-board { @apply bg-transparent text-paper ring-1 ring-inset ring-paper/30 hover:ring-paper/70; }
+  .btn-lg { @apply px-6 py-3 text-sm; }
+  /* A bare character as a button (remove, close). */
   .icon-btn {
-    @apply inline-flex shrink-0 items-center justify-center opacity-80 hover:opacity-100
+    @apply inline-flex shrink-0 items-center justify-center opacity-70 hover:opacity-100
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
   }
 
-  /* Old landing button and form fields, restyled. */
-  .pill { @apply btn btn-tan btn-lg w-64 text-lg sm:w-80; }
+  /* Landing button and the big code and name fields. */
+  .pill { @apply btn btn-tan btn-lg w-64 sm:w-80; }
   .field {
-    @apply w-64 border-2 border-black bg-paper px-4 py-3 text-center font-ui text-2xl text-ink shadow-px
-      placeholder:text-smoke focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light sm:w-80;
+    @apply w-64 border-0 border-b border-paper/50 bg-transparent px-2 py-3 text-center font-ui text-2xl
+      tracking-[0.2em] text-paper placeholder:text-paper/40 placeholder:tracking-[0.1em]
+      focus:border-gold focus:outline-none sm:w-80;
   }
   .setting-input {
-    @apply mt-1 block w-full border-2 border-black bg-paper px-2 py-1 font-ui text-sm text-ink
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light;
+    @apply mt-1 block w-full border-0 border-b border-paper/30 bg-black/20 px-2 py-1 font-ui text-sm text-paper
+      focus:border-gold focus:outline-none;
   }
   .section-toggle {
-    @apply flex w-full items-center justify-between font-ui text-xs uppercase tracking-wider text-gold
+    @apply flex w-full items-center justify-between font-ui text-xs font-light uppercase tracking-[0.25em] text-gold
       hover:text-gold-light focus:outline-none focus-visible:text-gold-light;
   }
-  .setting-check { @apply h-4 w-4 accent-cocoa; }
+  .setting-check { @apply h-4 w-4 accent-tan; }
 
-  /* Ticket stub: paper with punched notches on both ends. */
-  .ticket {
-    @apply relative bg-paper text-ink;
-    -webkit-mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
-                  radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
-            mask: radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
-                  radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
-  }
+  /* A lineup row: a hairline under each. */
+  .ticket { @apply relative border-b border-paper/15 text-paper; }
 
-  /* Marquee letterboard: black letters slotted onto a lit white board. */
-  .letterboard {
-    @apply bg-paper px-4 py-1 text-ink;
-    background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.25em - 2px), rgb(29 19 17 / 0.12) calc(1.25em - 2px) 1.25em);
-  }
+  /* Big headings: Instrument Serif. */
+  .letterboard { @apply font-title normal-case tracking-normal text-paper; }
 
-  /* Split-flap style digits for countdowns. */
-  .flap { @apply inline-block min-w-[2ch] border border-black bg-black px-1 text-center font-ui tabular-nums text-gold-light; }
+  /* Countdowns: plain mono digits. */
+  .flap { @apply inline-block min-w-[2ch] text-center font-ui tabular-nums text-paper; }
 
-  /* Result stamps. */
-  .stamp { @apply inline-block -rotate-2 border-2 px-3 py-0.5 font-ui text-sm uppercase tracking-wider; }
+  /* Results: spaced mono caps. */
+  .stamp { @apply inline-block font-ui text-sm uppercase tracking-[0.3em]; }
 }
 
 
-/* The pitch popup on the main screen pops in once per pitch (see stage.html). */
+/* The pitch popup on the main screen pops in once per pitch (see tv_stage.html). */
 @keyframes pitch-pop {
   0% { transform: scale(0.6); opacity: 0; }
   70% { transform: scale(1.06); opacity: 1; }
@@ -102,3 +95,22 @@
 }
 .pitch-pop { animation: pitch-pop 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .pitch-pop { animation: none; } }
+
+/* Lists that scroll without a scrollbar (the lineup sidebar, who's in the room). */
+.tv-scroll { scrollbar-width: none; }
+.tv-scroll::-webkit-scrollbar { display: none; }
+
+/* --- The main screen during the draw ------------------------------------------------------ */
+/* The title block: its top edge sits a little above the middle while the movies cycle and after
+   the vote (so one- and two-line titles don't jump), and slides to the top while the vote is on,
+   uncovering the runtime and blurb under it. tv-head-animate is added after the first frame, so
+   a refetched stage starts where the last one was and only then slides. */
+.tv-head { position: absolute; inset-inline: 0; top: 42%; }
+.tv-head[data-pos="top"] { top: 0; }
+.tv-head-animate { transition: top 1.08s cubic-bezier(0.65, 0, 0.35, 1); }
+.tv-fade { transition: opacity 0.6s ease; }
+.tv-head[data-pos="top"] .tv-details { opacity: 1; transition-delay: 0.54s; }
+.tv-head[data-pos="top"] .tv-verdict,
+.tv-head[data-pos="center"] .tv-details { opacity: 0; transition-delay: 0s; }
+.tv-head[data-pos="center"] .tv-verdict { opacity: 1; transition-delay: 0.72s; }
+@media (prefers-reduced-motion: reduce) { .tv-head-animate, .tv-fade { transition: none; } }

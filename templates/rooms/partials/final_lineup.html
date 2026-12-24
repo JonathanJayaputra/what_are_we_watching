@@ -1,0 +1,39 @@
+{% load room_extras %}{% comment %}The final lineup, once the night is over (main screen and phones).{% endcomment %}
+      <h2 class="letterboard text-5xl sm:text-6xl">Tonight's lineup</h2>
+      {% if lineup %}
+        <p class="label text-paper/80">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
+        <ol class="w-full max-w-2xl space-y-2 text-left">
+          {% for m in lineup %}
+            <li class="ticket flex items-center gap-4 px-2 py-3">
+              <span class="w-8 shrink-0 text-right font-ui text-sm font-light tracking-[0.2em] text-paper/60">{{ forloop.counter }}</span>
+              {% if m.image %}<img src="{{ m.image }}" alt="" referrerpolicy="no-referrer" class="h-16 w-11 shrink-0 object-cover">{% endif %}
+              <div class="min-w-0 flex-1">
+                <p class="truncate font-title text-lg">{{ m.title }}</p>
+                <p class="truncate text-xs tracking-[0.1em] text-paper/60">{{ m.runtime_display }}{% if m.franchise %} · {{ m.franchise }}{% if m.franchise_order %} #{{ m.franchise_order }}{% endif %}{% endif %}</p>
+              </div>
+              {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                      hx-confirm="Take {{ m.title }} out of the lineup?"
+                      aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
+                      class="icon-btn px-2 font-ui text-base text-paper/60 hover:text-rose">x</button>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="text-smoke">Nothing made it in.</p>
+      {% endif %}
+      {% if is_host %}
+        <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ add</button>
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <a href="{% url 'host_download' room.code 'lineup' %}" class="btn btn-tan">download lineup</a>
+          <a href="{% url 'host_download' room.code 'history' %}" class="btn btn-board">download history</a>
+        </div>
+        <div class="flex flex-wrap justify-center gap-6 pt-2 font-ui text-xs tracking-[0.15em] text-paper/70">
+          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Start a new night with the same movie list? Tonight\'s draws are cleared, so download them first.')">
+            {% csrf_token %}<button class="underline hover:text-gold-light">new night, same list</button>
+          </form>
+          <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
+            {% csrf_token %}<button class="underline hover:text-gold-light">close the room</button>
+          </form>
+        </div>
+      {% endif %}
+

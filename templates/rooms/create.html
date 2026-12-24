@@ -7,19 +7,19 @@
   </form>
 
   {% if rooms %}
-    <section class="mt-12 w-full max-w-sm text-center">
-      <h2 class="font-ui text-2xl text-smoke">your open rooms</h2>
+    <section class="mt-12 w-full max-w-lg text-center">
+      <h2 class="label text-paper">your open rooms</h2>
       <ul class="mt-4 space-y-3">
         {% for room in rooms %}
           <li class="flex items-center gap-2">
             <a href="{% url 'host_room' room.code %}"
-               class="btn btn-board btn-lg flex-1 justify-between">
-              <span class="font-mono text-2xl tracking-[0.3em]">{{ room.code }}</span>
-              <span class="text-sm text-smoke">{% if room.phase == "drawing" %}drawing · {% elif room.phase == "done" %}done · {% endif %}{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>
+               class="btn btn-board btn-lg flex-1 justify-between normal-case tracking-normal">
+              <span class="font-ui text-2xl tracking-[0.25em] text-paper">{{ room.code }}</span>
+              <span class="text-xs text-smoke">{% if room.phase == "drawing" %}drawing · {% elif room.phase == "done" %}done · {% endif %}{{ room.movies.count }} movies · {{ room.created_at|date:"M j, g:i a" }}</span>
             </a>
             <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
               {% csrf_token %}
-              <button aria-label="Close room {{ room.code }}" title="Close room" class="px-3 py-2 text-xl text-smoke hover:bg-paper/10 hover:text-gold-light">x</button>
+              <button aria-label="Close room {{ room.code }}" title="Close room" class="px-3 py-2 text-xl text-smoke hover:text-gold-light">x</button>
             </form>
           </li>
         {% endfor %}
@@ -27,7 +27,7 @@
     </section>
   {% endif %}
 
-  <div class="mt-12 flex items-center gap-6 font-ui text-xl text-smoke">
+  <div class="mt-12 flex items-center gap-6 font-ui text-sm font-light tracking-[0.15em] text-paper/70">
     <span>signed in as {{ user.get_username }}</span>
     <form method="post" action="{% url 'logout' %}">
       {% csrf_token %}

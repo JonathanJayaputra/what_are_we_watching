@@ -48,5 +48,5 @@ Tests use SQLite and the in-memory channel layer (`config/settings_test.py`), so
 
 ## Notes
 
-- Fonts: Josefin Sans (interface) and Federo (movie titles), self-hosted in `static/fonts`. Swap them with `--font-ui` and `--font-title` in `static/src/input.css`.
+- Fonts: DM Mono (interface), Instrument Serif (movie titles) and Crimson Pro (blurbs), self-hosted in `static/fonts`. They're the `ui`, `title` and `serif` families in `tailwind.config.js`.
 - htmx, Alpine and SortableJS are vendored in `static/vendor`.

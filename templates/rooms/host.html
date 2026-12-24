@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static room_extras %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
-{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 pb-16 pt-6 sm:px-8{% endblock %}
+{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 pb-6 pt-6 sm:px-8{% endblock %}
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
 <script>
@@ -33,10 +33,14 @@
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block content %}
   <header class="flex flex-wrap items-center justify-between gap-4">
-    <a href="{% url 'create_room' %}" class="font-ui text-xs uppercase text-smoke hover:text-gold-light">← rooms</a>
-    <p class="flex items-center gap-3">
-      <span class="label">room code</span> <span class="flap px-3 py-1 text-2xl tracking-[0.3em]">{{ room.code }}</span>
-    </p>
+    <a href="{% url 'create_room' %}" class="font-ui text-2xl leading-none text-paper hover:text-gold" aria-label="Back to your rooms" title="Back to your rooms">←</a>
+    <div class="flex items-center gap-8">
+      <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
+               class="relative z-30">
+        {% include "rooms/partials/people.html" %}
+      </section>
+      <p class="font-ui text-4xl leading-none tracking-[0.25em] text-tv-mauve"><span class="sr-only">room code</span>{{ room.code }}</p>
+    </div>
   </header>
 
 
@@ -52,7 +56,7 @@
 
   {# Always on screen under the panels #}
   <form method="post" action="{% url 'host_start' room.code %}"
-        class="flex flex-wrap items-center gap-3 panel px-4 py-3"
+        class="flex flex-wrap items-center gap-3"
         onsubmit="return confirm('Start the draw? The movie list and settings are locked in from here.')">
     {% csrf_token %}
     <button type="submit" class="btn btn-tan btn-lg ml-auto">
@@ -61,9 +65,4 @@
   </form>
 
   {% include "rooms/partials/quick_add_modal.html" %}
-  {# Who's here: a popout in the bottom right (outside the blurred panels), closed by default #}
-  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
-           class="fixed bottom-3 right-3 z-30 sm:bottom-4 sm:right-4">
-    {% include "rooms/partials/people.html" %}
-  </section>
 {% endblock %}

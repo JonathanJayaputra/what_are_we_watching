@@ -1,31 +1,45 @@
 /** @type {import('tailwindcss').Config} */
-// Old cinema: warm browns, tan ticket paper, a little marquee gold.
+// What are we watching: plum, straw and mauve on a tan-to-dusk wash (see the mockups).
 module.exports = {
   content: ["./templates/**/*.html", "./rooms/**/*.py"],
   theme: {
     extend: {
       colors: {
-        house: "#120b09", // the dark theatre (page background)
-        board: "#1f1512", // buttons and chips on panels
-        panel: "#33251c", // panels: warm brown, softer against the page than black
-        edge: "#4a3324", // panel borders
-        ink: "#1d1311", // text on paper
-        paper: "#f2e5c6", // tickets, letterboard, text on dark
-        smoke: "#a8968a", // quiet text on dark
-        gold: { DEFAULT: "#e2b04a", light: "#f6d77f", dark: "#b07a2a" },
-        cocoa: "#4a2e1c", // brown text on tan buttons
-        tan: { DEFAULT: "#f2e5c6", dark: "#e3cfa2" }, // button faces
+        // The look from the waww1/waww2 mockups: dark plum blocks on a tan-to-mauve wash,
+        // straw and off-white type, mauve for quiet details. Names kept from the old palette.
+        house: "#2a2326", // page background (under the wash)
+        board: "#3a3034", // chips and secondary buttons on panels
+        panel: "#231d20", // panels: the plum of the lineup sidebar
+        edge: "#4a3d42", // dividers
+        ink: "#231d20", // text on light
+        paper: "#f6f1ea", // text on dark
+        smoke: "#b8a5a9", // quiet text on dark
+        gold: { DEFAULT: "#d8cfae", light: "#efe8cf", dark: "#b5aa85" }, // straw: labels, highlights
+        cocoa: "#231d20", // text on straw buttons
+        tan: { DEFAULT: "#d8cfae", dark: "#c8bd96" }, // primary button face
         sage: { DEFAULT: "#8fa886", light: "#a6bd9d" }, // yes (faded green)
         rose: { DEFAULT: "#c27d74", light: "#d3958c" }, // no (faded red)
+        // The main screen during the draw (waww1/waww2 mockups)
+        tv: {
+          side: "#231d20", // lineup sidebar
+          straw: "#d8cfae", // sidebar text
+          mauve: "#8c6c74", // room code and who's in the room
+          dusk: "#2a2326", // right edge of the gradient
+          white: "#f6f1ea", // title, blurb, vote clock
+        },
       },
       fontFamily: {
-        // --font-ui (Josefin Sans) for all text, --font-title (Federo) for movie titles. Both are set in input.css.
-        ui: ["var(--font-ui)", "ui-sans-serif", "system-ui", "sans-serif"],
-        title: ["var(--font-title)", "sans-serif"],
+        // ui = DM Mono (labels, buttons, most text), title = Instrument Serif (movie titles).
+        ui: ['"DM Mono"', "ui-monospace", "monospace"],
+        title: ['"Instrument Serif"', "serif"],
+        // Main screen: DM Mono for labels, Instrument Serif for titles, Crimson Pro for blurbs.
+        mono: ['"DM Mono"', "ui-monospace", "monospace"],
+        display: ['"Instrument Serif"', "serif"],
+        serif: ['"Crimson Pro"', "Georgia", "serif"],
       },
       boxShadow: {
-        px: "4px 4px 0 0 #000", // hard pixel shadow
-        "px-sm": "2px 2px 0 0 #000",
+        px: "0 12px 32px rgb(0 0 0 / 0.35)", // popouts and modals
+        "px-sm": "none",
       },
     },
   },

@@ -9,8 +9,8 @@
 {% block main_class %}relative z-10 mx-auto flex h-[100dvh] w-full max-w-2xl flex-col gap-3 px-3 py-3{% endblock %}
 {% block content %}
   <header class="flex items-center justify-between gap-3">
-    <p class="flex items-center gap-2"><span class="label">room</span> <span class="flap px-2 text-lg tracking-[0.25em]">{{ room.code }}</span></p>
-    <p class="font-ui text-xs uppercase text-paper">{{ member.name }}</p>
+    <p class="font-ui text-2xl leading-none tracking-[0.25em] text-paper"><span class="sr-only">room </span>{{ room.code }}</p>
+    <p class="font-ui text-sm font-light uppercase tracking-[0.3em] text-paper" title="{{ member.name }}">{{ member.name|short }}</p>
   </header>
   {% include "rooms/partials/stage.html" %}
 {% endblock %}

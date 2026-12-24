@@ -12,7 +12,8 @@ Python 3.12 + Django 6.1.2, Channels 4.3 + Daphne 4.2, channels-redis, psycopg 3
 ## Look
 
 - Landing page follows `whatarewewatching.png`: dark brown background, logo (`wawwlogo.png`, white on transparent), two buttons.
-- Look: old cinema with art deco type. Josefin Sans for the interface, Federo for movie titles (both free, self-hosted, behind `--font-ui` and `--font-title`). Warm browns with tan; primary buttons are brown on tan; yes and no are faded green and faded red.
+- Look: from the waww1/waww2 mockups. A wash from tan through mauve to near black behind every page, dark plum panels, straw and off-white type, mauve for quiet details. DM Mono (spaced out) for the interface, Instrument Serif for movie titles, Crimson Pro for blurbs (all free, self-hosted). Primary buttons are straw with dark text; yes and no are faded green and faded red.
+- Main screen during the draw: the lineup down a plum sidebar on the left, a big poster, then the title. The title sits a little above the middle while the movies cycle, slides to the top when the pick lands to uncover the runtime and blurb, and slides back down over them with the verdict once the vote is decided. The room code is top right; who's in the room is bottom right, names cut to four letters. Host controls are quiet text: pause under the vote clock, an arrow on the right for the next draw, add and end the night at the foot of the sidebar.
 - Joiners will mostly be on phones: mobile-first layouts for everything a joiner sees.
 
 ## Landing

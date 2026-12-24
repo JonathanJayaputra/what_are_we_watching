@@ -5,7 +5,7 @@
     <div role="dialog" aria-modal="true" aria-labelledby="quick-add-title"
          class="flex max-h-full w-full max-w-6xl flex-col gap-4 bg-panel p-4 shadow-px sm:p-6">
       <div class="flex items-center gap-3">
-        <h2 id="quick-add-title" class="font-ui text-3xl">{% if room.phase == "lobby" %}quick add{% else %}add to the lineup{% endif %}</h2>
+        <h2 id="quick-add-title" class="font-title text-4xl">{% if room.phase == "lobby" %}Quick add{% else %}Add to the lineup{% endif %}</h2>
         <span class="htmx-indicator text-sm text-smoke" id="quick-add-loading">searching…</span>
         <button type="button" @click="open = false" aria-label="Close quick add"
                 class="ml-auto px-3 py-1 text-2xl text-smoke hover:bg-paper/10 hover:text-gold-light">x</button>
@@ -13,7 +13,7 @@
       <input x-ref="q" type="search" name="q" placeholder="Search for a movie" autocomplete="off"
              hx-get="{% url 'quick_add' room.code %}" hx-trigger="input changed delay:400ms, search, quick-add from:window"
              hx-target="#quick-add-results" hx-indicator="#quick-add-loading" hx-sync="this:replace"
-             class="w-full border-2 border-black bg-paper px-4 py-3 text-lg text-ink placeholder:text-smoke">
+             class="w-full border-0 border-b border-paper/30 bg-black/20 px-4 py-3 text-lg text-paper placeholder:text-paper/40">
       <div id="quick-add-results" class="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1"></div>
     </div>
   </div>

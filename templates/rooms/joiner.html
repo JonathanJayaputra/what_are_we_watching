@@ -6,23 +6,23 @@
 {% block main_class %}relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
 {% block content %}
   <header class="flex items-center justify-between gap-3">
-    <p class="flex items-center gap-2"><span class="label">room</span> <span class="flap px-2 text-lg tracking-[0.25em]">{{ room.code }}</span></p>
+    <p class="font-ui text-2xl leading-none tracking-[0.25em] text-paper"><span class="sr-only">room </span>{{ room.code }}</p>
     <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
       {% csrf_token %}
-      <button class="font-ui text-lg text-smoke hover:text-gold-light">leave</button>
+      <button class="label text-paper hover:text-gold">leave</button>
     </form>
   </header>
 
   <section class="panel p-4">
-    <p class="text-sm text-smoke">You're</p>
-    <p class="font-ui text-3xl">{{ member.name }}</p>
+    <p class="label">you're</p>
+    <p class="mt-1 font-title text-4xl">{{ member.name }}</p>
     {% if member.rater and member.rater.name != member.name %}<p class="text-sm text-smoke">using {{ member.rater.name }}'s ratings</p>{% endif %}
     <div id="joiner-people" hx-get="{% url 'joiner_people' room.code %}" hx-trigger="room-people from:body" class="mt-3">
       {% include "rooms/partials/joiner_people.html" %}
     </div>
   </section>
 
-  <p class="text-center font-ui text-xl text-smoke">waiting for the host to start the draw</p>
+  <p class="text-center font-ui text-sm font-light tracking-[0.25em] text-paper">waiting for the host to start the draw</p>
 
   {% include "rooms/partials/rate_section.html" %}
 

@@ -1,5 +1,5 @@
 {% if lineup_mode %}
-  <h3 class="font-ui text-xl text-smoke">in the pool · {{ minutes_left }} min left</h3>
+  <h3 class="label text-paper/80">in the pool · {{ minutes_left }} min left</h3>
   {% if pool %}
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
       {% for m in pool %}{% if m.runtime_minutes > minutes_left %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display note="doesn't fit" %}{% else %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display %}{% endif %}{% endfor %}
@@ -10,21 +10,21 @@
 {% endif %}
 
 {% if removed %}
-  <h3 class="font-ui text-xl text-smoke">taken off this list</h3>
+  <h3 class="label text-paper/80">taken off this list</h3>
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
     {% for m in removed %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display verb="put back" %}{% endfor %}
   </div>
 {% endif %}
 
 {% if other %}
-  <h3 class="font-ui text-xl text-smoke">from your other lists</h3>
+  <h3 class="label text-paper/80">from your other lists</h3>
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
     {% for m in other %}{% include "rooms/partials/quick_add_card.html" with movie_id=m.pk title=m.title image=m.image meta=m.runtime_display %}{% endfor %}
   </div>
 {% endif %}
 
 {% if query|length >= 3 %}
-  <h3 class="font-ui text-xl text-smoke">from wikipedia</h3>
+  <h3 class="label text-paper/80">from wikipedia</h3>
   {% if wiki_error %}
     <p class="text-sm text-smoke">Couldn't reach Wikipedia just now. Try again in a moment.</p>
   {% elif wiki %}

@@ -75,7 +75,12 @@ def _people(request, room):
 @require_GET
 def host_people(request, code):
     room = _host_room(request, code)
-    return render(request, "rooms/partials/people.html", {"room": room, **_people(request, room)})
+    return render(request, _people_template(request), {"room": room, **_people(request, room)})
+
+
+def _people_template(request):
+    """The lobby's popout, or (?tv=1) the quiet list on the main screen during the draw."""
+    return "rooms/partials/people_tv.html" if request.GET.get("tv") else "rooms/partials/people.html"
 
 
 @login_required
@@ -84,7 +89,7 @@ def remove_member(request, code, member_id):
     room = _host_room(request, code)
     room.members.filter(pk=member_id).delete()
     notify(room, "people")
-    return render(request, "rooms/partials/people.html", {"room": room, **_people(request, room)})
+    return render(request, _people_template(request), {"room": room, **_people(request, room)})
 
 
 @login_required

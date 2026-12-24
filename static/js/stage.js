@@ -47,6 +47,8 @@ document.addEventListener("alpine:init", () => {
       }, 200);
     },
 
+    clock(s) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; },
+
     countdown(total, show) {
       const start = Date.now();
       this.timer = setInterval(() => {
@@ -79,6 +81,27 @@ document.addEventListener("alpine:init", () => {
         this.cut = setTimeout(step, 70 + 380 * progress * progress);
       };
       step();
+    },
+  }));
+
+  // The main screen's title block (see .tv-head in input.css): in the middle while the movies
+  // cycle and once the vote is decided, at the top while the vote is on.
+  //   <div x-data="tvHead" data-pick-id="7" data-decided="1"?>  (inside x-data="stage")
+  // Each refetch builds a new block, so where the last one stood is remembered per pick: the new
+  // one starts there and slides, instead of jumping.
+  const headAt = {};
+  Alpine.data("tvHead", () => ({
+    pos: "center",
+    animate: false,
+    init() {
+      const { pickId, decided } = this.$el.dataset;
+      const want = () => (!decided && this.revealed ? "top" : "center");
+      this.pos = headAt[pickId] || want();
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        this.animate = true;
+        this.pos = headAt[pickId] = want();
+        this.$watch("revealed", () => (this.pos = headAt[pickId] = want()));
+      }));
     },
   }));
 

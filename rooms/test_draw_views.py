@@ -42,7 +42,7 @@ def test_a_whole_night(setup, monkeypatch):
     assert "Coco" in html and "0/2 voted" in html  # Sam + the host screen
     phone.post(reverse("joiner_vote", args=[room.code]), {"yes": "1"})
     html = host.post(reverse("host_vote", args=[room.code]), {"yes": "1"}).content.decode()
-    assert "locking in" in html
+    assert "Locking in" in html  # the main screen
 
     # lock-in runs out: the next look at the stage decides it
     Pick.objects.update(lockin_ends_at=timezone.now() - timedelta(seconds=1))
@@ -53,7 +53,7 @@ def test_a_whole_night(setup, monkeypatch):
     html = host.post(reverse("host_next", args=[room.code])).content.decode()
     room.refresh_from_db()
     assert room.phase == Room.DONE and sent[-1] == "phase"
-    assert "tonight&#x27;s lineup" in html or "tonight's lineup" in html
+    assert "Tonight&#x27;s lineup" in html or "Tonight's lineup" in html
     assert "Coco" in phone.get(reverse("joiner_room", args=[room.code])).content.decode()
 
 
@@ -141,7 +141,7 @@ def test_host_pause_toggles(setup):
     room, host, phone = setup
     host.post(reverse("host_start", args=[room.code]))
     html = host.post(reverse("host_pause", args=[room.code])).content.decode()
-    assert "resume timer" in html and "text-smoke\">paused</span>" in html
+    assert "resume timer" in html and "Voting is paused" in html
     assert "text-smoke\">paused</span>" in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     assert "pause timer" in host.post(reverse("host_pause", args=[room.code])).content.decode()
     assert phone.post(reverse("host_pause", args=[room.code])).status_code == 302  # host only
@@ -153,7 +153,7 @@ def test_details_panel_only_when_shown(setup):
     from rooms.models import Movie
     Movie.objects.update(blurb="A boy and a guitar.")
     host.post(reverse("host_start", args=[room.code]))
-    assert "about the movie" in host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert "A boy and a guitar." in host.get(reverse("host_stage", args=[room.code])).content.decode()
     room.settings = {**room.settings, "show_on": "host"}
     room.save()
     html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
@@ -168,9 +168,25 @@ def test_joiner_pitch(setup):
     html = phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     assert "you're pitching" in html and "stop the clock" not in html and '"done": "1"' in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
-    assert "end the pitch" in html and "Sam is pitching" in html and "text-smoke\">paused</span>" in html
+    assert "end the pitch" in html and "Sam is pitching" in html and "Voting is paused" in html
     assert "pitching right now" in phone.post(reverse("joiner_pitch", args=[room.code])).content.decode()
     html = phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()  # finished early
     assert "you're pitching" not in html and "text-smoke\">paused</span>" not in html
     assert "is pitching" not in host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert "not pitching" in phone.post(reverse("joiner_pitch", args=[room.code]), {"done": "1"}).content.decode()
+
+
+@pytest.mark.django_db
+def test_main_screen_verdict_and_short_names(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    phone.post(reverse("joiner_vote", args=[room.code]), {"yes": "1"})
+    host.post(reverse("host_vote", args=[room.code]), {"yes": "1"})
+    Pick.objects.update(lockin_ends_at=timezone.now() - timedelta(seconds=1))
+    html = host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert "Has been voted IN" in html and 'aria-label="Draw next"' in html
+    movie = Pick.objects.get().movie
+    assert f"{movie.runtime_minutes} minutes" in html
+    room.members.update(name="Samantha")
+    html = host.get(reverse("host_people", args=[room.code]) + "?tv=1").content.decode()
+    assert ">Sama</li>" in html and "in room" in html

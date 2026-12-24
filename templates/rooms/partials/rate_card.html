@@ -27,7 +27,7 @@
       {% for n in scores %}
         <button type="button" hx-post="{% url 'joiner_rate' room.code c.pk %}" hx-vals='{"answer": "{{ n }}"}'
                 hx-target="#rate-{{ c.pk }}" hx-swap="outerHTML" aria-label="{{ n }} out of 10"
-                class="border-2 border-black py-2 font-ui text-base shadow-px-sm {% if c.given == n %}bg-gold text-ink{% else %}bg-board hover:bg-edge{% endif %}">{{ n }}</button>
+                class="py-2 font-ui text-base {% if c.given == n %}bg-gold text-ink{% else %}ring-1 ring-inset ring-paper/30 hover:ring-paper/70{% endif %}">{{ n }}</button>
       {% endfor %}
     </div>
     <div class="mt-1.5 flex gap-1.5">

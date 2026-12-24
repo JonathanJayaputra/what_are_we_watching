@@ -2,8 +2,8 @@
   <p class="text-xs text-smoke">In the room</p>
   <ul class="mt-1 flex flex-wrap gap-1.5">
     {% for p in members %}
-      <li class="flex items-center gap-1.5 border border-edge px-2 py-0.5 text-sm {% if p.pk == member.pk %}bg-paper text-ink{% else %}bg-board{% endif %}">
-        <span class="h-2 w-2 {% if p.online %}bg-gold-light{% else %}bg-edge{% endif %}" aria-hidden="true"></span>
+      <li class="flex items-center gap-1.5 px-2 py-0.5 text-xs tracking-[0.1em] {% if p.pk == member.pk %}bg-gold text-ink{% else %}bg-board{% endif %}">
+        <span class="h-2 w-2 {% if p.online %}bg-gold{% else %}bg-tv-mauve/50{% endif %}" aria-hidden="true"></span>
         {{ p.name }}<span class="sr-only">{% if p.online %} (here){% else %} (away){% endif %}</span>
       </li>
     {% endfor %}
