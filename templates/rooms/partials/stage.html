@@ -1,6 +1,7 @@
 {% load static room_extras %}{% if is_host %}{% include "rooms/partials/tv_stage.html" %}{% else %}{% comment %}The draw on phones (the main screen is tv_stage.html). Refetched on every "draw" event and when a
-countdown ends. The main panel never scrolls: the poster shrinks to leave room for the title, the
-clock and the votes. Blurb and trailer have their own panel, collapsed at first. What's open is
+countdown ends. No panels: everything sits on the wash, like the main screen. The page never
+scrolls: the poster shrinks to leave room for the title, the clock and the votes. Blurb and
+trailer have their own section, collapsed at first. What's open is
 kept in Alpine.store("open"), so refetches and button presses don't collapse anything.{% endcomment %}
 <div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
@@ -11,7 +12,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
     {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -23,8 +24,8 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       {% if show_details %}
       {# Poster: takes whatever height is left, sitting right on the title (wide posters leave their spare room above). The cycle's frames play in the same spot. #}
       <div class="flex min-h-0 w-full flex-1 items-center justify-center" aria-hidden="true">
-        <template x-if="!revealed && frame">
-          <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-auto max-w-full object-contain object-bottom">
+        <template x-if="!revealed && frame && frame.image">
+          <img :src="frame.image" alt="" referrerpolicy="no-referrer" @error="$el.style.visibility = 'hidden'" class="h-full w-auto max-w-full object-contain object-bottom">
         </template>
         {% if pick.movie.image %}
           <img x-show="revealed" {% if hide_title %}x-cloak{% endif %} src="{{ pick.movie.image }}" alt="" referrerpolicy="no-referrer"
@@ -33,12 +34,11 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       </div>
       {% endif %}
 
-      {% comment %}The real title holds its space during the cycle (the cut titles are laid over
-      it), so the poster is the same size before and after the reveal.{% endcomment %}
+      {# During the cycle the cut titles take the real one's place, each sizing the title #}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
         <h2 class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
-          <span class="line-clamp-2" {% if hide_title %}style="visibility: hidden"{% endif %} :style="{ visibility: revealed ? 'visible' : 'hidden' }">{{ pick.movie.title }}</span>
-          <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
+          <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-2">{{ pick.movie.title }}</span>
+          <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="line-clamp-2"></span>
         </h2>
         {% if my_vote is not None and pick.status != "voting" %}
           <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}" x-text="shown"
@@ -55,9 +55,9 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% if can_vote %}
             <div class="grid w-full grid-cols-2 gap-3">
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "1"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="btn btn-yes btn-lg {% if my_vote is True %}ring-2 ring-paper ring-offset-2 ring-offset-panel{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
+                      class="btn btn-yes btn-lg {% if my_vote is True %}ring-2 ring-paper ring-offset-2 ring-offset-transparent{% elif my_vote is False %}opacity-50{% endif %}">yes</button>
               <button hx-post="{{ vote_url }}" hx-vals='{"yes": "0"}' hx-target="#stage" hx-swap="outerHTML" :disabled="!open"
-                      class="btn btn-no btn-lg {% if my_vote is False %}ring-2 ring-paper ring-offset-2 ring-offset-panel{% elif my_vote is True %}opacity-50{% endif %}">no</button>
+                      class="btn btn-no btn-lg {% if my_vote is False %}ring-2 ring-paper ring-offset-2 ring-offset-transparent{% elif my_vote is True %}opacity-50{% endif %}">no</button>
             </div>
           {% elif member %}
             <p class="text-sm text-smoke">You'll vote on the next one.</p>
@@ -82,12 +82,12 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% endif %}
   </section>
 
-  {% comment %}Blurb and trailer: their own panel, collapsed for each new pick. It's on screen for
+  {% comment %}Blurb and trailer: their own section, collapsed for each new pick. It's on screen for
   every pick, cycle animation included (it opens only after the reveal), so the poster above
   keeps its size; only opening it makes room.{% endcomment %}
   {% if pick and show_details and room.phase != "done" %}
     <section x-data="afterReveal" data-volatile="{{ reveal_in|stringformat:'.2f' }}"
-             class="shrink-0 panel">
+             class="shrink-0">
       <button type="button" @click="$store.open.toggle('details-{{ pick.pk }}')" :aria-expanded="ready && $store.open.is('details-{{ pick.pk }}')"
               {% if not pick.movie.blurb and not pick.movie.trailer_embed %}disabled{% else %}:disabled="!ready"{% endif %}
               class="section-toggle px-4 py-3 disabled:cursor-default disabled:opacity-40">
@@ -112,13 +112,13 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   {% endif %}
   </div>
 
-  {# The lineup so far (the final lineup is in the main panel). Collapsible on phones. #}
+  {# The lineup so far (the final lineup is in the main section). Collapsible on phones. #}
   {% if room.phase != "done" %}
-  <aside class="dock-left flex shrink-0 flex-col panel">
+  <aside class="dock-left flex shrink-0 flex-col">
     <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
             class="dock-hide flex w-full items-center justify-between gap-2 px-3 py-1">
-      <span class="label">lineup · {{ lineup|length }}</span>
-      <span class="ml-auto font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</span>
+      <span class="label">{% include "rooms/partials/lineup_total.html" with what="short" %}</span>
+      <span class="ml-auto font-ui text-xs uppercase text-smoke">{% include "rooms/partials/lineup_total.html" with what="minutes" %}</span>
       <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
     </button>
     <ol x-show="$store.open.is('lineup', matchMedia('(min-aspect-ratio: 4/3)').matches)" x-cloak
@@ -134,7 +134,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         <li class="text-tv-straw/50">nothing yet</li>
       {% endfor %}
     </ol>
-    <p class="dock-only mt-auto px-4 pb-[2vh] text-right font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">{{ minutes_left|runtime }} left</p>
+    <p class="dock-only mt-auto pb-[2vh] pl-4 pr-[min(1.3vw,1.5rem)] text-right font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">{% include "rooms/partials/lineup_total.html" with what="count" %}</p>
   </aside>
   {% endif %}
   </div>

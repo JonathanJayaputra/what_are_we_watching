@@ -208,7 +208,12 @@ def test_phone_thanks_after_the_vote_and_lineup_waits_for_the_reveal(setup):
     lineup = lambda html: html.split('aria-label="Tonight')[1].split("</ol>")[0]
     for html in (html, host.get(reverse("host_stage", args=[room.code])).content.decode()):
         assert 'x-data="lineupEntry" data-volatile=' in lineup(html) and Pick.objects.get().movie.title in lineup(html)
+    # the phone's lineup total switches from 0 to 1 movie as it joins, then just says 1
+    html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "0 movies" in html and "1 movie" in html
     Pick.objects.update(decided_at=timezone.now() - timedelta(seconds=10))
+    html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert "0 movies" not in html and "1 movie · " in html
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
     assert 'x-data="lineupEntry" data-volatile' not in lineup(html)
 
@@ -220,6 +225,6 @@ def test_title_hidden_until_the_cycle_has_played(setup):
     room.save()
     host.post(reverse("host_start", args=[room.code]))
     if Pick.objects.get().reel:  # needs other movies to cut through
-        assert 'style="visibility: hidden"' in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+        assert 'style="display: none"' in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
     Pick.objects.update(reveal_at=timezone.now() - timedelta(seconds=1))
-    assert 'style="visibility: hidden"' not in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
+    assert 'style="display: none"' not in phone.get(reverse("joiner_stage", args=[room.code])).content.decode()

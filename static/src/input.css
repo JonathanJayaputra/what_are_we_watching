@@ -54,7 +54,12 @@
 .bar-settings form { font-size: 0.75rem; gap: 0.9rem; }
 .bar-settings .setting-input { font-size: 0.75rem; padding-inline: 0.25rem; }
 .bar-settings .section-toggle, .bar-settings .label { font-size: 0.65rem; letter-spacing: 0.18em; }
-.frame-host { height: 100vh; overflow: hidden; }
+.frame-host { height: 100vh; overflow: hidden;
+  /* 1% of the 4:3 middle's height: 1vh, or less when the window is too narrow for a full-height
+     4:3. The main screen's middle (.tv-box, tv_center.html) is sized in it, so it scales down as
+     one picture, centered top to bottom, instead of squeezing. */
+  --u: min(1vh, calc((100vw - 14rem) / 133.333)); }
+.tv-box { position: relative; display: flex; width: 100%; height: calc(var(--u) * 100); margin-block: auto; }
 .frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
 .frame-host .frame-bar { display: flex; }
 .frame-host .no-bars { display: none !important; }

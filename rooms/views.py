@@ -321,6 +321,14 @@ def _stage(request, room, member=None, is_host=False):
                               and night.can_vote(pick, member) and member.pk not in pick.pitchers),
         })
     ctx["hold_id"], ctx["hold_for"] = _lineup_hold(pick, real_now)
+    # The lineup's totals, and (while a movie waits to join) what they are until it does
+    ctx["lineup_count"] = len(ctx["lineup"])
+    ctx["lineup_minutes"] = sum(m.runtime_minutes or 0 for m in ctx["lineup"])
+    held = next((m for m in ctx["lineup"] if ctx["hold_for"] and m.pk == ctx["hold_id"]), None)
+    if held:
+        ctx["before"] = {"count": ctx["lineup_count"] - 1,
+                         "minutes": ctx["lineup_minutes"] - (held.runtime_minutes or 0),
+                         "left": ctx["minutes_left"] + (held.runtime_minutes or 0)}
     return ctx
 
 

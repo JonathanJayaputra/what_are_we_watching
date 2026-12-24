@@ -1,0 +1,10 @@
+{% load room_extras %}{% comment %}A lineup total that changes when a movie joins: what="count" ("2 movies · 3h 15m"), "short"
+(the count alone, for the phone's toggle), "minutes" or "left" (time left tonight). While a movie
+waits for IN to land on the main screen (before), it shows the totals without it, then switches
+as the movie types into the list.{% endcomment %}{% spaceless %}
+{% if before %}<span x-data="afterReveal" data-volatile="{{ hold_for|stringformat:'.2f' }}"><span x-show="!ready">{% include "rooms/partials/lineup_total.html" with before=None lineup_count=before.count lineup_minutes=before.minutes minutes_left=before.left %}</span><span x-show="ready" x-cloak>{% include "rooms/partials/lineup_total.html" with before=None %}</span></span>
+{% elif what == "count" %}{{ lineup_count }} movie{{ lineup_count|pluralize }}{% if lineup_minutes %} · {{ lineup_minutes|runtime }}{% endif %}
+{% elif what == "short" %}{{ lineup_count }} movie{{ lineup_count|pluralize }}
+{% elif what == "minutes" %}{% if lineup_minutes %}{{ lineup_minutes|runtime }}{% endif %}
+{% else %}{{ minutes_left|runtime }} left{% endif %}
+{% endspaceless %}

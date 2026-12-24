@@ -4,6 +4,8 @@
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
 <script src="{% asset 'js/stage.js' %}" defer></script>
+{# Everything fits one screen: no page scroll or rubber-banding to jolt the draw while tapping #}
+<style>html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }</style>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-[100dvh] w-full max-w-2xl flex-col gap-3 px-3 py-3{% endblock %}

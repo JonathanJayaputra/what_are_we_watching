@@ -30,7 +30,7 @@
   {% block head %}{% endblock %}
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
 </head>
-<body class="min-h-screen overflow-x-hidden bg-house antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' {% block body_attrs %}{% endblock %}>
+<body class="min-h-dvh overflow-x-hidden bg-house antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' {% block body_attrs %}{% endblock %}>
   <p id="connection-status" role="status" class="hidden fixed inset-x-0 top-0 z-50 bg-gold py-1 text-center font-ui text-xs uppercase tracking-[0.25em] text-ink">
     Reconnecting…
   </p>
@@ -41,7 +41,7 @@
   <div class="frame {% block frame_class %}{% endblock %}">
     <aside class="frame-bar frame-left">{% block left_bar %}{% endblock %}</aside>
     <div class="frame-center page-wash">
-      <main class="{% block main_class %}relative z-10 flex min-h-screen flex-col items-center justify-center px-6 py-12{% endblock %}">
+      <main class="{% block main_class %}relative z-10 flex min-h-dvh flex-col items-center justify-center px-6 py-12{% endblock %}">
         {% block content %}{% endblock %}
       </main>
     </div>
