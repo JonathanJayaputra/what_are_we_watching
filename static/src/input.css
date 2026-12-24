@@ -37,16 +37,18 @@
 }
 /* A phone's stage opened on a computer: the wash shows through, and the lineup moves into the left
    bar (under the leave arrow), like the main screen's. */
+.dock-only { display: none; }
 @media (min-aspect-ratio: 4/3) {
   .web-clear { background: transparent; }
   .dock-left {
     position: fixed; left: 0; top: 7vh; bottom: 2vh; z-index: 20;
     width: calc((100vw - 133.333vh) / 2); background: transparent;
   }
-  .dock-left > div { max-height: none; flex: 1 1 auto; }
-  .dock-left > button { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding-inline: 1rem; }
-  .dock-left > button > [aria-hidden] { display: none; }  /* always open here: no +/- */
-  .dock-left > button > span { margin: 0; }
+  .dock-left > ol { max-height: none; flex: 1 1 auto; padding-right: min(1.3vw, 1.5rem);
+    font-size: min(2.1vh, calc(var(--bar) * 0.1)); }
+  .dock-left > ol > li + li { margin-top: 3vh !important; }
+  .dock-hide { display: none !important; }
+  .dock-only { display: block !important; }
 }
 .frame-host { height: 100vh; overflow: hidden; }
 .frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
@@ -148,4 +150,18 @@
 .tv-head[data-pos="top"] .tv-verdict,
 .tv-head[data-pos="center"] .tv-details { opacity: 0; transition-delay: 0s; }
 .tv-head[data-pos="center"] .tv-verdict { opacity: 1; transition-delay: 0s; }
-@media (prefers-reduced-motion: reduce) { .tv-head-animate, .tv-fade { transition: none; } }
+/* IN or OUT lands: drops in from a little bigger, overshoots, settles; the line dips with it. */
+@keyframes tv-impact {
+  0% { transform: scale(1.9); opacity: 0; }
+  55% { transform: scale(0.92); opacity: 1; }
+  78% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+@keyframes tv-thud {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(0.18em); }
+  65% { transform: translateY(-0.06em); }
+}
+.tv-impact { display: inline-block; transform-origin: 50% 60%; animation: tv-impact 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.tv-thud { animation: tv-thud 0.34s ease-out 0.18s; }
+@media (prefers-reduced-motion: reduce) { .tv-head-animate, .tv-fade { transition: none; } .tv-impact, .tv-thud { animation: none; } }

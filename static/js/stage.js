@@ -90,14 +90,19 @@ document.addEventListener("alpine:init", () => {
   // Each refetch builds a new block, so where the last one stood is remembered per pick: the new
   // one starts there and slides, instead of jumping. Once a decided pick's title is back in the
   // middle, its verdict (x-ref="verdict") types out under it, once per pick.
-  const SLIDE_MS = 1080;  // .tv-head-animate
-  const TYPE_MS = 55;     // per letter
+  const SLIDE_MS = 1080;   // .tv-head-animate
+  const TYPE_MS = 95;      // per letter of "Has been voted "
+  const BEAT_MS = 750;     // the pause before IN or OUT
+  const LAND_MS = 420;     // .tv-impact, before the rest types on
   const headAt = {};
   const typedFor = new Set();
   Alpine.data("tvHead", () => ({
     pos: "center",
     animate: false,
-    typed: "",
+    lead: "",
+    word: "",
+    tail: "",
+    thud: false,
     typingDone: false,
     init() {
       const { pickId, decided } = this.$el.dataset;
@@ -108,26 +113,58 @@ document.addEventListener("alpine:init", () => {
         this.animate = true;
         this.pos = headAt[pickId] = want();
         this.$watch("revealed", () => (this.pos = headAt[pickId] = want()));
-        if (decided) this.typeVerdict(pickId, from === "top" ? SLIDE_MS : 300);
+        if (decided) this.playVerdict(pickId, from === "top" ? SLIDE_MS : 300);
       }));
     },
-    typeVerdict(pickId, wait) {
-      const full = (this.$refs.verdict?.querySelector(".sr-only")?.textContent || "").replace(/\s+/g, " ").trim();
+    // "Has been voted " types out, a beat, then "IN" lands with a thud, then anything after it.
+    playVerdict(pickId, wait) {
+      const el = this.$refs.verdict;
+      if (!el) return;
+      const { lead, word, tail } = el.dataset;
       if (typedFor.has(pickId) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        this.typed = full;
-        this.typingDone = true;
+        Object.assign(this, { lead, word, tail, typingDone: true });
         return;
       }
       typedFor.add(pickId);
+      const type = (text, key, then) => {
+        let i = 0;
+        const next = () => {
+          this[key] = text.slice(0, ++i);
+          this.timer = setTimeout(i < text.length ? next : then, TYPE_MS);
+        };
+        text ? next() : then();
+      };
+      this.timer = setTimeout(() => type(lead, "lead", () => {
+        this.timer = setTimeout(() => {
+          this.word = word;
+          this.thud = true;
+          this.timer = setTimeout(() => type(tail, "tail", () => (this.typingDone = true)), LAND_MS);
+        }, BEAT_MS);
+      }), wait);
+    },
+    destroy() { clearTimeout(this.timer); },
+  }));
+
+  // Text that types itself out once per key on this device (the phone's "thank you for voting").
+  //   <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-7"></p>
+  Alpine.data("typeOut", () => ({
+    shown: "",
+    init() {
+      const { text, key } = this.$el.dataset;
+      const seen = "waww:typed:" + key;
+      if (localStorage.getItem(seen) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        this.shown = text;
+        return;
+      }
+      localStorage.setItem(seen, "1");
       let i = 0;
       const next = () => {
-        this.typed = full.slice(0, ++i);
-        if (i < full.length) this.typer = setTimeout(next, TYPE_MS);
-        else this.typingDone = true;
+        this.shown = text.slice(0, ++i);
+        if (i < text.length) this.timer = setTimeout(next, 80);
       };
-      this.typer = setTimeout(next, wait);
+      this.timer = setTimeout(next, 250);
     },
-    destroy() { clearTimeout(this.typer); },
+    destroy() { clearTimeout(this.timer); },
   }));
 
   // Hidden until the pick is revealed (after the cycle animation).

@@ -33,19 +33,29 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       </div>
       {% endif %}
 
-      {% comment %}The real title and runtime hold their space during the cycle (the cut titles are
-      laid over them), so the poster is the same size before and after the reveal.{% endcomment %}
+      {% comment %}The real title holds its space during the cycle (the cut titles are laid over
+      it), so the poster is the same size before and after the reveal.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
         <h2 class="letterboard relative max-w-full text-3xl leading-tight sm:text-4xl">
           <span class="line-clamp-2" :class="revealed || 'invisible'">{{ pick.movie.title }}</span>
           <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="absolute inset-x-4 top-1 truncate"></span>
         </h2>
-        <p :class="revealed || 'invisible'" class="font-ui text-xs uppercase tracking-wider text-smoke">
-          No.{{ pick.number }} · {{ pick.movie.runtime_display }}{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
-        </p>
       </div>
 
-      {% if pick.status == "voting" %}
+      {% if my_vote is not None %}
+        <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-3">
+          <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}" x-text="shown"
+             class="min-h-[1.5em] font-ui text-sm font-light tracking-[0.3em] text-paper" aria-label="thank you for voting"></p>
+          {% if pitching and my_pitch %}
+            <div class="flex h-10 items-center gap-2 pl-3 pr-1 font-ui text-xs uppercase tracking-[0.2em] ring-1 ring-inset ring-gold" role="status">
+              <span>you're pitching</span><span class="flap" x-text="pitchLeft"></span>
+              <button hx-post="{% url 'joiner_pitch' room.code %}" hx-vals='{"done": "1"}' hx-target="#stage" hx-swap="outerHTML"
+                      class="btn btn-tan px-2 py-0.5 text-xs">done</button>
+            </div>
+          {% endif %}
+        </div>
+
+      {% elif pick.status == "voting" %}
         <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2">
           <p class="font-ui text-sm uppercase leading-none" aria-live="polite">
             <span x-show="!open" class="text-smoke">get ready…</span>
@@ -77,20 +87,6 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
           {% endif %}
         </div>
 
-      {% else %}
-        <div class="flex w-full max-w-md shrink-0 flex-col items-center gap-2" x-show="revealed">
-          <p class="stamp {% if pick.status == 'passed' %}border-sage text-sage{% elif pick.status == 'rejected' %}border-rose text-rose{% else %}border-smoke text-smoke{% endif %}">
-            {% if pick.status == "passed" %}in the lineup{% elif pick.status == "rejected" %}rejected{% if pick.returned %} · back in the pool{% endif %}{% else %}skipped{% endif %}{% if pick.decided_by_host %} · by the host{% endif %}
-          </p>
-          {% if pick.status != "skipped" %}
-            <div class="grid w-full grid-cols-2 gap-3 text-sm">
-              <div><p class="label">yes · {{ yes|length }}</p>
-                {% if not opts.secret_ballot %}<p class="line-clamp-2 text-smoke">{% for v in yes %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
-              <div><p class="label">no · {{ no|length }}</p>
-                {% if not opts.secret_ballot %}<p class="line-clamp-2 text-smoke">{% for v in no %}{% if v.member %}{{ v.member.name }}{% else %}host{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}</div>
-            </div>
-          {% endif %}
-        </div>
       {% endif %}
     {% endif %}
   </section>
@@ -127,40 +123,23 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
   {# The lineup so far (the final lineup is in the main panel). Collapsible on phones. #}
   {% if room.phase != "done" %}
-  <aside class="dock-left flex shrink-0 flex-col panel {% if is_host %}lg:w-80 lg:shrink{% endif %}">
-    {% if is_host %}
-      <div class="flex items-center gap-2 px-4 pt-4">
-        <h3 class="label">lineup</h3>
-        <p class="ml-auto mr-1 font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</p>
-        <button type="button" @click="$dispatch('quick-add')" class="btn btn-board px-2 py-1 text-xs" aria-label="Add to the lineup">+ add</button>
-      </div>
-    {% else %}
-      <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
-              class="flex w-full items-center justify-between gap-2 px-3 py-1">
-        <span class="label">lineup · {{ lineup|length }}</span>
-        <span class="ml-auto font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</span>
-        <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
-      </button>
-    {% endif %}
-    <div {% if not is_host %}x-show="$store.open.is('lineup', matchMedia('(min-aspect-ratio: 4/3)').matches)" x-cloak{% endif %} class="tv-scroll min-h-0 overflow-y-auto p-4 pt-2 {% if not is_host %}max-h-[40vh]{% endif %}">
-    {% if lineup %}
-      <ol class="space-y-1.5">
-        {% for m in lineup %}
-          <li class="ticket flex items-center gap-3 px-1 py-2 text-left">
-            <span class="w-5 shrink-0 text-right font-ui text-xs font-light text-paper/60">{{ forloop.counter }}</span>
-            <span class="min-w-0 flex-1 truncate font-title">{{ m.title }}</span>
-            <span class="font-ui text-xs text-paper/60">{{ m.runtime_display }}</span>
-            {% if is_host %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
-                      hx-confirm="Take {{ m.title }} out of the lineup?"
-                      aria-label="Take {{ m.title }} out of the lineup" title="Take out of the lineup"
-                      class="icon-btn px-2 font-ui text-base text-paper/60 hover:text-rose">x</button>{% endif %}
-          </li>
-        {% endfor %}
-      </ol>
-    {% else %}
-      <p class="text-sm text-smoke">Nothing yet.</p>
-    {% endif %}
-    </div>
+  <aside class="dock-left flex shrink-0 flex-col panel">
+    <button type="button" @click="$store.open.toggle('lineup')" :aria-expanded="$store.open.is('lineup')"
+            class="dock-hide flex w-full items-center justify-between gap-2 px-3 py-1">
+      <span class="label">lineup · {{ lineup|length }}</span>
+      <span class="ml-auto font-ui text-xs uppercase text-smoke">{{ minutes_left|runtime }} left</span>
+      <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
+    </button>
+    <ol x-show="$store.open.is('lineup', matchMedia('(min-aspect-ratio: 4/3)').matches)" x-cloak
+        x-init="$el.scrollTop = $el.scrollHeight" aria-label="Tonight's lineup"
+        class="tv-scroll max-h-[40vh] min-h-0 space-y-[1.2em] overflow-y-auto px-4 pb-4 pt-2 text-right font-mono text-sm font-light leading-snug tracking-[0.22em] text-tv-straw">
+      {% for m in lineup %}
+        <li title="{{ m.title }} · {{ m.runtime_display }}">{{ m.title }}</li>
+      {% empty %}
+        <li class="text-tv-straw/50">nothing yet</li>
+      {% endfor %}
+    </ol>
+    <p class="dock-only mt-auto px-4 pb-[2vh] text-right font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">{{ minutes_left|runtime }} left</p>
   </aside>
   {% endif %}
   </div>

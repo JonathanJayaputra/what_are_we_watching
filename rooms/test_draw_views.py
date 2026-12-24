@@ -47,7 +47,9 @@ def test_a_whole_night(setup, monkeypatch):
     # lock-in runs out: the next look at the stage decides it
     Pick.objects.update(lockin_ends_at=timezone.now() - timedelta(seconds=1))
     html = phone.get(reverse("joiner_stage", args=[room.code])).content.decode()
-    assert "in the lineup" in html and "Sam" in html and "host" in html
+    assert 'data-text="thank you for voting"' in html and "No.1" not in html  # nothing else under the title
+    html = host.get(reverse("host_stage", args=[room.code])).content.decode()
+    assert 'data-word="IN"' in html and "2 yes" in html and "Sam" not in html.split('data-word="IN"')[1].split("</section>")[0]
 
     # 80 minutes left and everything else runs 90: the night ends
     html = host.post(reverse("host_next", args=[room.code])).content.decode()

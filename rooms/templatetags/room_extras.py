@@ -36,3 +36,17 @@ def asset(path):
 def short(name):
     """A name cut to its first four letters, for the main screen ("Jonathan" -> "Jona")."""
     return (name or "").strip()[:4]
+
+
+@register.simple_tag
+def verdict(pick):
+    """The main screen's verdict in three parts, so the word can land on its own after the lead
+    types out: {"lead": "Has been voted ", "word": "IN", "tail": ", back in the pool"}."""
+    if pick.status == "skipped":
+        return {"lead": "Was ", "word": "skipped", "tail": ""}
+    word = "IN" if pick.status == "passed" else "OUT"
+    lead = "Was put " if pick.decided_by_host else "Has been voted "
+    tail = " by the host" if pick.decided_by_host else ""
+    if pick.status == "rejected" and pick.returned:
+        tail += ", back in the pool"
+    return {"lead": lead, "word": word, "tail": tail}

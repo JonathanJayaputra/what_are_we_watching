@@ -77,23 +77,22 @@ the same on any TV.{% endcomment %}
             {# While the vote is on: runtime, then the blurb (cut off before the vote clock) #}
             <div class="tv-details tv-fade col-start-1 row-start-1 opacity-0">
               <p class="mt-[0.4vh] font-display text-[2.3vh] leading-tight">
-                {{ pick.movie.runtime_minutes }} minutes{% if pick.movie.franchise %} · {{ pick.movie.franchise }}{% if pick.movie.franchise_order %} #{{ pick.movie.franchise_order }}{% endif %}{% endif %}
-                {% if pick.movie.trailer_embed %}· <button type="button" @click="$store.open.toggle('trailer-{{ pick.pk }}')" class="underline decoration-1 underline-offset-4 hover:text-tv-straw">trailer</button>{% endif %}
+                {{ pick.movie.runtime_minutes }} minutes
               </p>
               {% if pick.movie.blurb %}
                 <p class="mt-[1vh] line-clamp-[13] hyphens-auto text-justify font-serif text-[2.6vh] leading-[1.2]">{{ pick.movie.blurb }}</p>
               {% endif %}
             </div>
-            {# After the vote: the verdict, and who voted which way #}
+            {# After the vote: the verdict (the lead types out, a pause, then IN or OUT lands), and how many said yes #}
             {% if pick.status != "voting" %}
+              {% verdict pick as v %}
               <div class="tv-verdict tv-fade col-start-1 row-start-1 opacity-0">
-                <p class="mt-[1vh] min-h-[1.5em] pl-[6vh] font-mono text-[2.1vh] tracking-[0.3em]" x-ref="verdict"><span class="sr-only">
-                  {% if pick.status == "passed" %}{% if pick.decided_by_host %}Was put IN by the host{% else %}Has been voted IN{% endif %}{% elif pick.status == "rejected" %}{% if pick.decided_by_host %}Was put OUT by the host{% else %}Has been voted OUT{% endif %}{% if pick.returned %}, back in the pool{% endif %}{% else %}Was skipped{% endif %}</span><span aria-hidden="true" x-text="typed"></span>
+                <p class="mt-[1vh] min-h-[1.5em] pl-[6vh] font-mono text-[2.1vh] tracking-[0.3em]" x-ref="verdict"
+                   data-lead="{{ v.lead }}" data-word="{{ v.word }}" data-tail="{{ v.tail }}" :class="thud && 'tv-thud'">
+                  <span class="sr-only">{{ v.lead }}{{ v.word }}{{ v.tail }}</span><span aria-hidden="true"><span x-text="lead"></span><span x-show="word" x-cloak x-text="word" class="tv-impact"></span><span x-text="tail"></span></span>
                 </p>
-                {% if pick.status != "skipped" and not opts.secret_ballot and yes or pick.status != "skipped" and not opts.secret_ballot and no %}
-                  <p :class="typingDone || 'opacity-0'" class="mt-[1.5vh] pl-[6vh] font-mono text-[1.6vh] transition-opacity duration-500 font-light uppercase tracking-[0.25em] text-tv-white/60">
-                    {% if yes %}yes {% for v in yes %}{% if v.member %}{{ v.member.name|short }}{% else %}host{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}{% endif %}{% if yes and no %} &nbsp;·&nbsp; {% endif %}{% if no %}no {% for v in no %}{% if v.member %}{{ v.member.name|short }}{% else %}host{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}{% endif %}
-                  </p>
+                {% if pick.status != "skipped" %}
+                  <p :class="typingDone || 'opacity-0'" class="mt-[1.5vh] pl-[6vh] font-mono text-[1.6vh] font-light uppercase tracking-[0.25em] text-tv-white/60 transition-opacity duration-500">{{ yes|length }} yes</p>
                 {% endif %}
               </div>
             {% endif %}
@@ -122,20 +121,6 @@ the same on any TV.{% endcomment %}
         {% endif %}
       </div>
 
-      {# Trailer: over everything, opened from the runtime line #}
-      {% if pick.movie.trailer_embed %}
-        <div id="trailer-{{ pick.pk }}" hx-preserve="true">
-          <template x-if="$store.open.is('trailer-{{ pick.pk }}')">
-            <div class="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-[4vh]" @click.self="$store.open.toggle('trailer-{{ pick.pk }}')" @keydown.escape.window="$store.open.toggle('trailer-{{ pick.pk }}')">
-              <div class="relative aspect-video w-full max-w-[80vw]">
-                <iframe src="{{ pick.movie.trailer_embed }}?autoplay=1" title="{{ pick.movie.title }} trailer" class="h-full w-full"
-                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-                <button type="button" @click="$store.open.toggle('trailer-{{ pick.pk }}')" class="absolute -top-[4vh] right-0 font-mono text-[2.4vh] text-tv-white" aria-label="Close the trailer">x</button>
-              </div>
-            </div>
-          </template>
-        </div>
-      {% endif %}
     {% endif %}
   </section>
 
