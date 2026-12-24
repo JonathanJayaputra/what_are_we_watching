@@ -20,6 +20,26 @@
     location.reload();
   }
 
+  // The night moved on (lobby -> drawing -> done). A page that already shows the new phase (the
+  // main screen that started the show or ended the night swaps it in place, so its sound keeps
+  // playing and the end animates) stays; any other reloads. Its own answer can land just after
+  // the message, so look a moment later.
+  const PHASE_SETTLE_MS = 800;
+  async function phaseChanged() {
+    await new Promise((r) => setTimeout(r, PHASE_SETTLE_MS));
+    if (window.roomStarting) return;  // the host's own start: the draw page is on its way (host.html)
+    try {
+      const response = await fetch(body.dataset.roomPhaseUrl, { headers: { Accept: "application/json" } });
+      const { phase } = await response.json();
+      const shown = document.getElementById("stage")?.dataset.phase || body.dataset.roomPhase;
+      if (phase === shown) {
+        body.dataset.roomPhase = phase;
+        return;
+      }
+    } catch {}
+    reload();
+  }
+
   // Back after a drop: reload only if the night moved on (lobby -> drawing -> done) while we
   // were away; otherwise quietly refetch what's on screen (unchanged parts aren't touched).
   async function catchUp() {
@@ -27,7 +47,7 @@
       const response = await fetch(body.dataset.roomPhaseUrl, { headers: { Accept: "application/json" } });
       if (!response.ok) return reload();
       const { phase } = await response.json();
-      if (phase !== body.dataset.roomPhase) return reload();
+      if (phase !== (document.getElementById("stage")?.dataset.phase || body.dataset.roomPhase)) return reload();
     } catch {
       return;  // offline again: the next reconnect tries again
     }
@@ -48,7 +68,7 @@
     socket.onmessage = (e) => {
       let event;
       try { event = JSON.parse(e.data).event; } catch { return; }
-      if (event === "phase") return reload();  // the page itself changes
+      if (event === "phase") return phaseChanged();  // the page itself changes
       fire("room-" + event);
     };
     socket.onclose = (e) => {

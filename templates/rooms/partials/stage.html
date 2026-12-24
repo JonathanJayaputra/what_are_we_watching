@@ -3,7 +3,7 @@ countdown ends. No panels: everything sits on the wash, like the main screen. Th
 scrolls: the poster shrinks to leave room for the title, the clock and the votes. The blurb has
 its own section, collapsed at first. What's open is
 kept in Alpine.store("open"), so refetches and button presses don't collapse anything.{% endcomment %}
-<div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
+<div id="stage" data-phase="{{ room.phase }}" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
@@ -16,7 +16,9 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
     {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
-      {% include "rooms/partials/final_lineup.html" %}
+      <div data-end-key="{{ room.code }}-{{ pick.pk|default:'none' }}" class="flex min-h-0 w-full flex-1 flex-col items-center gap-2">
+        {% include "rooms/partials/final_lineup.html" %}
+      </div>
     {% elif not pick %}
       <p class="my-auto label">drawing the first movie…</p>
 

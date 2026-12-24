@@ -297,3 +297,15 @@ def test_a_selected_column_that_runs_out_of_time(setup):
     sheet = "movie,runtime,selected\nCoco,100,yes\nUp,90,x\nShrek,90,no\n"
     html = host.post(reverse("upload_movies", args=[room.code]), {"pasted": sheet}).content.decode()
     assert "Selected 1 from the sheet" in html and "Not enough time to select Up." in html
+
+
+@pytest.mark.django_db
+def test_ending_the_night_from_the_main_screen_answers_with_the_stage(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    html = host.post(reverse("host_end", args=[room.code]), HTTP_HX_REQUEST="true").content.decode()
+    room.refresh_from_db()
+    assert room.phase == Room.DONE
+    assert 'data-phase="done"' in html and "Now showing" in html and "collapse-away" in html and "data-end-key" in html
+    # A page opened after the end hides the folding controls (data-loaded-phase)
+    assert 'data-loaded-phase="done"' in host.get(reverse("host_room", args=[room.code])).content.decode()

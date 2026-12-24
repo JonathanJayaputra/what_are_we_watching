@@ -6,7 +6,7 @@ The title block (x-data="tvHead") sits a little above the middle while the movie
 to the top when the pick lands (uncovering the runtime and blurb), and slides back down over
 them once the vote is decided, with the verdict under it. Sizes are in vh, so the screen looks
 the same on any TV.{% endcomment %}
-<div id="stage" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
+<div id="stage" data-phase="{{ room.phase }}" hx-get="{{ stage_url }}" hx-trigger="room-draw from:body, deadline" hx-swap="outerHTML"
      {% if pick %}x-data="stage" data-pick-id="{{ pick.pk }}" data-voting="{% if pick.status == 'voting' %}1{% endif %}"
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
@@ -35,14 +35,14 @@ the same on any TV.{% endcomment %}
           </li>
         {% endfor %}
       </ol>
-      {% if room.phase != "done" %}
-        <div class="mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">
+      {# When the night ends while the screen is open they fold away (collapse-away); a page opened after the end doesn't show them #}
+      {% if room.phase != "done" or pick %}
+        <div class="{% if room.phase == 'done' %}collapse-away {% endif %}mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">
           <span>{% include "rooms/partials/lineup_total.html" with what="left" %}</span>
           <button type="button" @click="$dispatch('quick-add')" class="uppercase hover:text-tv-straw" aria-label="Add to the lineup">+ quick add</button>
           {% if pick %}
-            <form method="post" action="{% url 'host_end' room.code %}" onsubmit="return confirm('End the night with this lineup?')">
-              {% csrf_token %}<button class="uppercase hover:text-tv-straw">end the night</button>
-            </form>
+            <button type="button" hx-post="{% url 'host_end' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+                    hx-confirm="End the night with this lineup?" class="uppercase hover:text-tv-straw">end the night</button>
           {% endif %}
         </div>
       {% endif %}
@@ -53,7 +53,7 @@ the same on any TV.{% endcomment %}
     {% if error %}<p class="absolute inset-x-0 top-0 z-20 bg-rose/90 px-4 py-2 text-center font-mono text-sm text-ink" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
-      <div class="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col items-center gap-3 px-6 py-[6vh] text-center">
+      <div data-end-key="{{ room.code }}-{{ pick.pk|default:'none' }}" class="mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col items-center gap-3 px-6 py-[6vh] text-center">
         {% include "rooms/partials/final_lineup.html" %}
       </div>
 

@@ -3,12 +3,12 @@
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
-<script>window.SOUND_FILES = { tick: "{% static 'sounds/tick.mp3' %}", type: "{% static 'sounds/type.mp3' %}", in: "{% static 'sounds/in-tada.mp3' %}", out: "{% static 'sounds/out-taiko.mp3' %}" };</script>
+{% include "rooms/partials/sound_files.html" %}
 <script src="{% asset 'js/sound.js' %}" defer></script>
 <script src="{% asset 'js/stage.js' %}" defer></script>
 <link rel="preload" href="{% static 'fonts/crimson-pro-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
-{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
+{% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-loaded-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block frame %}
   {# The stage is the whole frame here: lineup bar, the 4:3 middle, and the right bar #}
   {% include "rooms/partials/stage.html" %}

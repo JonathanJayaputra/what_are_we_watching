@@ -383,6 +383,10 @@ def host_next(request, code):
 @require_POST
 def host_end(request, code):
     room = _host_room(request, code)
+    if request.headers.get("HX-Request"):  # the main screen: answer with the stage, so the end animates in place
+        response = _host_action(request, code, night.end_night)
+        notify(room, "phase")
+        return response
     night.end_night(room)
     notify(room, "phase")
     return redirect("host_room", code=room.code)

@@ -5,6 +5,36 @@
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
 <script src="{% asset 'js/movie_sort.js' %}" defer></script>
+{# The draw page's scripts, loaded here already: "start the show" swaps the draw page into this one (startShow below), so the sound that the click allowed keeps playing and the files are ready #}
+{% include "rooms/partials/sound_files.html" %}
+<script src="{% asset 'js/sound.js' %}" defer></script>
+<script src="{% asset 'js/stage.js' %}" defer></script>
+<script>
+  // "Start the show" without leaving the page. Browsers only let a page play sound after it has
+  // been clicked, and a new page doesn't always count the click that opened it, so the first
+  // draw's ticks and "aah" could go silent. Instead: post the start here (the click has already
+  // started the audio), fetch the draw page and swap it in. Anything odd: load it the usual way.
+  async function startShow(form) {
+    if (!confirm("Start the show? The movie list and settings are locked in from here.")) return;
+    window.roomStarting = true;  // room.js: our own "phase" message doesn't reload this page
+    form.querySelector("button").disabled = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (!response.ok || !page.getElementById("stage")) throw new Error("not the draw page");
+      document.title = page.title;
+      for (const { name } of [...document.body.attributes]) document.body.removeAttribute(name);
+      for (const { name, value } of page.body.attributes) document.body.setAttribute(name, value);
+      document.body.replaceChildren(...[...page.body.childNodes].map((n) => document.adoptNode(n)));
+      htmx.process(document.body);
+      history.replaceState(null, "", response.url);
+    } catch {
+      location.reload();
+    } finally {
+      window.roomStarting = false;
+    }
+  }
+</script>
 <script>
   // Settings changes re-render the movie list; keep it scrolled where it was.
   let movieListScroll = 0;
@@ -42,7 +72,7 @@
   </section>
 
   <form method="post" action="{% url 'host_start' room.code %}" class="flex justify-center"
-        onsubmit="return confirm('Start the show? The movie list and settings are locked in from here.')">
+        onsubmit="event.preventDefault(); startShow(this)">
     {% csrf_token %}
     <button type="submit" class="btn btn-tan btn-lg">start the show</button>
   </form>

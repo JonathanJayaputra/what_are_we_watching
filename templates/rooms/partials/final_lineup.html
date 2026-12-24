@@ -1,4 +1,4 @@
-{% load room_extras %}{% comment %}The final lineup, once the night is over (main screen and phones). The heading and totals stay at the top and the buttons at the foot; only the list scrolls (its bar hidden).{% endcomment %}
+{% load room_extras %}{% comment %}The final lineup, once the night is over (main screen and phones). The first time it shows on a device for a night (its wrapper's data-end-key), the whole window rises from the bottom (rise-in); after that it just appears. The heading and totals stay at the top and the buttons at the foot; only the list scrolls (its bar hidden).{% endcomment %}
       <h2 class="letterboard shrink-0 text-5xl sm:text-6xl">Now showing</h2>
       {% if lineup %}
         <p class="label shrink-0 text-paper/80">{{ lineup|length }} movie{{ lineup|length|pluralize }} · {{ lineup_minutes|runtime }}{% if is_host %} · {{ minutes_left|runtime }} left{% endif %}</p>
@@ -42,4 +42,13 @@
           </form>
         </div>
       {% endif %}
-
+      <script>
+        (() => {
+          const box = document.currentScript.closest("[data-end-key]");
+          if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          const key = "waww:end-shown:" + box.dataset.endKey;
+          if (sessionStorage.getItem(key)) return;
+          sessionStorage.setItem(key, "1");
+          box.classList.add("rise-in");
+        })();
+      </script>

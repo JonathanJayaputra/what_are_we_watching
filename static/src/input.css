@@ -150,6 +150,20 @@
 
 /* Lists that scroll without a scrollbar (the lineup sidebar, who's in the room). */
 .tv-scroll { scrollbar-width: none; }
+
+/* The end of the night: the "Now showing" window rises from the bottom of the screen (once per
+   night on each device), and the controls under the main screen's lineup fold away instead of
+   vanishing. A page opened after the end never shows them (data-loaded-phase on body). */
+.rise-in { animation: rise-in 1.4s cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+@keyframes rise-in { from { transform: translateY(100vh); } to { transform: none; } }
+.collapse-away { overflow: hidden; animation: collapse-away 0.7s ease-in-out forwards; pointer-events: none; }
+@keyframes collapse-away {
+  from { max-height: 20vh; opacity: 1; }
+  40% { opacity: 0; }
+  to { max-height: 0; opacity: 0; margin-top: 0; }
+}
+body[data-loaded-phase="done"] .collapse-away { display: none; }
+@media (prefers-reduced-motion: reduce) { .collapse-away { animation-duration: 1ms; } }
 .tv-scroll::-webkit-scrollbar { display: none; }
 
 /* --- The main screen during the draw ------------------------------------------------------ */
