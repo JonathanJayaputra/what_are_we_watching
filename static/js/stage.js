@@ -84,48 +84,6 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 
-  // The vote page's title once the cycle lands: typed in a line at a time, each line growing
-  // leftwards from its right end until it sits where the title does (centered or not).
-  //   <h2 x-data="typeTitle"> <span x-ref="title">Title</span> ... (inside x-data="stage")
-  // Only when the cycle played on this page; otherwise (or with reduced motion) it's just there.
-  const TITLE_MS = 70;  // per letter
-  Alpine.data("typeTitle", () => ({
-    typing: false,
-    lines: [],
-    init() {
-      if (this.revealed || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      this.typing = true;  // keeps the real title hidden from the reveal until the typing is done
-      this.$watch("revealed", (v) => v && this.$nextTick(() => this.play()));
-    },
-    play() {
-      const span = this.$refs.title, node = span.firstChild;
-      if (!node) return (this.typing = false);
-      const box = span.getBoundingClientRect(), text = node.textContent;
-      const lh = parseFloat(getComputedStyle(span).lineHeight) || box.height;
-      const range = document.createRange(), lines = [];
-      for (let i = 0; i < text.length; i++) {
-        range.setStart(node, i); range.setEnd(node, i + 1);
-        const r = range.getClientRects()[0];
-        if (!r || r.top >= box.bottom - 1) continue;  // past line-clamp
-        let line = lines[lines.length - 1];
-        if (!line || r.top - line.top > lh / 2) lines.push((line = { top: r.top, left: Infinity, right: -Infinity, full: "" }));
-        line.full += text[i];
-        if (text[i].trim()) { line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right); }
-      }
-      this.lines = lines.map((l, n) => ({ x: l.left - box.left, y: n * lh, w: l.right - l.left + 1, full: l.full.trim(), shown: "" }));
-      let n = 0, k = 0;
-      const tick = () => {
-        const line = this.lines[n];
-        if (!line) return (this.typing = false);
-        line.shown = line.full.slice(0, ++k);
-        if (k >= line.full.length) { n++; k = 0; }
-        this.typeTimer = setTimeout(tick, TITLE_MS);
-      };
-      tick();
-    },
-    destroy() { clearTimeout(this.typeTimer); },
-  }));
-
   // The main screen's title block (see .tv-head in input.css): in the middle while the movies
   // cycle and once the vote is decided, at the top while the vote is on.
   //   <div x-data="tvHead" data-pick-id="7" data-decided="1"?>  (inside x-data="stage")
@@ -210,6 +168,29 @@ document.addEventListener("alpine:init", () => {
   }));
 
   // Hidden until the pick is revealed (after the cycle animation).
+  // A movie that just passed, joining a lineup list once IN has landed on the main screen: it
+  // appears and types in. The lists are right-aligned, so it grows leftwards from the right end.
+  //   <li x-data="lineupEntry" data-volatile="<seconds until it joins>" data-text="Title">
+  //     <span x-text="shown"></span></li>
+  Alpine.data("lineupEntry", () => ({
+    ready: false,
+    shown: "",
+    init() {
+      const text = this.$el.dataset.text || "";
+      const go = () => {
+        this.ready = true;
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return (this.shown = text);
+        const tick = () => {
+          this.shown = text.slice(0, this.shown.length + 1);
+          if (this.shown.length < text.length) this.wait = setTimeout(tick, 70);
+        };
+        tick();
+      };
+      this.wait = setTimeout(go, Math.max(Number(this.$el.dataset.volatile || 0), 0) * 1000);
+    },
+    destroy() { clearTimeout(this.wait); },
+  }));
+
   Alpine.data("afterReveal", () => ({
     ready: false,
     init() {

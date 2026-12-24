@@ -207,10 +207,10 @@ def test_phone_thanks_after_the_vote_and_lineup_waits_for_the_reveal(setup):
     # just decided: the new movie waits out the main screen's verdict before joining the lineup
     lineup = lambda html: html.split('aria-label="Tonight')[1].split("</ol>")[0]
     for html in (html, host.get(reverse("host_stage", args=[room.code])).content.decode()):
-        assert 'x-data="afterReveal" data-volatile=' in lineup(html) and Pick.objects.get().movie.title in lineup(html)
+        assert 'x-data="lineupEntry" data-volatile=' in lineup(html) and Pick.objects.get().movie.title in lineup(html)
     Pick.objects.update(decided_at=timezone.now() - timedelta(seconds=10))
     html = host.get(reverse("host_stage", args=[room.code])).content.decode()
-    assert 'x-data="afterReveal" data-volatile' not in lineup(html)
+    assert 'x-data="lineupEntry" data-volatile' not in lineup(html)
 
 
 @pytest.mark.django_db
