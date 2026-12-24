@@ -11,7 +11,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
   <div class="flex min-h-0 flex-1 flex-col gap-4 {% if is_host %}lg:flex-row{% endif %}">
   <div class="flex min-h-0 flex-1 flex-col gap-4">
 
-  <section class="relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="web-clear relative flex min-h-0 flex-1 flex-col items-center gap-2 panel p-3 text-center sm:p-4 {% if not show_details or not pick %}justify-center{% endif %} {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
     {% if error %}<p class="w-full shrink-0 bg-rose/20 px-3 py-2 text-sm text-rose" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -127,7 +127,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
 
   {# The lineup so far (the final lineup is in the main panel). Collapsible on phones. #}
   {% if room.phase != "done" %}
-  <aside class="flex shrink-0 flex-col panel {% if is_host %}lg:w-80 lg:shrink{% endif %}">
+  <aside class="dock-left flex shrink-0 flex-col panel {% if is_host %}lg:w-80 lg:shrink{% endif %}">
     {% if is_host %}
       <div class="flex items-center gap-2 px-4 pt-4">
         <h3 class="label">lineup</h3>
@@ -142,7 +142,7 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
         <span class="label" x-text="$store.open.is('lineup') ? '−' : '+'" aria-hidden="true">+</span>
       </button>
     {% endif %}
-    <div {% if not is_host %}x-show="$store.open.is('lineup')" x-cloak{% endif %} class="min-h-0 overflow-y-auto p-4 pt-2 {% if not is_host %}max-h-[40vh]{% endif %}">
+    <div {% if not is_host %}x-show="$store.open.is('lineup', matchMedia('(min-aspect-ratio: 4/3)').matches)" x-cloak{% endif %} class="tv-scroll min-h-0 overflow-y-auto p-4 pt-2 {% if not is_host %}max-h-[40vh]{% endif %}">
     {% if lineup %}
       <ol class="space-y-1.5">
         {% for m in lineup %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static room_extras %}
 {% block title %}room {{ room.code }} · what are we watching?{% endblock %}
-{% block main_class %}relative z-10 mx-auto flex h-screen max-w-7xl flex-col gap-6 px-4 pb-6 pt-6 sm:px-8{% endblock %}
+{% block main_class %}relative z-10 flex h-screen flex-col gap-[3vh] px-[3vh] py-[4vh]{% endblock %}
 {% block head %}
 <script src="{% asset 'js/room.js' %}" defer></script>
 <script>
@@ -31,19 +31,10 @@
 </script>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
+{% block frame_class %}frame-host{% endblock %}
+{% block left_bar %}{% include "rooms/partials/back_bar.html" %}{% endblock %}
+{% block right_bar %}{% include "rooms/partials/room_bar.html" %}{% endblock %}
 {% block content %}
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <a href="{% url 'create_room' %}" class="font-ui text-2xl leading-none text-paper hover:text-gold" aria-label="Back to your rooms" title="Back to your rooms">←</a>
-    <div class="flex items-center gap-8">
-      <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body"
-               class="relative z-30">
-        {% include "rooms/partials/people.html" %}
-      </section>
-      <p class="font-ui text-4xl leading-none tracking-[0.25em] text-tv-mauve"><span class="sr-only">room code</span>{{ room.code }}</p>
-    </div>
-  </header>
-
-
   <div class="flex min-h-0 flex-1 flex-col gap-6 lg:flex-row">
     <section id="movie-panel" class="flex min-h-0 min-w-0 flex-1 flex-col panel p-4">
       {% include "rooms/partials/movie_panel.html" %}

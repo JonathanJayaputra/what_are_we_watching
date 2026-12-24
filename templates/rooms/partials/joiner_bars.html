@@ -1,0 +1,14 @@
+{% load room_extras %}{% comment %}The side bars on a phone's pages when they're opened on a computer: leave on the left; the
+room code and your name on the right. On phones the bars go away and the page's header has these.
+Rendered twice (left, then right) with which="left" or which="right".{% endcomment %}
+{% if which == "left" %}
+  <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')" class="px-[1vw] pt-[1.5vh]">
+    {% csrf_token %}
+    <button class="font-ui text-[3vh] leading-none text-tv-white hover:text-tv-straw" aria-label="Leave the room" title="Leave the room">←</button>
+  </form>
+{% else %}
+  <div class="flex h-full flex-col items-end justify-between px-[min(1.2vw,1.5rem)] pb-[2.5vh] pt-[1.2vh] text-right">
+    <p class="font-ui text-[length:min(5.6vh,calc(var(--bar)*0.17))] leading-none tracking-[0.25em] text-tv-mauve"><span class="sr-only">room </span>{{ room.code }}</p>
+    <p class="font-ui text-[2.1vh] font-light uppercase tracking-[0.3em] text-tv-mauve" title="{{ member.name }}"><span class="lowercase">you're</span><br>{{ member.name|short }}</p>
+  </div>
+{% endif %}

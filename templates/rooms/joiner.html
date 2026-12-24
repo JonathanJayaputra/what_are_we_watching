@@ -4,8 +4,10 @@
 {% block head %}<script src="{% asset 'js/room.js' %}" defer></script>{% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 px-4 py-5{% endblock %}
+{% block left_bar %}{% include "rooms/partials/joiner_bars.html" with which="left" %}{% endblock %}
+{% block right_bar %}{% include "rooms/partials/joiner_bars.html" with which="right" %}{% endblock %}
 {% block content %}
-  <header class="flex items-center justify-between gap-3">
+  <header class="no-bars flex items-center justify-between gap-3">
     <p class="font-ui text-2xl leading-none tracking-[0.25em] text-paper"><span class="sr-only">room </span>{{ room.code }}</p>
     <form method="post" action="{% url 'leave_room' room.code %}" onsubmit="return confirm('Leave the room?')">
       {% csrf_token %}

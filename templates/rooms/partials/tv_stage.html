@@ -1,6 +1,6 @@
 {% load static room_extras %}{% comment %}The draw on the main screen (the waww1/waww2 mockups): the lineup down the left, then the
-poster, then the title. Refetched on every "draw" event and when a countdown ends. The room code
-and who's in the room sit on top of the right edge (host_draw.html).
+poster, then the title, in a 4:3 middle; the room code, the next-draw arrow and who's in the room
+in the right bar. Refetched on every "draw" event and when a countdown ends.
 
 The title block (x-data="tvHead") sits a little above the middle while the movies cycle, slides
 to the top when the pick lands (uncovering the runtime and blurb), and slides back down over
@@ -11,35 +11,37 @@ the same on any TV.{% endcomment %}
      data-reel="{% if pick.status == 'voting' and opts.cycle_animation %}{{ pick.reel|json_attr }}{% else %}[]{% endif %}"
      data-volatile="{{ reveal_in|stringformat:'.2f' }} {{ ends_in|stringformat:'.2f' }} {{ pitch_left|stringformat:'.2f' }}"
      data-paused="{% if pick.paused_at %}1{% endif %}"{% endif %}
-     class="flex h-screen w-full overflow-hidden">
+     class="frame frame-host">
 
   {# The lineup so far, newest at the bottom; scrolls (without a bar) when the night runs long #}
-  <aside class="flex w-[12.5vw] min-w-[10rem] shrink-0 flex-col bg-tv-side pb-[2vh] pl-[1vw] pr-[1.3vw] pt-[1.5vh] text-tv-straw">
-    <a href="{% url 'create_room' %}" class="self-start font-mono text-[3vh] leading-none text-tv-white hover:text-tv-straw" aria-label="Back to your rooms" title="Back to your rooms">←</a>
-    <ol x-data x-init="$el.scrollTop = $el.scrollHeight" class="tv-scroll mt-[1.5vh] min-h-0 flex-1 space-y-[3vh] overflow-y-auto text-right" aria-label="Tonight's lineup">
-      {% for m in lineup %}
-        <li class="group relative font-mono text-[2.1vh] font-light leading-snug tracking-[0.22em]" title="{{ m.title }} · {{ m.runtime_display }}">
-          {% if room.phase != "done" %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
-                  hx-confirm="Take {{ m.title }} out of the lineup?" aria-label="Take {{ m.title }} out of the lineup"
-                  class="absolute -left-[0.6vw] top-0 px-1 text-tv-straw/60 opacity-0 hover:text-rose focus:opacity-100 group-hover:opacity-100">x</button>{% endif %}
-          {{ m.title }}
-        </li>
-      {% endfor %}
-    </ol>
-    {% if room.phase != "done" %}
-      <div class="mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[1.5vh] font-light uppercase tracking-[0.2em] text-tv-straw/60">
-        <span>{{ minutes_left|runtime }} left</span>
-        <button type="button" @click="$dispatch('quick-add')" class="uppercase hover:text-tv-straw" aria-label="Add to the lineup">+ add</button>
-        {% if pick %}
-          <form method="post" action="{% url 'host_end' room.code %}" onsubmit="return confirm('End the night with this lineup?')">
-            {% csrf_token %}<button class="uppercase hover:text-tv-straw">end the night</button>
-          </form>
-        {% endif %}
-      </div>
-    {% endif %}
+  <aside class="frame-bar frame-left text-tv-straw">
+    <div class="flex h-full min-h-0 flex-col pb-[2vh] pl-[0.6vw] pr-[min(1.3vw,1.5rem)] pt-[1.5vh]">
+      <a href="{% url 'create_room' %}" class="self-start pl-[0.4vw] font-mono text-[3vh] leading-none text-tv-white hover:text-tv-straw" aria-label="Back to your rooms" title="Back to your rooms">←</a>
+      <ol x-data x-init="$el.scrollTop = $el.scrollHeight" class="tv-scroll mt-[1.5vh] min-h-0 flex-1 space-y-[3vh] overflow-y-auto text-right" aria-label="Tonight's lineup">
+        {% for m in lineup %}
+          <li class="group relative pl-[1.6em] font-mono text-[length:min(2.1vh,calc(var(--bar)*0.1))] font-light leading-snug tracking-[0.22em]" title="{{ m.title }} · {{ m.runtime_display }}">
+            {% if room.phase != "done" %}<button type="button" hx-post="{% url 'remove_from_lineup' room.code m.pk %}" hx-target="#stage" hx-swap="outerHTML"
+                    hx-confirm="Take {{ m.title }} out of the lineup?" aria-label="Take {{ m.title }} out of the lineup"
+                    class="absolute left-0 top-0 px-[0.3em] text-tv-straw/60 opacity-0 hover:text-rose focus:opacity-100 group-hover:opacity-100">x</button>{% endif %}
+            {{ m.title }}
+          </li>
+        {% endfor %}
+      </ol>
+      {% if room.phase != "done" %}
+        <div class="mt-[2vh] flex flex-col items-end gap-[0.8vh] font-mono text-[length:min(1.5vh,calc(var(--bar)*0.075))] font-light uppercase tracking-[0.2em] text-tv-straw/60">
+          <span>{{ minutes_left|runtime }} left</span>
+          <button type="button" @click="$dispatch('quick-add')" class="uppercase hover:text-tv-straw" aria-label="Add to the lineup">+ add</button>
+          {% if pick %}
+            <form method="post" action="{% url 'host_end' room.code %}" onsubmit="return confirm('End the night with this lineup?')">
+              {% csrf_token %}<button class="uppercase hover:text-tv-straw">end the night</button>
+            </form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
   </aside>
 
-  <section class="tv-wash relative flex min-w-0 flex-1 {% if room.phase == 'done' %}overflow-y-auto{% else %}overflow-hidden{% endif %}">
+  <section class="frame-center tv-wash flex {% if room.phase != 'done' %}!overflow-hidden{% endif %}">
     {% if error %}<p class="absolute inset-x-0 top-0 z-20 bg-rose/90 px-4 py-2 text-center font-mono text-sm text-ink" role="alert">{{ error }}</p>{% endif %}
 
     {% if room.phase == "done" %}
@@ -52,7 +54,7 @@ the same on any TV.{% endcomment %}
 
     {% else %}
       {# Poster: a fixed 2:3 frame, so the cycle's posters (any shape) don't shift the title #}
-      <div class="flex h-full w-[calc(92vh*2/3_+_2.6vw)] shrink-0 items-center py-[4vh] pl-[2.6vw]" aria-hidden="true">
+      <div class="flex h-full w-[calc(92vh*2/3_+_4.7vh)] shrink-0 items-center py-[4vh] pl-[4.7vh]" aria-hidden="true">
         <template x-if="!revealed && frame">
           <img :src="frame.image" alt="" referrerpolicy="no-referrer" class="h-full w-full border border-white/25 object-cover">
         </template>
@@ -63,7 +65,7 @@ the same on any TV.{% endcomment %}
         {% endif %}
       </div>
 
-      <div class="relative my-[4vh] ml-[1.4vw] mr-[11vw] min-w-0 max-w-[30vw] flex-1 text-tv-white">
+      <div class="relative my-[4vh] ml-[2.3vh] mr-[4.7vh] min-w-0 max-w-[52vh] flex-1 text-tv-white">
         <div x-data="tvHead" data-pick-id="{{ pick.pk }}" {% if pick.status != "voting" %}data-decided="1"{% endif %}
              data-pos="{% if pick.status == 'voting' %}top{% else %}center{% endif %}" :data-pos="pos"
              :class="animate && 'tv-head-animate'" class="tv-head">
@@ -85,11 +87,11 @@ the same on any TV.{% endcomment %}
             {# After the vote: the verdict, and who voted which way #}
             {% if pick.status != "voting" %}
               <div class="tv-verdict tv-fade col-start-1 row-start-1 opacity-0">
-                <p class="mt-[1vh] pl-[3.5vw] font-mono text-[2.1vh] tracking-[0.3em]">
-                  {% if pick.status == "passed" %}{% if pick.decided_by_host %}Was put IN by the host{% else %}Has been voted IN{% endif %}{% elif pick.status == "rejected" %}{% if pick.decided_by_host %}Was put OUT by the host{% else %}Has been voted OUT{% endif %}{% if pick.returned %}, back in the pool{% endif %}{% else %}Was skipped{% endif %}
+                <p class="mt-[1vh] min-h-[1.5em] pl-[6vh] font-mono text-[2.1vh] tracking-[0.3em]" x-ref="verdict"><span class="sr-only">
+                  {% if pick.status == "passed" %}{% if pick.decided_by_host %}Was put IN by the host{% else %}Has been voted IN{% endif %}{% elif pick.status == "rejected" %}{% if pick.decided_by_host %}Was put OUT by the host{% else %}Has been voted OUT{% endif %}{% if pick.returned %}, back in the pool{% endif %}{% else %}Was skipped{% endif %}</span><span aria-hidden="true" x-text="typed"></span>
                 </p>
                 {% if pick.status != "skipped" and not opts.secret_ballot and yes or pick.status != "skipped" and not opts.secret_ballot and no %}
-                  <p class="mt-[1.5vh] pl-[3.5vw] font-mono text-[1.6vh] font-light uppercase tracking-[0.25em] text-tv-white/60">
+                  <p :class="typingDone || 'opacity-0'" class="mt-[1.5vh] pl-[6vh] font-mono text-[1.6vh] transition-opacity duration-500 font-light uppercase tracking-[0.25em] text-tv-white/60">
                     {% if yes %}yes {% for v in yes %}{% if v.member %}{{ v.member.name|short }}{% else %}host{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}{% endif %}{% if yes and no %} &nbsp;·&nbsp; {% endif %}{% if no %}no {% for v in no %}{% if v.member %}{{ v.member.name|short }}{% else %}host{% endif %}{% if not forloop.last %} {% endif %}{% endfor %}{% endif %}
                   </p>
                 {% endif %}
@@ -120,13 +122,6 @@ the same on any TV.{% endcomment %}
         {% endif %}
       </div>
 
-      {# Next movie: an arrow on the right once this one is decided #}
-      {% if pick.status != "voting" %}
-        <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
-                class="absolute right-[2.6vw] top-1/2 -translate-y-1/2 px-2 font-mono text-[3.4vh] text-tv-white hover:text-tv-straw disabled:opacity-40"
-                aria-label="Draw next" title="Draw next">→</button>
-      {% endif %}
-
       {# Trailer: over everything, opened from the runtime line #}
       {% if pick.movie.trailer_embed %}
         <div id="trailer-{{ pick.pk }}" hx-preserve="true">
@@ -143,6 +138,17 @@ the same on any TV.{% endcomment %}
       {% endif %}
     {% endif %}
   </section>
+
+  <aside class="frame-bar frame-right relative">
+    {% include "rooms/partials/room_bar.html" %}
+      {# Next movie: an arrow on the right once this one is decided #}
+      {% if pick and pick.status != "voting" and room.phase != "done" %}
+        <button hx-post="{% url 'host_next' room.code %}" hx-target="#stage" hx-swap="outerHTML" hx-disabled-elt="this"
+                class="absolute right-[min(1.2vw,1.5rem)] top-1/2 -translate-y-1/2 px-2 font-mono text-[3.4vh] text-tv-white hover:text-tv-straw disabled:opacity-40"
+                aria-label="Draw next" title="Draw next">→</button>
+      {% endif %}
+
+  </aside>
 
   {# A pitch: a popup over everything (clicks pass through to the controls) #}
   {% if pitching %}

@@ -42,9 +42,7 @@ def _host_room(request, code):
 def host_room(request, code):
     room = _host_room(request, code)
     if room.phase != Room.LOBBY:
-        return render(request, "rooms/host_draw.html", {
-            **_stage(request, room, is_host=True), **_people(request, room),
-        })
+        return render(request, "rooms/host_draw.html", _host_stage(request, room))
     return render(request, "rooms/host.html", {
         "room": room, "movies": ranked_movies(room), "opts": room.options, "choices": room_settings.CHOICES,
         "franchises": franchises(room), "raters": rater_columns(room), **_people(request, room),
@@ -75,12 +73,7 @@ def _people(request, room):
 @require_GET
 def host_people(request, code):
     room = _host_room(request, code)
-    return render(request, _people_template(request), {"room": room, **_people(request, room)})
-
-
-def _people_template(request):
-    """The lobby's popout, or (?tv=1) the quiet list on the main screen during the draw."""
-    return "rooms/partials/people_tv.html" if request.GET.get("tv") else "rooms/partials/people.html"
+    return render(request, "rooms/partials/people_tv.html", {"room": room, **_people(request, room)})
 
 
 @login_required
@@ -89,7 +82,7 @@ def remove_member(request, code, member_id):
     room = _host_room(request, code)
     room.members.filter(pk=member_id).delete()
     notify(room, "people")
-    return render(request, _people_template(request), {"room": room, **_people(request, room)})
+    return render(request, "rooms/partials/people_tv.html", {"room": room, **_people(request, room)})
 
 
 @login_required
@@ -313,8 +306,14 @@ def _stage(request, room, member=None, is_host=False):
     return ctx
 
 
+def _host_stage(request, room, **extra):
+    """The main screen's stage: the draw, plus who's in the room for its right bar."""
+    return {**_stage(request, room, is_host=True), **_people(request, room), **extra}
+
+
 def _stage_response(request, room, **kw):
-    return render(request, "rooms/partials/stage.html", _stage(request, room, **kw))
+    context = _host_stage(request, room) if kw.get("is_host") else _stage(request, room, **kw)
+    return render(request, "rooms/partials/stage.html", context)
 
 
 def _host_action(request, code, action):
@@ -326,7 +325,7 @@ def _host_action(request, code, action):
     except night.NotNow as exc:
         error = str(exc)
     room.refresh_from_db()
-    return render(request, "rooms/partials/stage.html", {**_stage(request, room, is_host=True), "error": error})
+    return render(request, "rooms/partials/stage.html", _host_stage(request, room, error=error))
 
 
 @login_required

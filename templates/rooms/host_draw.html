@@ -7,16 +7,8 @@
 <link rel="preload" href="{% static 'fonts/crimson-pro-latin-400.woff2' %}" as="font" type="font/woff2" crossorigin>
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'create_room' %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
-{% block main_class %}relative h-screen w-full overflow-hidden{% endblock %}
-{% block content %}
+{% block frame %}
+  {# The stage is the whole frame here: lineup bar, the 4:3 middle, and the right bar #}
   {% include "rooms/partials/stage.html" %}
-  {# Over the right edge of the main screen: the room code, and who's in the room #}
-  <p class="pointer-events-none fixed right-[1.2vw] top-[1.2vh] z-30 font-mono text-[5.6vh] leading-none tracking-[0.25em] text-tv-mauve">
-    <span class="sr-only">room code</span>{{ room.code }}
-  </p>
   {% include "rooms/partials/quick_add_modal.html" %}
-  <section id="people" hx-get="{% url 'host_people' room.code %}?tv=1" hx-trigger="room-people from:body"
-           class="fixed bottom-[2.5vh] right-[1.2vw] z-30">
-    {% include "rooms/partials/people_tv.html" %}
-  </section>
 {% endblock %}

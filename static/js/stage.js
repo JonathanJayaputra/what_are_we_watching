@@ -88,21 +88,46 @@ document.addEventListener("alpine:init", () => {
   // cycle and once the vote is decided, at the top while the vote is on.
   //   <div x-data="tvHead" data-pick-id="7" data-decided="1"?>  (inside x-data="stage")
   // Each refetch builds a new block, so where the last one stood is remembered per pick: the new
-  // one starts there and slides, instead of jumping.
+  // one starts there and slides, instead of jumping. Once a decided pick's title is back in the
+  // middle, its verdict (x-ref="verdict") types out under it, once per pick.
+  const SLIDE_MS = 1080;  // .tv-head-animate
+  const TYPE_MS = 55;     // per letter
   const headAt = {};
+  const typedFor = new Set();
   Alpine.data("tvHead", () => ({
     pos: "center",
     animate: false,
+    typed: "",
+    typingDone: false,
     init() {
       const { pickId, decided } = this.$el.dataset;
       const want = () => (!decided && this.revealed ? "top" : "center");
-      this.pos = headAt[pickId] || want();
+      const from = headAt[pickId] || want();
+      this.pos = from;
       requestAnimationFrame(() => requestAnimationFrame(() => {
         this.animate = true;
         this.pos = headAt[pickId] = want();
         this.$watch("revealed", () => (this.pos = headAt[pickId] = want()));
+        if (decided) this.typeVerdict(pickId, from === "top" ? SLIDE_MS : 300);
       }));
     },
+    typeVerdict(pickId, wait) {
+      const full = (this.$refs.verdict?.querySelector(".sr-only")?.textContent || "").replace(/\s+/g, " ").trim();
+      if (typedFor.has(pickId) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        this.typed = full;
+        this.typingDone = true;
+        return;
+      }
+      typedFor.add(pickId);
+      let i = 0;
+      const next = () => {
+        this.typed = full.slice(0, ++i);
+        if (i < full.length) this.typer = setTimeout(next, TYPE_MS);
+        else this.typingDone = true;
+      };
+      this.typer = setTimeout(next, wait);
+    },
+    destroy() { clearTimeout(this.typer); },
   }));
 
   // Hidden until the pick is revealed (after the cycle animation).

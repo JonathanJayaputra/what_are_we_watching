@@ -18,13 +18,47 @@
   body { @apply bg-house font-ui text-paper; }
 }
 
-/* The wash behind every page: tan on the left through mauve to near black on the right
-   (top to bottom on phones). */
+/* The frame on every page: a 4:3 middle (all the information) with a bar on each side, plum on
+   the left and the wash's dark end on the right. Narrower than 4:3 (phones), the bars go away and
+   the middle takes the whole width. Host screens (.frame-host) always keep their bars: the middle
+   gives up its 4:3 only on windows too narrow for a 7rem bar each side.
+   --bar is a side bar's width, for sizing what sits in it. */
+:root { --bar: max(7rem, calc((100vw - 133.333vh) / 2)); }
+.frame { display: flex; min-height: 100vh; }
+.frame-center { position: relative; flex: none; width: 100%; min-height: 100vh; }
+.frame-bar { display: none; min-width: 0; flex: 1 1 0; flex-direction: column; }
+.frame-left { background: #231d20; }
+.frame-right { background: #2a2326; }
+@media (min-aspect-ratio: 4/3) {
+  .frame { height: 100vh; overflow: hidden; }
+  .frame-center { width: 133.333vh; height: 100vh; overflow-y: auto; }
+  .frame-bar { display: flex; }
+  .no-bars { display: none !important; }
+}
+/* A phone's stage opened on a computer: the wash shows through, and the lineup moves into the left
+   bar (under the leave arrow), like the main screen's. */
+@media (min-aspect-ratio: 4/3) {
+  .web-clear { background: transparent; }
+  .dock-left {
+    position: fixed; left: 0; top: 7vh; bottom: 2vh; z-index: 20;
+    width: calc((100vw - 133.333vh) / 2); background: transparent;
+  }
+  .dock-left > div { max-height: none; flex: 1 1 auto; }
+  .dock-left > button { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding-inline: 1rem; }
+  .dock-left > button > [aria-hidden] { display: none; }  /* always open here: no +/- */
+  .dock-left > button > span { margin: 0; }
+}
+.frame-host { height: 100vh; overflow: hidden; }
+.frame-host .frame-center { width: min(133.333vh, calc(100vw - 14rem)); height: 100vh; overflow-y: auto; }
+.frame-host .frame-bar { display: flex; }
+.frame-host .no-bars { display: none !important; }
+
+/* The wash in the middle: tan on the left through mauve to near black on the right (top to
+   bottom on phones). */
 .tv-wash, .page-wash {
   background: linear-gradient(90deg, #c8c19f 0%, #b2988a 15%, #9a7377 30%, #7c5259 44%, #5e4148 62%, #3a2d31 78%, #2a2326 92%);
 }
-.page-wash { background-attachment: fixed; }
-@media (max-width: 639px) {
+@media (max-aspect-ratio: 4/3) {
   .page-wash {
     background: linear-gradient(180deg, #9a7377 0%, #7c5259 25%, #5e4148 50%, #3a2d31 75%, #2a2326 100%);
     background-attachment: fixed;
@@ -104,7 +138,8 @@
 /* The title block: its top edge sits a little above the middle while the movies cycle and after
    the vote (so one- and two-line titles don't jump), and slides to the top while the vote is on,
    uncovering the runtime and blurb under it. tv-head-animate is added after the first frame, so
-   a refetched stage starts where the last one was and only then slides. */
+   a refetched stage starts where the last one was and only then slides. Once it's back in the
+   middle, the verdict types out under it (tvHead in stage.js). */
 .tv-head { position: absolute; inset-inline: 0; top: 42%; }
 .tv-head[data-pos="top"] { top: 0; }
 .tv-head-animate { transition: top 1.08s cubic-bezier(0.65, 0, 0.35, 1); }
@@ -112,5 +147,5 @@
 .tv-head[data-pos="top"] .tv-details { opacity: 1; transition-delay: 0.54s; }
 .tv-head[data-pos="top"] .tv-verdict,
 .tv-head[data-pos="center"] .tv-details { opacity: 0; transition-delay: 0s; }
-.tv-head[data-pos="center"] .tv-verdict { opacity: 1; transition-delay: 0.72s; }
+.tv-head[data-pos="center"] .tv-verdict { opacity: 1; transition-delay: 0s; }
 @media (prefers-reduced-motion: reduce) { .tv-head-animate, .tv-fade { transition: none; } }

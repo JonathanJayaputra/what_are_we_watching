@@ -7,8 +7,10 @@
 {% endblock %}
 {% block body_attrs %}data-room-socket="/ws/room/{{ room.code }}/" data-room-leave="{% url 'join_name' room.code %}" data-room-phase="{{ room.phase }}" data-room-phase-url="{% url 'room_phase' room.code %}"{% endblock %}
 {% block main_class %}relative z-10 mx-auto flex h-[100dvh] w-full max-w-2xl flex-col gap-3 px-3 py-3{% endblock %}
+{% block left_bar %}{% include "rooms/partials/joiner_bars.html" with which="left" %}{% endblock %}
+{% block right_bar %}{% include "rooms/partials/joiner_bars.html" with which="right" %}{% endblock %}
 {% block content %}
-  <header class="flex items-center justify-between gap-3">
+  <header class="no-bars flex items-center justify-between gap-3">
     <p class="font-ui text-2xl leading-none tracking-[0.25em] text-paper"><span class="sr-only">room </span>{{ room.code }}</p>
     <p class="font-ui text-sm font-light uppercase tracking-[0.3em] text-paper" title="{{ member.name }}">{{ member.name|short }}</p>
   </header>
