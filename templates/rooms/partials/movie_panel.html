@@ -14,11 +14,16 @@
     <button type="submit" x-show="picked || paste" x-cloak class="btn btn-board shrink-0">
       {% if movies %}replace list{% else %}load movies{% endif %}
     </button>
+    {# The list loaded now, on the right #}
+    {% if room.source_name and movies %}<span class="ml-auto min-w-0 max-w-[40%] shrink truncate font-ui text-xs uppercase tracking-[0.25em] text-paper/70" title="The list loaded now">{{ room.source_name }}</span>{% endif %}
   </div>
   <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
     <button type="button" @click="paste = !paste" class="text-sm text-paper/70 underline hover:text-gold-light"
             x-text="paste ? 'hide paste box' : 'or paste rows from a sheet'"></button>
     <button type="button" @click="$dispatch('quick-add')" class="btn btn-board">+ quick add</button>
+    {# The list as a sheet, with a "selected" column: load it again later (browse) to pick up where you left off #}
+    {% if movies %}<a href="{% url 'host_download' room.code 'list' %}" class="btn btn-board"
+       title="Download the list with ratings and a selected column; browse it back in to restore the selection">export</a>{% endif %}
   </div>
   <textarea x-show="paste" x-cloak name="pasted" rows="5" placeholder="Paste rows here, header row first"
             class="w-full border-0 border-b border-paper/30 bg-black/20 p-3 font-ui text-sm text-paper"></textarea>
@@ -31,6 +36,8 @@
 {% if report %}
   <div class="mt-3 bg-paper/10 p-3 text-sm text-paper" role="status">
     Loaded {{ report.movies|length }} movies and {{ report.raters|length }} people{% if report.raters %} ({{ report.raters|join:", " }}){% endif %}.
+    {% if report.selected %}<br>Selected {{ report.selected|length }} from the sheet's selected column.{% endif %}
+    {% if report.not_selected %}<br>Not enough time to select {{ report.not_selected|join:", " }}.{% endif %}
     {% if report.clamped %}<br>{{ report.clamped }} rating{{ report.clamped|pluralize }} pulled into 1–10.{% endif %}
     {% if report.ignored_columns %}<br>Ignored columns: {{ report.ignored_columns|join:", " }}.{% endif %}
     {% if report.skipped %}

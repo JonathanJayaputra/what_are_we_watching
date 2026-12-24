@@ -64,6 +64,37 @@ def load_movies(room: Room, result: ParseResult, source_name=""):
         for movie, parsed in zip(movies, result.movies)
         for name, value in parsed.ratings.items()
     )
+    # Rows marked selected go in the lineup from the start, in sheet order, as long as they fit
+    from .night import NotNow, add_to_lineup
+    for movie, parsed in zip(movies, result.movies):
+        if parsed.selected:
+            try:
+                add_to_lineup(room, movie)
+                result.selected.append(movie.title)
+            except NotNow:
+                result.not_selected.append(movie.title)
+
+
+def list_rows(room: Room):
+    """Rows for the movie list download: the list as a sheet that uploads straight back,
+    ratings and all, with a "selected" column (yes for movies selected before the show)."""
+    raters = list(room.raters.order_by("position"))
+    values = defaultdict(dict)
+    for r in Rating.objects.filter(movie__room=room, movie__removed=False):
+        values[r.movie_id][r.rater_id] = r.value
+    selected = set(room.picks.filter(status="passed").values_list("movie_id", flat=True))
+    num = lambda v: "" if v is None else (int(v) if float(v).is_integer() else v)
+    rows = []
+    for m in room.movies.order_by("position"):
+        row = {
+            "movie": m.title, "runtime": m.runtime_minutes, "franchise": m.franchise,
+            "franchise order": num(m.franchise_order), "franchise limit": num(m.franchise_limit),
+            "image": m.image, "blurb": m.blurb,
+        }
+        row.update({r.name: num(values[m.pk].get(r.pk)) for r in raters})
+        row["selected"] = "yes" if m.pk in selected else ""
+        rows.append(row)
+    return rows
 
 
 NOISE_SD = 1.0  # rating points of randomness for "predict, with a bit of randomness"

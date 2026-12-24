@@ -269,3 +269,30 @@ def test_preselect_in_the_lobby_and_reset_keeping_the_lineup(setup):
     host.post(reverse("preselect_movie", args=[room.code, up.pk]))
     host.post(reverse("remove_movie", args=[room.code, up.pk]))
     assert night.lineup(room) == []
+
+
+@pytest.mark.django_db
+def test_export_the_list_and_load_it_back_with_the_selection(setup):
+    room, host, phone = setup
+    up = room.movies.get(title="Up")
+    host.post(reverse("preselect_movie", args=[room.code, up.pk]))
+    csv_text = host.get(reverse("host_download", args=[room.code, "list"])).content.decode("utf-8-sig")
+    lines = csv_text.strip().splitlines()
+    assert lines[0] == "movie,runtime,franchise,franchise order,franchise limit,image,blurb,Alice,selected"
+    assert lines[2] == "Up,90,,,,,,7,yes" and lines[1].endswith(",9,")
+    # Deselect all, then load the export back: Up is selected again, ratings intact
+    html = host.post(reverse("deselect_all", args=[room.code])).content.decode()
+    assert "selected (" not in html and night.lineup(room) == []
+    html = host.post(reverse("upload_movies", args=[room.code]), {"pasted": csv_text}).content.decode()
+    assert "Selected 1 from the sheet" in html and "1 selected (1h 30m)" in html
+    assert [m.title for m in night.lineup(room)] == ["Up"]
+    assert room.raters.get().name == "Alice"  # "selected" isn't taken for a rater column
+    assert 'x-data="movieSort"' in html and 'data-title="up"' in html
+
+
+@pytest.mark.django_db
+def test_a_selected_column_that_runs_out_of_time(setup):
+    room, host, phone = setup
+    sheet = "movie,runtime,selected\nCoco,100,yes\nUp,90,x\nShrek,90,no\n"
+    html = host.post(reverse("upload_movies", args=[room.code]), {"pasted": sheet}).content.decode()
+    assert "Selected 1 from the sheet" in html and "Not enough time to select Up." in html

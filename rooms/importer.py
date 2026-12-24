@@ -21,7 +21,10 @@ KNOWN_COLUMNS = {
     "max from franchise": "franchise_limit", "franchise max": "franchise_limit",
     "image": "image", "poster": "image", "image url": "image",
     "blurb": "blurb", "description": "blurb", "summary": "blurb",
+    "selected": "selected", "select": "selected",
 }
+# A "selected" cell that selects the movie (any other non-blank value, like "no" or 0, doesn't)
+SELECTED_YES = {"yes", "y", "1", "true", "x", "✓", "✔", "selected"}
 # Numeric columns that are bookkeeping, not a person's ratings.
 NOT_RATERS = {"total", "rank", "id", "score", "average", "avg", "mean", "sum", "count"}
 
@@ -36,6 +39,7 @@ class ParsedMovie:
     image: str = ""
     blurb: str = ""
     ratings: dict[str, float] = field(default_factory=dict)  # rater name -> 1..10
+    selected: bool = False  # in the lineup from the start (the list export writes this column)
 
 
 @dataclass
@@ -45,6 +49,8 @@ class ParseResult:
     skipped: list[str]  # human-readable reasons, one per skipped row
     ignored_columns: list[str]
     clamped: int = 0  # ratings pulled into 1..10
+    selected: list[str] = field(default_factory=list)  # filled in once loaded: titles selected
+    not_selected: list[str] = field(default_factory=list)  # marked selected but didn't fit
 
 
 class ImportError_(ValueError):
@@ -189,6 +195,7 @@ def parse(data, filename=""):
             image=cell(row, "image"),
             blurb=cell(row, "blurb"),
             ratings=ratings,
+            selected=cell(row, "selected").lower() in SELECTED_YES,
         ))
 
     if not movies:

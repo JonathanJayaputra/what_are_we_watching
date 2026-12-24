@@ -15,7 +15,7 @@ from . import catalog, importer, night, room_settings
 from .consumers import member_key
 from .models import Member, Movie, Pick, Room, new_code
 from .services import (
-    franchises, load_movies, notify, ranked_movies, rate_gap, rater_columns, rating_cards, rating_progress,
+    franchises, list_rows, load_movies, notify, ranked_movies, rate_gap, rater_columns, rating_cards, rating_progress,
     safe_url,
 )
 
@@ -509,9 +509,9 @@ def host_download(request, code, kind):
     import csv
 
     room = _host_room(request, code)
-    if kind not in ("lineup", "history"):
+    if kind not in ("lineup", "history", "list"):
         raise Http404
-    rows = night.lineup_rows(room) if kind == "lineup" else night.history_rows(room)
+    rows = {"lineup": night.lineup_rows, "history": night.history_rows, "list": list_rows}[kind](room)
     stamp = timezone.localdate().isoformat()
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="movie-night-{room.code}-{stamp}-{kind}.csv"'
@@ -662,6 +662,16 @@ def reorder_lineup(request, code):
         night.reorder_lineup(room, ids)
         notify(room, "draw")
     return _host_action(request, code, act)
+
+
+@login_required
+@require_POST
+def deselect_all(request, code):
+    """In the lobby: unselect every movie."""
+    room = _lobby_room(request, code)
+    Pick.objects.filter(room=room).delete()
+    notify(room, "movies")
+    return render(request, "rooms/partials/movie_list.html", {"room": room, "movies": ranked_movies(room)})
 
 
 @login_required

@@ -50,6 +50,7 @@ The host uploads a CSV, TSV, .xlsx, or rows pasted straight from a spreadsheet.
 | franchise_limit | no | most films to draw from that franchise; put it on any of its rows (the smallest wins); blank = no limit |
 | image | no | image URL |
 | blurb | no | short description |
+| selected | no | `yes` (or y, 1, x, ✓) selects the movie: it's in from the start, in sheet order, while it fits in the time; the ones that don't fit are named in the upload report. The list export writes this column. |
 | *anything else* | no | a person's ratings, one column per person |
 
 Ratings are 1–10 inclusive. Never error on a bad value:
@@ -75,6 +76,10 @@ Scrollable movie list with each movie's current rank, centered in the 4:3 middle
 - **Take off the list:** the × on a movie row, after a confirmation. The movie keeps its ratings and can be put back from quick add.
 - **Quick add:** a searchable grid of posters. It holds movies taken off this list, movies from the host's other lists (copied with their franchise), and, for searches of 3+ letters, films on Wikipedia with poster, blurb, and runtime from Wikidata. When Wikidata has no runtime the host types one in. Searches are cached for a day; if Wikipedia is busy or down the grid says so and the rest still works.
 - **Select:** the + next to a movie row's × selects it: it's in from the start (no draw, no vote), if it fits in the time available. It then shows a gold ✓, and clicking that unselects it. The list's heading adds "2 selected (3h 15m)"; joiners' lists mark those movies "selected". Selected movies count against the time like any other and are never drawn. Taking a movie off the list unselects it too.
+- **File row:** browse and the picked file's name on the left; the list loaded now (its file name) right-justified at the end of that row.
+- **Export:** next to "+ quick add", downloads the list as a sheet (movie, runtime, franchise, order, limit, image, blurb, each person's ratings, and a "selected" column). Browsing it back in restores the list and its selection.
+- **Deselect all:** after "N selected" in the heading, after a confirmation.
+- **Sort:** at the right end of the heading, a button that cycles rank (#), title (AZ) and sheet order (a little spreadsheet icon), and next to it three bars (short to long, or long to short) that flip it ascending or descending. Ties keep sheet order; unrated movies stay last. Remembered on that computer and kept when the list redraws. Host only; joiners' lists stay in sheet order. Rank and score show in every order.
 - **Greyed movies:** titles that can't be drawn, given what's selected and the rules (too long for the time left, or their franchise limit is reached), are greyed on the host's and joiners' lists, and the heading reads "12 movies available (from 20)" instead of "20 movies". Series order ("from #1") only decides which film comes first, so it greys nothing. A greyed movie can still be selected by hand if it fits.
 - All three are lobby-only: the list is locked once the draw starts.
 
