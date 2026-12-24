@@ -93,4 +93,8 @@ Tests use SQLite and the in-memory channel layer (`config/settings_test.py`), so
 
 - Fonts: DM Mono (interface), Instrument Serif (movie titles) and Crimson Pro (blurbs), self-hosted in `static/fonts`. They're the `ui`, `title` and `serif` families in `tailwind.config.js`.
 - htmx, Alpine and SortableJS are vendored in `static/vendor`.
-- Sounds: all generated in the browser (`static/js/sound.js`) except the OUT drum, `static/sounds/out-taiko.mp3`. That's adapted from "[TAIKO DRUM 001.wav](https://freesound.org/people/sandyrb/sounds/82712/)" by sandyrb, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the sub-bass is trimmed, the drum's body lifted and the peak limited so it plays loud on small speakers.
+- Sounds (`static/js/sound.js`, files in `static/sounds/`): the "aah" is generated in the browser; the rest are recordings from Freesound and Pixabay.
+  - `tick.mp3` (the cycle's ticks): one click from "[Wheel Spin Click Slow Down.wav](https://freesound.org/people/pooky1/sounds/398235/)" by pooky1, CC0.
+  - `type.mp3` (each letter typed on the main screen, and, muffled, each second of the vote clock): the strike of "[Typewriter - single key - type 1.wav](https://freesound.org/people/yottasounds/sounds/380138/)" by yottasounds, CC0.
+  - `in-tada.mp3` (IN): "[Tada military 3](https://pixabay.com/sound-effects/film-special-effects-tada-military-3-183975/)" by floraphonic, under the Pixabay Content License (free to use, no credit required).
+  - `out-taiko.mp3` (OUT): adapted from "[TAIKO DRUM 001.wav](https://freesound.org/people/sandyrb/sounds/82712/)" by sandyrb, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): the sub-bass is trimmed, the drum's body lifted and the peak limited so it plays loud on small speakers.

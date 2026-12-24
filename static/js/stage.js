@@ -25,6 +25,9 @@ document.addEventListener("alpine:init", () => {
   };
   // Sound effects (sound.js, main screen only): the ta-da plays once per pick
   const sfx = (name, arg) => window.sfx?.play(name, arg);
+  // A key per letter typed (not spaces): "type" for the verdict, the much softer "typeSoft" for a
+  // movie typing into the lineup
+  const typed = (ch, name = "type") => ch && ch.trim() && sfx(name);
   const tadaFor = new Set();
   Alpine.data("stage", () => ({
     revealed: true,
@@ -59,7 +62,10 @@ document.addEventListener("alpine:init", () => {
       this.timer = setInterval(() => {
         const elapsed = (Date.now() - start) / 1000;
         this.open = elapsed >= revealIn;
-        this.left = Math.max(0, Math.ceil(endsIn - elapsed));
+        const left = Math.max(0, Math.ceil(endsIn - elapsed));
+        // The clock ticks each second it counts down (main screen only: sound.js isn't on phones)
+        if (this.open && left !== this.left && left > 0) sfx("clock");
+        this.left = left;
         if (elapsed >= endsIn + 0.3) {  // a little after, so the server agrees time is up
           clearInterval(this.timer);
           this.$el.dispatchEvent(new CustomEvent("deadline"));
@@ -191,6 +197,7 @@ document.addEventListener("alpine:init", () => {
         let i = 0;
         const next = () => {
           this[key] = text.slice(0, ++i);
+          typed(text[i - 1]);
           this.timer = setTimeout(i < text.length ? next : then, TYPE_MS);
         };
         text ? next() : then();
@@ -262,6 +269,7 @@ document.addEventListener("alpine:init", () => {
         }
         const tick = () => {
           this.shown = text.slice(0, this.shown.length + 1);
+          typed(this.shown.slice(-1), "typeSoft");
           inView();
           if (this.shown.length < text.length) this.wait = setTimeout(tick, 70);
         };
