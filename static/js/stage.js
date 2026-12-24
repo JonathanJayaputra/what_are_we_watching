@@ -11,7 +11,7 @@ document.addEventListener("alpine:init", () => {
   // The lineup movie whose grip had focus when the arrow keys moved it (focus it again once redrawn)
   let refocus = null;
   // Sound effects (sound.js, main screen only): the ta-da plays once per pick
-  const sfx = (name) => window.sfx?.play(name);
+  const sfx = (name, arg) => window.sfx?.play(name, arg);
   const tadaFor = new Set();
   Alpine.data("stage", () => ({
     revealed: true,
@@ -91,7 +91,7 @@ document.addEventListener("alpine:init", () => {
           return;
         }
         this.frame = frames[c.i++ % frames.length];
-        sfx("tick");
+        sfx("tick", progress);  // fades as the cuts slow
         this.cut = setTimeout(step, Math.min(70 + 380 * progress * progress, c.end - Date.now()));
       };
       step();
