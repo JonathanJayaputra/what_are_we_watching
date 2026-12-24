@@ -110,7 +110,7 @@ def test_downloads_new_night_and_close(setup):
     host.post(reverse("host_end", args=[room.code]))
 
     html = host.get(reverse("host_room", args=[room.code])).content.decode()
-    assert "download lineup" in html and "new night, same list" in html
+    assert "download lineup" in html and "reset room" in html
 
     def rows(kind):
         r = host.get(reverse("host_download", args=[room.code, kind]))

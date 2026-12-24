@@ -28,8 +28,8 @@
           <a href="{% url 'host_download' room.code 'history' %}" class="btn btn-board">download history</a>
         </div>
         <div class="flex flex-wrap justify-center gap-6 pt-2 font-ui text-xs tracking-[0.15em] text-paper/70">
-          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Start a new night with the same movie list? Tonight\'s draws are cleared, so download them first.')">
-            {% csrf_token %}<button class="underline hover:text-gold-light">new night, same list</button>
+          <form method="post" action="{% url 'host_new_night' room.code %}" onsubmit="return confirm('Reset the room? Tonight\'s draws are cleared (the movie list, people and ratings stay), so download them first.')">
+            {% csrf_token %}<button class="underline hover:text-gold-light">reset room</button>
           </form>
           <form method="post" action="{% url 'close_room' room.code %}" onsubmit="return confirm('Close room {{ room.code }}? Everyone is sent out and the code can be reused.')">
             {% csrf_token %}<button class="underline hover:text-gold-light">close the room</button>
