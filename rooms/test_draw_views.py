@@ -7,7 +7,7 @@ from django.utils import timezone
 from rooms import night
 from rooms.importer import parse
 from rooms.models import SERVER_BOOT, Member, Pick, Room
-from rooms.services import load_movies
+from rooms.services import load_movies, ranked_movies
 
 SHEET = "movie,runtime,Alice\nCoco,100,9\nUp,90,7\nShrek,90,6\n"
 
@@ -309,3 +309,29 @@ def test_ending_the_night_from_the_main_screen_answers_with_the_stage(setup):
     assert 'data-phase="done"' in html and "Now showing" in html and "collapse-away" in html and "data-end-key" in html
     # A page opened after the end hides the folding controls (data-loaded-phase)
     assert 'data-loaded-phase="done"' in host.get(reverse("host_room", args=[room.code])).content.decode()
+
+
+@pytest.mark.django_db
+def test_no_pause_while_cycling_and_the_score_shows(setup):
+    room, host, phone = setup
+    room.settings = {**room.settings, "cycle_animation": True}
+    room.save()
+    host.post(reverse("host_start", args=[room.code]))  # cycling: voting hasn't opened
+    html = host.post(reverse("host_pause", args=[room.code])).content.decode()
+    assert "Voting hasn&#x27;t opened yet." in html and "Voting is paused" not in html
+    pick = night.current_pick(room)
+    score = next(m for m in ranked_movies(room) if m.id == pick.movie_id).raw_score
+    assert f"{score:.2f}" in html and "★" in html
+
+
+@pytest.mark.django_db
+def test_people_list_swaps_its_inside_on_the_main_screen(setup):
+    room, host, phone = setup
+    host.post(reverse("host_start", args=[room.code]))
+    html = host.get(reverse("host_room", args=[room.code])).content.decode()
+    # inside #stage (hx-swap="outerHTML"), so the list and its remove buttons must set their own
+    assert 'id="people" hx-get="/room/ABCD/people/" hx-swap="innerHTML"' in html
+    assert 'hx-target="#people" hx-swap="innerHTML"' in html
+    member = Member.objects.get(name="Sam")
+    out = host.post(reverse("remove_member", args=[room.code, member.pk])).content.decode()
+    assert "Sam" not in out and not Member.objects.filter(pk=member.pk).exists()

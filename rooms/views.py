@@ -320,6 +320,7 @@ def _stage(request, room, member=None, is_host=False):
             "hide_title": pick.status == Pick.VOTING and opts["cycle_animation"] and bool(pick.reel)
                           and pick.reveal_at > real_now,
             "nothing_left": is_host and night.nothing_left(room),
+            "score": _score(room, pick.movie_id) if is_host else None,
             "can_pitch": bool(member and pick.status == Pick.VOTING and opts["pitch_seconds"]
                               and night.can_vote(pick, member) and member.pk not in pick.pitchers),
         })
@@ -333,6 +334,12 @@ def _stage(request, room, member=None, is_host=False):
                          "minutes": ctx["lineup_minutes"] - (held.runtime_minutes or 0),
                          "left": ctx["minutes_left"] + (held.runtime_minutes or 0)}
     return ctx
+
+
+def _score(room, movie_id):
+    """A movie's score as the movie list shows it (dimmed there if under the minimum ratings)."""
+    m = next((m for m in ranked_movies(room) if m.id == movie_id), None)
+    return None if m is None else m.raw_score
 
 
 def _host_stage(request, room, **extra):

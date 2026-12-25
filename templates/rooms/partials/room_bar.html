@@ -14,7 +14,8 @@ at the foot of the screen however many people join (see sound.js).{% endcomment 
     </div>
   {% endif %}
   <div class="relative z-40 flex flex-col items-end">
-  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body">
+  {# hx-swap set here: on the main screen this sits inside #stage, whose outerHTML swap would otherwise be inherited and replace the section itself #}
+  <section id="people" hx-get="{% url 'host_people' room.code %}" hx-swap="innerHTML" hx-trigger="room-people from:body, room-ratings from:body, room-settings from:body">
     {% include "rooms/partials/people_tv.html" %}
   </section>
   {% if with_sound %}

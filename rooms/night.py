@@ -237,6 +237,8 @@ def pause(pick, now=None):
     resolve_due(pick, now)  # a pitch that's over ends first
     if pick.status != Pick.VOTING:
         raise NotNow("Only a vote in progress can be paused.")
+    if pick.held or (now or timezone.now()) < pick.reveal_at:
+        raise NotNow("Voting hasn't opened yet.")
     if pick.paused_at is None:
         pick.paused_at = now or timezone.now()
         pick.save(update_fields=["paused_at"])

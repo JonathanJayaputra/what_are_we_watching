@@ -110,4 +110,11 @@
     if (!forced && last.get(target.id) === html) e.detail.shouldSwap = false;
     last.set(target.id, html);
   });
+  // Anything inside a swap (a stage redraw holds the people list), or swapped in by a post, may
+  // differ from what was last fetched for it: forget it, so its next refetch always lands.
+  document.addEventListener("htmx:afterSwap", (e) => {
+    const { target, requestConfig } = e.detail;
+    if (requestConfig?.verb !== "get") last.delete(target.id);
+    target.querySelectorAll?.("[id]").forEach((el) => last.delete(el.id));
+  });
 })();

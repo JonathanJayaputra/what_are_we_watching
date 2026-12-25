@@ -41,8 +41,8 @@ kept in Alpine.store("open"), so refetches and button presses don't collapse any
       type bigger) can never move the clock and buttons.{% endcomment %}
       <div class="flex w-full shrink-0 flex-col items-center gap-1">
         <h2 class="letterboard relative flex h-[2.5em] max-w-full flex-col justify-end overflow-hidden text-3xl leading-tight sm:text-4xl">
-          <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-2">{{ pick.movie.title }}</span>
-          <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="line-clamp-2"></span>
+          <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="title-hang line-clamp-2">{{ pick.movie.title }}</span>
+          <span x-show="!revealed" x-cloak x-text="frame && frame.title" class="title-hang line-clamp-2"></span>
         </h2>
         {% if my_vote is not None and pick.status != "voting" %}
           <p x-data="typeOut" data-text="thank you for voting" data-key="thanks-{{ pick.pk }}" x-text="shown"

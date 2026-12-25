@@ -11,7 +11,7 @@ Alpine.store("open"), so refetches don't close it. A click anywhere else closes 
           <span class="h-2 w-2 shrink-0 {% if p.online %}bg-tv-straw{% else %}bg-tv-mauve/50{% endif %}" aria-hidden="true"></span>
           <span class="min-w-0 flex-1 truncate" title="{% if p.rater %}Claimed {{ p.rater.name }}'s ratings{% else %}Not in the sheet{% endif %}">{{ p.name }}{% if p.rater and p.rater.name != p.name %} <span class="text-tv-straw/50">({{ p.rater.name }})</span>{% endif %}</span>
           {% if p.progress %}<span class="text-xs {% if p.progress.0 == p.progress.1 %}text-tv-straw{% else %}text-tv-straw/50{% endif %}" title="Gaps rated">{{ p.progress.0 }}/{{ p.progress.1 }}</span>{% endif %}
-          <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}" hx-target="#people"
+          <button type="button" hx-post="{% url 'remove_member' room.code p.pk %}" hx-target="#people" hx-swap="innerHTML"
                   hx-confirm="Remove {{ p.name }} from the room?" aria-label="Remove {{ p.name }}"
                   class="px-1.5 text-tv-straw/50 hover:text-rose">x</button>
         </li>

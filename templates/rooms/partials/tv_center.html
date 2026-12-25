@@ -19,14 +19,16 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
              :class="animate && 'tv-head-animate'" class="tv-head">
           <h2 class="font-display leading-[1.05]">
             {# During the cycle the cut titles take the real one's place, each sizing the block #}
-            <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="line-clamp-3 {{ pick.movie.title|title_size }}">{{ pick.movie.title }}</span>
-            <span x-show="!revealed" x-cloak x-text="frame && frame.title" :class="titleSize(frame && frame.title)" class="line-clamp-3"></span>
+            <span x-show="revealed" {% if hide_title %}style="display: none"{% endif %} class="title-hang line-clamp-3 {{ pick.movie.title|title_size }}">{{ pick.movie.title }}</span>
+            <span x-show="!revealed" x-cloak x-text="frame && frame.title" :class="titleSize(frame && frame.title)" class="title-hang line-clamp-3"></span>
           </h2>
           <div class="grid">
             {# While the vote is on: runtime, then the blurb (cut off before the vote clock) #}
             <div class="tv-details tv-fade col-start-1 row-start-1 opacity-0">
-              <p class="mt-[calc(var(--u)*0.4)] font-display text-[length:calc(var(--u)*2.3)] leading-tight">
-                {{ pick.movie.runtime_minutes }} minutes
+              {# Runtime, and the movie's score from the ratings on the right #}
+              <p class="mt-[calc(var(--u)*0.4)] flex items-baseline justify-between gap-[calc(var(--u)*2)] font-display text-[length:calc(var(--u)*2.3)] leading-tight">
+                <span>{{ pick.movie.runtime_minutes }} minutes</span>
+                {% if score is not None %}<span class="tabular-nums"><span aria-hidden="true">★ </span><span class="sr-only">rated </span>{{ score|floatformat:2 }}</span>{% endif %}
               </p>
               {% if pick.movie.blurb %}
                 <p class="mt-[calc(var(--u)*1)] line-clamp-[13] hyphens-auto text-justify font-serif text-[length:calc(var(--u)*2.6)] leading-[1.2]">{{ pick.movie.blurb }}</p>
@@ -67,7 +69,8 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
                         class="px-2 hover:text-rose-light disabled:opacity-40 {% if my_vote is False %}text-rose-light underline underline-offset-8{% elif my_vote is True %}opacity-50{% endif %}">no</button>
               </div>
             {% endif %}
-            <button {% if not pitching %}data-space {% endif %}hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
+            {# Not before the reveal: the cycle has its own timing (and space shouldn't stop it) #}
+            <button {% if not pitching %}data-space {% endif %}:disabled="!revealed" hx-post="{% url 'host_pause' room.code %}" hx-target="#stage" hx-swap="outerHTML"
                     class="mt-[calc(var(--u)*1)] text-[length:calc(var(--u)*1.4)] font-light uppercase tracking-[0.25em] text-tv-white/50 hover:text-tv-white">
               {% if pick.paused_at %}{% if pitching %}end the pitch{% else %}resume timer{% endif %}{% else %}pause timer{% endif %}
             </button>

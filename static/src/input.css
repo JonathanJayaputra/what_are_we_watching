@@ -222,3 +222,7 @@ html.rise-arrive main, html.rise-arrive .bar-settings > * { animation: rise-in 1
 .tv-impact { display: inline-block; transform-origin: 50% 60%; animation: tv-impact 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
 .tv-thud { animation: tv-thud 0.34s ease-out 0.18s; }
 @media (prefers-reduced-motion: reduce) { .tv-head-animate, .tv-fade { transition: none; } .tv-impact, .tv-thud { animation: none; } }
+
+/* A clamped title (line-clamp hides what overflows) keeps room under its last line for the
+   hanging letters (g, j, p, y), without moving anything below it */
+.title-hang { padding-bottom: 0.2em; margin-bottom: -0.2em; }
