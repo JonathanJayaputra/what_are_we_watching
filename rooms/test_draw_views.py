@@ -321,7 +321,7 @@ def test_no_pause_while_cycling_and_the_score_shows(setup):
     assert "Voting hasn&#x27;t opened yet." in html and "Voting is paused" not in html
     pick = night.current_pick(room)
     score = next(m for m in ranked_movies(room) if m.id == pick.movie_id).raw_score
-    assert f"{score:.2f}" in html and "★" in html
+    assert f"rated {score:.2f} out of 10" in html and f"width: {round(score * 10)}%" in html
 
 
 @pytest.mark.django_db

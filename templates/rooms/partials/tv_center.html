@@ -28,7 +28,14 @@ the title block beside it, the vote at the foot of the title column.{% endcommen
               {# Runtime, and the movie's score from the ratings on the right #}
               <p class="mt-[calc(var(--u)*0.4)] flex items-baseline justify-between gap-[calc(var(--u)*2)] font-display text-[length:calc(var(--u)*2.3)] leading-tight">
                 <span>{{ pick.movie.runtime_minutes }} minutes</span>
-                {% if score is not None %}<span class="tabular-nums"><span aria-hidden="true">★ </span><span class="sr-only">rated </span>{{ score|floatformat:2 }}</span>{% endif %}
+                {# Out of five stars (the score is out of ten): a dim row of five, with a bright row on top cut to the score, so 8.5 fills four and a quarter #}
+                {% if score is not None %}
+                  <span class="relative inline-block whitespace-nowrap tracking-[0.1em]" title="{{ score|floatformat:2 }} / 10">
+                    <span class="sr-only">rated {{ score|floatformat:2 }} out of 10</span>
+                    <span aria-hidden="true" class="text-tv-white/25">★★★★★</span>
+                    <span aria-hidden="true" class="absolute inset-y-0 left-0 overflow-hidden" style="width: {% widthratio score 10 100 %}%">★★★★★</span>
+                  </span>
+                {% endif %}
               </p>
               {% if pick.movie.blurb %}
                 <p class="mt-[calc(var(--u)*1)] line-clamp-[13] hyphens-auto text-justify font-serif text-[length:calc(var(--u)*2.6)] leading-[1.2]">{{ pick.movie.blurb }}</p>
