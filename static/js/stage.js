@@ -194,12 +194,12 @@ document.addEventListener("alpine:init", () => {
       const want = () => (!decided && this.revealed ? "top" : "center");
       const from = headAt[pickId] || want();
       this.pos = from;
-      requestAnimationFrame(() => requestAnimationFrame(() => {
+      afterPaint(() => {
         this.animate = true;
         this.pos = headAt[pickId] = want();
         this.$watch("revealed", () => (this.pos = headAt[pickId] = want()));
         if (decided) this.playVerdict(pickId, from === "top" ? SLIDE_MS : 300);
-      }));
+      });
     },
     // "Has been voted " types out, a beat, then "IN" lands with a thud, then anything after it.
     playVerdict(pickId, wait) {
